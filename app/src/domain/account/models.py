@@ -3,6 +3,7 @@ from datetime import datetime
 from beanie import Document
 from pydantic import EmailStr, Field
 
+from app.src.domain.data.approval_status import ApprovalStatus
 from app.src.domain.data.gender import Gender
 from app.src.domain.data.privileges import Privileges
 
@@ -12,6 +13,9 @@ class Account(Document):
     email: EmailStr
     gender: Gender
     privileges: Privileges
+    approval_status: ApprovalStatus = Field(
+        default=ApprovalStatus.APPROVED, description="pending for outside/teacher signups awaiting admin approval"
+    )
     public_bio: str = Field(max_length=300, description="visible for everyone")
     admin_notes: str = Field(max_length=300, description="only visible by the admins")
     admin_info: str = Field(max_length=300, description="only visible by the admins and the user itself")
