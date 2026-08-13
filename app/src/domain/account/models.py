@@ -1,8 +1,7 @@
 from datetime import datetime
 
 from beanie import Document
-from pydantic import Field
-from pydantic.v1 import EmailStr
+from pydantic import EmailStr, Field
 
 from app.src.domain.data.gender import Gender
 from app.src.domain.data.privileges import Privileges
