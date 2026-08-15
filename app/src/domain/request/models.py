@@ -4,6 +4,7 @@ from beanie import Document, Link
 from pydantic import BaseModel, Field
 
 from app.src.domain.account.models import Account
+from app.src.domain.data.visibility_status import RequestVisibility
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
 
@@ -16,6 +17,7 @@ class RequestedSubject(BaseModel):
 class Request(Document):
     student: Link[Student]
     subjects: list[RequestedSubject]
+    visibility_status: RequestVisibility = Field(default=RequestVisibility.HIDDEN)
     public_info: str = Field(max_length=300, description="visible for everyone")
     admin_notes: str = Field(max_length=300, description="only visible by the admins")
     deleted: bool = Field(default=False)
