@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from beanie import Document
+from beanie import Document, Link
 from pydantic import EmailStr, Field
 
 from app.src.domain.data.approval_status import ApprovalStatus
@@ -22,26 +22,37 @@ class Account(Document):
     last_online: datetime = Field(default_factory=datetime.now)
     tos_agreed: bool = Field(default=False)
     deleted: bool = Field(default=False)
-    deleted_at: datetime = Field(default_factory=datetime.now)
+    deleted_at: datetime | None = Field(default=None)
     created_at: datetime = Field(default_factory=datetime.now)
 
     class Settings:
         is_root = True
 
+# Imported here rather than at the top of the file: Subject.created_by links back to Account, so
+# importing subject.models before Account is fully defined would create a circular import.
+from app.src.domain.subject.models import Subject  # noqa: E402
+
 class Member(Account):
     year: int
-    subjects: list[str]
+    subjects: list[Link[Subject]]
     price: float = Field(default=0.0)
     total_offers_count: int = Field(default=0)
-    total_partnerships_count: int = Field(default=0)
-    active_partnerships_count: int = Field(default=0)
-    active_offers: int = Field(default=0)
+    active_offers_count: int = Field(default=0)
+    total_partnership_count: int = Field(default=0)
+    active_partnership_count: int = Field(default=0)
 
 class Teacher(Account):
-    subjects: list[str]
-    requests_posted: int
+    subjects: list[Link[Subject]]
+    requests_posted: int = Field(default=0)
 
 class User(Account):
+    """
+    Requests/partnerships a User account itself created (e.g. an outside account submitting
+    on behalf of themselves or their child), as distinct from Student's counters below, which
+    count requests/partnerships *about* a given student regardless of who submitted them.
+    How these two relate when a self-requesting User is also the Student is a UI-layer decision,
+    still to be made (see Student.total_request_count docs).
+    """
     active_request_count: int = Field(default=0)
     active_partnership_count: int = Field(default=0)
     total_request_count: int = Field(default=0)

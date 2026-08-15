@@ -5,12 +5,12 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.src.domain.account.models import Member
 from app.src.domain.data.offer_status import OfferStatus
-from app.src.domain.data.subjects import Subjects
 from app.src.domain.request.models import Request
+from app.src.domain.subject.models import Subject, subject_id
 
 
 class OfferedSubject(BaseModel):
-    subject: Subjects
+    subject: Link[Subject]
     hours: float = Field(gt=0)
 
 
@@ -28,8 +28,8 @@ class Offer(Document):
 
     @model_validator(mode="after")
     def no_duplicate_subjects(self) -> "Offer":
-        offered = [s.subject for s in self.subjects]
-        if len(offered) != len(set(offered)):
+        offered_ids = [subject_id(s.subject) for s in self.subjects]
+        if len(offered_ids) != len(set(offered_ids)):
             raise ValueError("each subject can only appear once per offer")
         return self
 
@@ -47,12 +47,13 @@ class Offer(Document):
         additional_info: str = "",
     ) -> "Offer":
         """Builds an offer, rejecting subjects/hours that were never requested."""
-        requested_hours = {requested.subject: requested.hours for requested in request.subjects}
+        requested_hours = {subject_id(requested.subject): requested.hours for requested in request.subjects}
         for offered in subjects:
-            if offered.subject not in requested_hours:
-                raise ValueError(f"{offered.subject} was not requested")
-            if offered.hours > requested_hours[offered.subject]:
-                raise ValueError(f"offered hours for {offered.subject} exceed the requested amount")
+            offered_id = subject_id(offered.subject)
+            if offered_id not in requested_hours:
+                raise ValueError("a subject was offered that was not requested")
+            if offered.hours > requested_hours[offered_id]:
+                raise ValueError("offered hours exceed the requested amount for a subject")
 
         return cls(
             request=request,

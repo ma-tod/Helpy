@@ -4,19 +4,17 @@ from beanie import Document, Link
 from pydantic import BaseModel, Field
 
 from app.src.domain.account.models import Account
-from app.src.domain.data.gender import Gender
-from app.src.domain.data.subjects import Subjects
+from app.src.domain.student.models import Student
+from app.src.domain.subject.models import Subject
 
 
 class RequestedSubject(BaseModel):
-    subject: Subjects
+    subject: Link[Subject]
     hours: float = Field(gt=0)
 
 
 class Request(Document):
-    student_name: str = Field(min_length=1, max_length=255)
-    student_gender: Gender
-    student_email: str
+    student: Link[Student]
     subjects: list[RequestedSubject]
     public_info: str = Field(max_length=300, description="visible for everyone")
     admin_notes: str = Field(max_length=300, description="only visible by the admins")
