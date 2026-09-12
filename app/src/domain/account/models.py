@@ -25,6 +25,10 @@ class Account(Document):
     deleted_at: datetime | None = Field(default=None)
     created_at: datetime = Field(default_factory=datetime.now)
 
+    @property
+    def isAdmin(self) -> bool:
+        return self.privileges == Privileges.ADMIN
+
     class Settings:
         is_root = True
 
