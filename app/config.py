@@ -10,7 +10,7 @@ class Settings(BaseModel):
     development: bool = config("DEVELOPMENT", cast=bool)
     testing: bool = False
     database_url: str = config("DATABASE_URL")
-    database_name = config("DATABASE_NAME")
+    database_name: str = config("DATABASE_NAME")
 
 class EmailSettings(BaseModel):
     test_mail: str = config("TEST_EMAIL")
