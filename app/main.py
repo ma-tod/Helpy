@@ -15,6 +15,7 @@ from app.src.domain.request.models import Request
 from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
+from app.src.routers.auth import router as auth_router
 from app.src.routers.request import router as request_router
 
 logger = structlog.get_logger()
@@ -42,4 +43,5 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+app.include_router(auth_router)
 app.include_router(request_router)
