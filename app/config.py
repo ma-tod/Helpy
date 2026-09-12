@@ -19,7 +19,12 @@ class EmailSettings(BaseModel):
     email_password: str = config("EMAIL_PASSWORD")
     email_api_password: str = config("EMAIL_PASSWORD_API")
 
+class DefaultAdminSettings(BaseModel):
+    email: str = config("DEFAULT_ADMIN_EMAIL", default="admin@default.com")
+    password: str = config("DEFAULT_ADMIN_PASSWORD", default="root")
+
 CONFIG = Settings()
 
 SECURITY_CONFIG = SecuritySettings()
 MAIL_SETTINGS = EmailSettings()
+DEFAULT_ADMIN_CONFIG = DefaultAdminSettings()

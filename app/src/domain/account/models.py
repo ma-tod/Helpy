@@ -3,14 +3,17 @@ from datetime import datetime
 from beanie import Document, Link
 from pydantic import EmailStr, Field
 
+from app.config import DEFAULT_ADMIN_CONFIG
 from app.src.domain.data.approval_status import ApprovalStatus
 from app.src.domain.data.gender import Gender
 from app.src.domain.data.privileges import Privileges
+from app.src.services.auth.password import get_password_hash
 
 
 class Account(Document):
     name: str = Field(min_length=1, max_length=255)
     email: EmailStr
+    secret: str
     gender: Gender
     privileges: Privileges
     approval_status: ApprovalStatus = Field(
@@ -28,6 +31,22 @@ class Account(Document):
     @property
     def isAdmin(self) -> bool:
         return self.privileges == Privileges.ADMIN
+
+    @classmethod
+    async def ensure_default_admin(cls) -> None:
+        """Seeds a single admin account from settings if no admin exists yet, so the app is usable on a fresh DB."""
+        if await cls.find_one({"privileges": Privileges.ADMIN}) is not None:
+            return
+        await cls(
+            name="Default Admin",
+            email=DEFAULT_ADMIN_CONFIG.email,
+            secret=get_password_hash(DEFAULT_ADMIN_CONFIG.password),
+            gender=Gender.DIVERSE,
+            privileges=Privileges.ADMIN,
+            public_bio="",
+            admin_notes="",
+            admin_info="",
+        ).insert()
 
     class Settings:
         is_root = True

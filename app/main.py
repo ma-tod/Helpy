@@ -1,11 +1,23 @@
 from contextlib import asynccontextmanager
 
+import structlog
 from beanie import init_beanie
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo.errors import PyMongoError
 
 from app.config import CONFIG
+from app.src.domain.account.models import Account
+from app.src.domain.offer.models import Offer
+from app.src.domain.partnership.models import Partnership
+from app.src.domain.request.models import Request
+from app.src.domain.settings.models import FeatureFlags
+from app.src.domain.student.models import Student
+from app.src.domain.subject.models import Subject
+from app.src.routers.request import router as request_router
+
+logger = structlog.get_logger()
 
 
 @asynccontextmanager
@@ -13,12 +25,21 @@ async def lifespan(app: FastAPI):
     """Initialize application services."""
     database_url, database_name = CONFIG.database_url, CONFIG.database_name
     app.db = AsyncIOMotorClient(database_url).get_database(database_name)  # type: ignore[attr-defined]
-    await init_beanie(app.db, document_models=[])  # type: ignore[arg-type,attr-defined]
-    print("Startup complete")
+    try:
+        await init_beanie(  # type: ignore[arg-type,attr-defined]
+            app.db,
+            document_models=[Account, Subject, Student, Request, Offer, Partnership, FeatureFlags],
+        )
+        await Account.ensure_default_admin()
+    except PyMongoError:
+        logger.error("Database connection could not be established")
+    logger.info("Startup completed")
     yield
-    print("Shutdown complete")
+    logger.info("Shutdown completed")
 
 app = FastAPI(
     title="Helpy",
     lifespan=lifespan
 )
+
+app.include_router(request_router)

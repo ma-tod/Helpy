@@ -1,11 +1,15 @@
-import re
 from datetime import datetime
-from typing import Any
+from typing import Any, TYPE_CHECKING
 
 from beanie import Document, Link
-from pydantic import Field
+from fastapi import HTTPException
+from pydantic import Field, BaseModel
+from starlette.status import HTTP_404_NOT_FOUND
 
 from app.src.domain.account.models import Account
+
+if TYPE_CHECKING:
+    from app.src.domain.request.schemas import RequestedSubjectIn
 
 
 def subject_id(ref: "Link[Subject] | Subject") -> Any:
@@ -22,3 +26,17 @@ class Subject(Document):
     )
     created_at: datetime = Field(default_factory=datetime.now)
     created_by: Link[Account]
+
+    @staticmethod
+    async def resolve_subjects(items: list["RequestedSubjectIn"]) -> list["RequestedSubject"]:
+        resolved = []
+        for item in items:
+            subject = await Subject.get(item.subject_id)
+            if subject is None or not subject.active:
+                raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=f"subject {item.subject_id} not found")
+            resolved.append(RequestedSubject(subject=subject, hours=item.hours))
+        return resolved
+
+class RequestedSubject(BaseModel):
+    subject: Link[Subject]
+    hours: float = Field(gt=0)
