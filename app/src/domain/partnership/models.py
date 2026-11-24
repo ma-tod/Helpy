@@ -23,12 +23,10 @@ class Partnership(Document):
     member: Link[Member]
     subjects: list[PartnershipSubject] = Field(
         min_length=1,
-        description="subjects covered by the partnership, set by the admin and independent of the "
-        "request/offer subjects",
     )
     status: PartnershipStatus = Field(default=PartnershipStatus.ACTIVE)
     created_at: datetime = Field(default_factory=datetime.now)
-    created_by: Link[Account] = Field(description="the admin who accepted the offer and created this partnership")
+    created_by: Link[Account] = Field()
     ended_at: datetime | None = Field(default=None)
     ended_by: Link[Account] | None = Field(default=None)
     end_reason: str | None = Field(default=None, max_length=300)

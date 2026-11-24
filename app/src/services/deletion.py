@@ -1,7 +1,6 @@
 """
 Cascading soft deletes. Lives in a service rather than on the Documents because the cascade crosses
 Student -> Request -> Offer/Partnership, and offer/partnership.models already import request.models
-(a method on Request reaching back into them would be a circular import).
 
 Cascades:
 - Student deleted  -> its requests (and through them their offers/partnerships)

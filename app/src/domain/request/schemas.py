@@ -33,7 +33,7 @@ class RequestUpdate(BaseModel):
     ADMIN_ONLY_FIELDS (visibility_status/admin_notes/successful) are rejected from non-admin
     callers by the router. Lives here rather than on Request itself - it's a property of which
     *update* fields are gated, not of the document as a whole (most of Request's other fields,
-    e.g. offers_count/deleted/created_at, aren't settable via this payload at all).
+    e.g. deleted/created_at, aren't settable via this payload at all).
     """
 
     ADMIN_ONLY_FIELDS: ClassVar[frozenset[str]] = frozenset({"visibility_status", "admin_notes", "successful"})
@@ -55,7 +55,6 @@ class RequestOut(BaseModel):
     created_by: PydanticObjectId = restricted(Privileges.ADMIN)
     closed: bool
     successful: bool | None
-    offers_count: int = restricted(Privileges.ADMIN)
     admin_notes: str = restricted(Privileges.ADMIN)
     last_notified_at: datetime | None = restricted(Privileges.ADMIN)
 
@@ -71,7 +70,6 @@ class RequestOut(BaseModel):
             closed=request.closed,
             successful=request.successful,
             created_by=link_id(request.created_by),
-            offers_count=request.offers_count,
             admin_notes=request.admin_notes,
             last_notified_at=request.last_notified_at,
         )

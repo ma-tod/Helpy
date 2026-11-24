@@ -1,0 +1,295 @@
+from datetime import datetime
+from typing import Any
+
+from beanie import PydanticObjectId
+from beanie.operators import And, Or
+from fastapi import APIRouter, Depends, HTTPException
+from starlette.status import (
+    HTTP_200_OK,
+    HTTP_201_CREATED,
+    HTTP_403_FORBIDDEN,
+    HTTP_404_NOT_FOUND,
+    HTTP_409_CONFLICT,
+    HTTP_422_UNPROCESSABLE_ENTITY,
+)
+
+from app.src.domain.account.models import Account
+from app.src.domain.common import link_id
+from app.src.domain.data.offer_status import OfferStatus
+from app.src.domain.data.privileges import Privileges
+from app.src.domain.data.visibility_status import RequestVisibility
+from app.src.domain.offer.models import Offer, OfferedSubject
+from app.src.domain.offer.schemas import OfferCreate, OfferedSubjectIn, OfferListOut, OfferOut, OfferUpdate
+from app.src.domain.request.models import Request
+from app.src.domain.settings.models import FeatureFlags
+from app.src.services.auth.dependency import get_account, get_admin_acc
+from app.src.services.offer import accept_offer
+from resources.strings import (
+    ACTIVE_OFFER_EXISTS,
+    CANNOT_OFFER_ON_OWN_REQUEST,
+    DUPLICATE_OFFERED_SUBJECT,
+    MEMBER_HOURS_DISABLED,
+    MEMBER_PRICE_DISABLED,
+    NOT_ALLOWED_TO_RESPOND_TO_OFFER,
+    NOT_YOUR_OFFER,
+    OFFER_NO_LONGER_FITS,
+    OFFER_NOT_FOUND,
+    OFFER_STATUS_CONFLICT,
+    ONLY_MEMBERS_CAN_OFFER,
+    REQUEST_BY_ADMIN_NOT_FORWARDABLE,
+    REQUEST_NOT_FOUND,
+    REQUEST_NOT_OPEN,
+    SUBJECT_NOT_REQUESTED,
+)
+
+router = APIRouter(prefix="/offers", tags=["offers"])
+
+_OFFER_RESPONSE = {"model": OfferOut}
+
+
+async def _get_visible_or_404(offer_id: PydanticObjectId, account: Account) -> tuple[Offer, Request]:
+    offer = await Offer.get(offer_id)
+    request = await Request.get(link_id(offer.request)) if offer is not None and not offer.deleted else None
+    # Same 404 for offers the caller isn't allowed to see - they shouldn't learn the offer exists.
+    if offer is None or request is None or not offer.can_be_viewed_by(account, request):
+        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=OFFER_NOT_FOUND)
+    return offer, request
+
+
+def _require_status(offer: Offer, *allowed: OfferStatus) -> None:
+    if offer.status not in allowed:
+        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=OFFER_STATUS_CONFLICT.format(status=offer.status))
+
+
+def _require_open(request: Request) -> None:
+    if not request.is_open():
+        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=REQUEST_NOT_OPEN)
+
+
+async def _require_no_active_offer(request: Request, member: Account) -> None:
+    """One active (pending/forwarded) offer per member and request."""
+    existing = await Offer.find_one(
+        {"request.$id": request.id, "member.$id": member.id},
+        Offer.deleted == False,
+        {"status": {"$in": list(Offer.ACTIVE_STATUSES)}},
+    )
+    if existing is not None:
+        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=ACTIVE_OFFER_EXISTS)
+
+
+def _unprocessable(detail: str) -> HTTPException:
+    return HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=detail)
+
+
+async def _resolve_offer_fields(
+    request: Request, subjects: list[OfferedSubjectIn] | None, price: float | None
+) -> list[OfferedSubject] | None:
+    """
+    Applies the member-hours/member-price feature flags and checks the subjects against the request.
+    Returns the resolved subjects (or None if `subjects` wasn't given).
+    """
+    flags = await FeatureFlags.get_or_create()
+    if price is not None and not flags.allow_member_price:
+        raise _unprocessable(MEMBER_PRICE_DISABLED)
+    if subjects is None:
+        return None
+
+    if len({s.subject_id for s in subjects}) != len(subjects):
+        raise _unprocessable(DUPLICATE_OFFERED_SUBJECT)
+
+    requested = {link_id(r.subject): r for r in request.subjects}
+    resolved = []
+    for item in subjects:
+        if item.subject_id not in requested:
+            raise _unprocessable(SUBJECT_NOT_REQUESTED.format(subject_id=item.subject_id))
+        if item.hours is not None and not flags.allow_member_hours:
+            raise _unprocessable(MEMBER_HOURS_DISABLED)
+        requested_subject = requested[item.subject_id]
+        hours = item.hours if item.hours is not None else requested_subject.hours
+        resolved.append(OfferedSubject(subject=requested_subject.subject, hours=hours))
+
+    try:
+        Offer.check_fits(resolved, request.subjects)
+    except ValueError as err:
+        raise _unprocessable(str(err)) from err
+    return resolved
+
+
+def _can_respond(offer: Offer, request: Request, account: Account) -> bool:
+    """Admins can accept/decline any open offer; a request owner only offers an admin forwarded to them."""
+    return account.isAdmin or (offer.status == OfferStatus.FORWARDED and request.is_owner(account))
+
+
+@router.post("", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: _OFFER_RESPONSE})
+async def create_offer(payload: OfferCreate, account: Account = Depends(get_account)) -> dict[str, Any]:
+    if account.privileges != Privileges.MEMBER:
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=ONLY_MEMBERS_CAN_OFFER)
+
+    request = await Request.get(payload.request_id)
+    if request is None or request.deleted or request.visibility_status != RequestVisibility.PUBLIC:
+        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=REQUEST_NOT_FOUND)
+    _require_open(request)
+    if request.is_owner(account):
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=CANNOT_OFFER_ON_OWN_REQUEST)
+
+    await _require_no_active_offer(request, account)
+
+    subjects = await _resolve_offer_fields(request, payload.subjects, payload.price)
+    offer = await Offer(
+        request=request,
+        member=account,
+        subjects=subjects,
+        price=payload.price,
+        additional_info=payload.additional_info,
+    ).insert()
+    return OfferOut.serialize(offer, request, viewer=account)
+
+
+@router.get("", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": OfferListOut}})
+async def list_offers(
+    request_id: PydanticObjectId | None = None,
+    status: OfferStatus | None = None,
+    account: Account = Depends(get_account),
+) -> dict[str, Any]:
+    filters: list[Any] = [Offer.deleted == False]
+    if request_id is not None:
+        filters.append({"request.$id": request_id})
+    if status is not None:
+        filters.append(Offer.status == status)
+    if not account.isAdmin:
+        own_requests = await Request.find({"created_by.$id": account.id}, Request.deleted == False).to_list()
+        filters.append(
+            Or(
+                {"member.$id": account.id},
+                And(Offer.status == OfferStatus.FORWARDED, {"request.$id": {"$in": [r.id for r in own_requests]}}),
+            )
+        )
+
+    offers = await Offer.find(*filters).to_list()
+    # Each offer is serialized against its request (to tell whether the viewer is the owner it was forwarded to).
+    requests = {
+        r.id: r for r in await Request.find({"_id": {"$in": list({link_id(o.request) for o in offers})}}).to_list()
+    }
+    return {"offers": [OfferOut.serialize(o, requests[link_id(o.request)], viewer=account) for o in offers]}
+
+
+@router.get("/{offer_id}", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _OFFER_RESPONSE})
+async def get_offer(offer_id: PydanticObjectId, account: Account = Depends(get_account)) -> dict[str, Any]:
+    offer, request = await _get_visible_or_404(offer_id, account)
+    return OfferOut.serialize(offer, request, viewer=account)
+
+
+@router.patch("/{offer_id}", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _OFFER_RESPONSE})
+async def update_offer(
+    offer_id: PydanticObjectId, payload: OfferUpdate, account: Account = Depends(get_account)
+) -> dict[str, Any]:
+    offer, request = await _get_visible_or_404(offer_id, account)
+    if not offer.is_member(account):
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_YOUR_OFFER)
+    _require_status(offer, OfferStatus.PENDING)
+    _require_open(request)
+
+    provided = payload.model_dump(exclude_unset=True, exclude_none=True)
+    subjects = await _resolve_offer_fields(request, payload.subjects, payload.price)
+    if subjects is not None:
+        offer.subjects = subjects
+    for field in provided.keys() - {"subjects"}:
+        setattr(offer, field, provided[field])
+
+    await offer.save()
+    return OfferOut.serialize(offer, request, viewer=account)
+
+
+@router.post(
+    "/{offer_id}/withdraw", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _OFFER_RESPONSE}
+)
+async def withdraw_offer(offer_id: PydanticObjectId, account: Account = Depends(get_account)) -> dict[str, Any]:
+    offer, request = await _get_visible_or_404(offer_id, account)
+    if not offer.is_member(account):
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_YOUR_OFFER)
+    _require_status(offer, *Offer.ACTIVE_STATUSES)
+
+    offer.status = OfferStatus.WITHDRAWN
+    offer.responded_at = datetime.now()
+    await offer.save()
+    return OfferOut.serialize(offer, request, viewer=account)
+
+
+@router.post(
+    "/{offer_id}/resubmit", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _OFFER_RESPONSE}
+)
+async def resubmit_offer(offer_id: PydanticObjectId, account: Account = Depends(get_account)) -> dict[str, Any]:
+    """
+    Puts the member's withdrawn offer back into play as `pending` (an admin reviews it again). Hours given to
+    others in the meantime are taken off it, like for competing offers on accept; 409 if nothing is left.
+    """
+    offer, request = await _get_visible_or_404(offer_id, account)
+    if not offer.is_member(account):
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_YOUR_OFFER)
+    _require_status(offer, OfferStatus.WITHDRAWN)
+    _require_open(request)
+    await _require_no_active_offer(request, account)
+
+    clamped = offer.clamped_to(request.subjects)
+    if not clamped:
+        raise HTTPException(
+            status_code=HTTP_409_CONFLICT,
+            detail=OFFER_NO_LONGER_FITS.format(reason="nothing it offered is open anymore"),
+        )
+
+    offer.subjects = clamped
+    offer.status = OfferStatus.PENDING
+    offer.responded_at = None
+    await offer.save()
+    return OfferOut.serialize(offer, request, viewer=account)
+
+
+@router.post(
+    "/{offer_id}/forward", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _OFFER_RESPONSE}
+)
+async def forward_offer(offer_id: PydanticObjectId, admin: Account = Depends(get_admin_acc)) -> dict[str, Any]:
+    """Admin approves the offer and passes it on to the request owner, who then accepts or declines it."""
+    offer, request = await _get_visible_or_404(offer_id, admin)
+    _require_status(offer, OfferStatus.PENDING)
+    _require_open(request)
+
+    owner = await Account.get(link_id(request.created_by), with_children=True)
+    if owner is None or owner.isAdmin:
+        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=REQUEST_BY_ADMIN_NOT_FORWARDABLE)
+
+    offer.status = OfferStatus.FORWARDED
+    await offer.save()
+    return OfferOut.serialize(offer, request, viewer=admin)
+
+
+@router.post(
+    "/{offer_id}/accept", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _OFFER_RESPONSE}
+)
+async def accept(offer_id: PydanticObjectId, account: Account = Depends(get_account)) -> dict[str, Any]:
+    """Creates a partnership from the offer - see services.offer.accept_offer for what happens to the request."""
+    offer, request = await _get_visible_or_404(offer_id, account)
+    if not _can_respond(offer, request, account):
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_RESPOND_TO_OFFER)
+    _require_status(offer, *Offer.ACTIVE_STATUSES)
+    _require_open(request)
+
+    try:
+        await accept_offer(offer, request, accepted_by=account)
+    except ValueError as err:
+        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=OFFER_NO_LONGER_FITS.format(reason=err)) from err
+    return OfferOut.serialize(offer, request, viewer=account)
+
+
+@router.post(
+    "/{offer_id}/decline", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _OFFER_RESPONSE}
+)
+async def decline(offer_id: PydanticObjectId, account: Account = Depends(get_account)) -> dict[str, Any]:
+    offer, request = await _get_visible_or_404(offer_id, account)
+    if not _can_respond(offer, request, account):
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_RESPOND_TO_OFFER)
+    _require_status(offer, *Offer.ACTIVE_STATUSES)
+
+    offer.status = OfferStatus.DECLINED
+    offer.responded_at = datetime.now()
+    await offer.save()
+    return OfferOut.serialize(offer, request, viewer=account)

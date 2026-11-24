@@ -23,7 +23,6 @@ class Request(Document):
     created_by: Link[Account]
     closed: bool = Field(default=False)
     successful: bool | None = Field(default=None, description="whether the request was closed successfully")
-    offers_count: int = Field(default=0)
 
     def is_owner(self, account) -> bool:
         return link_id(self.created_by) == account.id
@@ -31,3 +30,19 @@ class Request(Document):
     def can_be_viewed_by(self, account: Account) -> bool:
         """User can view object, if the user is an admin, the owner of the request or the request is public"""
         return account.isAdmin or self.is_owner(account) or self.visibility_status == RequestVisibility.PUBLIC
+
+    def is_open(self) -> bool:
+        return not self.deleted and not self.closed
+
+    def remaining_after(self, taken: list) -> list[RequestedSubject]:
+        """
+        The requested subjects/hours still open once `taken` (anything with .subject/.hours, e.g. an accepted
+        offer's subjects) is given away. Subjects with no hours left drop out.
+        """
+        taken_hours = {link_id(t.subject): t.hours for t in taken}
+        remaining = []
+        for requested in self.subjects:
+            left = requested.hours - taken_hours.get(link_id(requested.subject), 0)
+            if left > 0:
+                remaining.append(RequestedSubject(subject=requested.subject, hours=left))
+        return remaining

@@ -16,6 +16,7 @@ from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
 from app.src.routers.account import router as account_router
 from app.src.routers.auth import router as auth_router
+from app.src.routers.offer import router as offer_router
 from app.src.routers.request import router as request_router
 from app.src.routers.student import router as student_router
 from app.src.routers.subject import router as subject_router
@@ -60,4 +61,5 @@ api_v1.include_router(account_router)
 api_v1.include_router(request_router)
 api_v1.include_router(subject_router)
 api_v1.include_router(student_router)
+api_v1.include_router(offer_router)
 app.include_router(api_v1)
