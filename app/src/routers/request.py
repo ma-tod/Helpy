@@ -18,6 +18,15 @@ from app.src.domain.request.schemas import (
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
 from app.src.services.auth.dependency import get_account
+from resources.strings import (
+    NOT_ALLOWED_TO_CREATE_REQUESTS,
+    NOT_ALLOWED_TO_DELETE_REQUEST,
+    NOT_ALLOWED_TO_EDIT_ADMIN_FIELDS,
+    NOT_ALLOWED_TO_EDIT_REQUEST,
+    NOT_ALLOWED_TO_VIEW_REQUEST,
+    REQUEST_NOT_FOUND,
+    STUDENT_NOT_FOUND,
+)
 
 router = APIRouter(prefix="/requests", tags=["requests"])
 
@@ -28,20 +37,20 @@ _CAN_CREATE = {Privileges.ADMIN, Privileges.TEACHER, Privileges.USER}
 async def _get_visible_or_404(request_id: PydanticObjectId, account: Account) -> Request:
     request = await Request.get(request_id)
     if request is None or request.deleted:
-        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="request not found")
+        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=REQUEST_NOT_FOUND)
     if not request.can_be_viewed_by(account):
-        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail="not allowed to view this request")
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_VIEW_REQUEST)
     return request
 
 
 @router.post("/create", response_model=None, responses={201: {"model": RequestOut}})
 async def create_request(payload: RequestCreate, account: Account = Depends(get_account)) -> dict[str, Any]:
     if account.privileges not in _CAN_CREATE:
-        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail="not allowed to create requests")
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_CREATE_REQUESTS)
 
     student = await Student.get(payload.student_id)
     if student is None:
-        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="student not found")
+        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=STUDENT_NOT_FOUND)
 
     subjects = await Subject.resolve_subjects(payload.subjects)
 
@@ -84,15 +93,15 @@ async def update_request(
 ) -> dict[str, Any]:
     request = await Request.get(request_id)
     if request is None or request.deleted:
-        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="request not found")
+        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=REQUEST_NOT_FOUND)
 
     if not account.isAdmin and not request.is_owner(account):
-        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail="not allowed to edit this request")
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_EDIT_REQUEST)
 
     provided = payload.model_dump(exclude_unset=True)
 
     if not account.isAdmin and RequestUpdate.ADMIN_ONLY_FIELDS & provided.keys():
-        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail="not allowed to edit admin-only fields")
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_EDIT_ADMIN_FIELDS)
 
     if "subjects" in provided:
         request.subjects = await Subject.resolve_subjects(payload.subjects)
@@ -109,9 +118,9 @@ async def update_request(
 async def delete_request(request_id: PydanticObjectId, account: Account = Depends(get_account)) -> None:
     request = await Request.get(request_id)
     if request is None or request.deleted:
-        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="request not found")
+        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=REQUEST_NOT_FOUND)
     if not account.isAdmin and not request.is_owner(account):
-        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail="not allowed to delete this request")
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_DELETE_REQUEST)
 
     request.deleted = True
     request.deleted_at = datetime.now()

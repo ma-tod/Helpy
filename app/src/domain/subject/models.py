@@ -7,6 +7,7 @@ from pydantic import Field, BaseModel
 from starlette.status import HTTP_404_NOT_FOUND
 
 from app.src.domain.account.models import Account
+from resources.strings import SUBJECT_NOT_FOUND
 
 if TYPE_CHECKING:
     from app.src.domain.request.schemas import RequestedSubjectIn
@@ -33,7 +34,9 @@ class Subject(Document):
         for item in items:
             subject = await Subject.get(item.subject_id)
             if subject is None or not subject.active:
-                raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=f"subject {item.subject_id} not found")
+                raise HTTPException(
+                    status_code=HTTP_404_NOT_FOUND, detail=SUBJECT_NOT_FOUND.format(subject_id=item.subject_id)
+                )
             resolved.append(RequestedSubject(subject=subject, hours=item.hours))
         return resolved
 
