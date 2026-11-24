@@ -1,7 +1,10 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from beanie import Document, Link
+from fastapi import HTTPException
 from pydantic import BaseModel, Field, model_validator
+from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY
 
 from app.src.domain.account.models import Account, Member
 from app.src.domain.common import link_id
@@ -11,11 +14,22 @@ from app.src.domain.offer.models import Offer
 from app.src.domain.request.models import Request
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
+from resources.strings import DUPLICATE_PARTNERSHIP_SUBJECT
+
+if TYPE_CHECKING:
+    from app.src.domain.partnership.schemas import PartnershipSubjectIn
 
 
 class PartnershipSubject(BaseModel):
     subject: Link[Subject]
     hours: float = Field(gt=0)
+
+    @staticmethod
+    async def resolve(items: list["PartnershipSubjectIn"]) -> list["PartnershipSubject"]:
+        """subject_id/hours input -> PartnershipSubjects. 422 on duplicates, 404 on missing/inactive subjects."""
+        if len({i.subject_id for i in items}) != len(items):
+            raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=DUPLICATE_PARTNERSHIP_SUBJECT)
+        return [PartnershipSubject(subject=await Subject.get_active_or_404(i.subject_id), hours=i.hours) for i in items]
 
 
 class Partnership(Document):

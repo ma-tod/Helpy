@@ -47,3 +47,9 @@ PARTNERSHIP_NOT_FOUND = "partnership not found"
 PARTNERSHIP_NOT_ACTIVE = "the partnership has already ended"
 MEMBER_NOT_FOUND = "member not found"
 DUPLICATE_PARTNERSHIP_SUBJECT = "each subject can only appear once per partnership"
+
+# Partnership draft strings
+DRAFT_NOT_FOUND = "draft not found"
+ONLY_MEMBERS_CAN_DRAFT = "only members can submit partnership drafts"
+NOT_YOUR_DRAFT = "this is not your draft"
+DRAFT_STATUS_CONFLICT = "not possible for a draft with status '{status}'"

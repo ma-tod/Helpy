@@ -5,7 +5,7 @@ Student -> Request -> Offer/Partnership, and offer/partnership.models already im
 Cascades:
 - Student deleted  -> its requests (and through them their offers/partnerships) and its partnerships
 - Request deleted  -> its offers and partnerships
-- Account deleted  -> offers/partnerships where it is the member, plus whichever of its students the
+- Account deleted  -> offers/partnerships/drafts where it is the member, plus whichever of its students the
                      user chose to delete along with it (each cascading as above)
 """
 
@@ -15,6 +15,7 @@ from typing import Any
 from beanie import PydanticObjectId
 
 from app.src.domain.account.models import Account
+from app.src.domain.draft.models import PartnershipDraft
 from app.src.domain.offer.models import Offer
 from app.src.domain.partnership.models import Partnership
 from app.src.domain.request.models import Request
@@ -68,5 +69,8 @@ async def soft_delete_account(account: Account, students: list[Student]) -> None
     await account.set({Account.deleted: True, Account.deleted_at: now})
 
     await _delete_offers_and_partnerships({"member.$id": account.id}, now)
+    await PartnershipDraft.find({"member.$id": account.id}, PartnershipDraft.deleted == False).update(
+        _mark_deleted(now)
+    )
     for student in students:
         await soft_delete_student(student)
