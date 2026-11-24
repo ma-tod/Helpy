@@ -3,7 +3,7 @@ Cascading soft deletes. Lives in a service rather than on the Documents because 
 Student -> Request -> Offer/Partnership, and offer/partnership.models already import request.models
 
 Cascades:
-- Student deleted  -> its requests (and through them their offers/partnerships)
+- Student deleted  -> its requests (and through them their offers/partnerships) and its partnerships
 - Request deleted  -> its offers and partnerships
 - Account deleted  -> offers/partnerships where it is the member, plus whichever of its students the
                      user chose to delete along with it (each cascading as above)
@@ -52,6 +52,9 @@ async def soft_delete_student(student: Student) -> None:
 
     requests = await Request.find({"student.$id": student.id}, Request.deleted == False).to_list()
     await _delete_requests([r.id for r in requests], now)
+    # Directly, not only via requests: partnerships of fully placed (already soft-deleted) requests or without any
+    # request (direct/draft) aren't reached through the request cascade.
+    await Partnership.find({"student.$id": student.id}, Partnership.deleted == False).update(_mark_deleted(now))
 
 
 async def soft_delete_account(account: Account, students: list[Student]) -> None:

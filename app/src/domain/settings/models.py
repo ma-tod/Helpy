@@ -5,6 +5,11 @@ from pydantic import Field
 class FeatureFlags(Document):
     allow_member_hours: bool = Field(default=True, description="members may specify how many hours they want to cover")
     allow_member_price: bool = Field(default=True, description="members may propose a price for their offer")
+    visible_contacts: bool = Field(
+        default=False,
+        description="parties of a partnership see each other's contact data (student's and student owner's email); "
+        "the student's name and the member's email are always visible to them",
+    )
     anonymize_student_names: bool = Field(
         default=True, description="hide the student's name until their offer is accepted"
     )

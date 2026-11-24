@@ -19,7 +19,14 @@ from app.src.domain.data.offer_status import OfferStatus
 from app.src.domain.data.privileges import Privileges
 from app.src.domain.data.visibility_status import RequestVisibility
 from app.src.domain.offer.models import Offer, OfferedSubject
-from app.src.domain.offer.schemas import OfferCreate, OfferedSubjectIn, OfferListOut, OfferOut, OfferUpdate
+from app.src.domain.offer.schemas import (
+    OfferAcceptOut,
+    OfferCreate,
+    OfferedSubjectIn,
+    OfferListOut,
+    OfferOut,
+    OfferUpdate,
+)
 from app.src.domain.request.models import Request
 from app.src.domain.settings.models import FeatureFlags
 from app.src.services.auth.dependency import get_account, get_admin_acc
@@ -263,7 +270,10 @@ async def forward_offer(offer_id: PydanticObjectId, admin: Account = Depends(get
 
 
 @router.post(
-    "/{offer_id}/accept", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _OFFER_RESPONSE}
+    "/{offer_id}/accept",
+    response_model=None,
+    status_code=HTTP_200_OK,
+    responses={HTTP_200_OK: {"model": OfferAcceptOut}},
 )
 async def accept(offer_id: PydanticObjectId, account: Account = Depends(get_account)) -> dict[str, Any]:
     """Creates a partnership from the offer - see services.offer.accept_offer for what happens to the request."""
@@ -274,10 +284,10 @@ async def accept(offer_id: PydanticObjectId, account: Account = Depends(get_acco
     _require_open(request)
 
     try:
-        await accept_offer(offer, request, accepted_by=account)
+        partnership = await accept_offer(offer, request, accepted_by=account)
     except ValueError as err:
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=OFFER_NO_LONGER_FITS.format(reason=err)) from err
-    return OfferOut.serialize(offer, request, viewer=account)
+    return {**OfferOut.serialize(offer, request, viewer=account), "partnership_id": str(partnership.id)}
 
 
 @router.post(

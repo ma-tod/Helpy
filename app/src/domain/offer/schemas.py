@@ -74,3 +74,7 @@ class OfferOut(BaseModel):
 
 class OfferListOut(BaseModel):
     offers: list[OfferOut]
+
+
+class OfferAcceptOut(OfferOut):
+    partnership_id: PydanticObjectId

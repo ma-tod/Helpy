@@ -4,6 +4,7 @@ from beanie.operators import In
 
 from app.src.domain.account.models import Account
 from app.src.domain.data.offer_status import OfferStatus
+from app.src.domain.data.partnership_origin import PartnershipOrigin
 from app.src.domain.offer.models import Offer
 from app.src.domain.partnership.models import Partnership, PartnershipSubject
 from app.src.domain.request.models import Request
@@ -23,6 +24,7 @@ async def accept_offer(offer: Offer, request: Request, accepted_by: Account) -> 
     now = datetime.now()
 
     partnership = await Partnership(
+        origin=PartnershipOrigin.OFFER,
         request=request,
         offer=offer,
         student=request.student,

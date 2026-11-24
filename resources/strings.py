@@ -41,3 +41,9 @@ OFFER_NO_LONGER_FITS = "the offer no longer fits the request: {reason}"
 REQUEST_BY_ADMIN_NOT_FORWARDABLE = "the request was created by an admin - accept or decline the offer directly"
 NOT_ALLOWED_TO_RESPOND_TO_OFFER = "not allowed to accept or decline this offer"
 NOT_YOUR_OFFER = "this is not your offer"
+
+# Partnership strings
+PARTNERSHIP_NOT_FOUND = "partnership not found"
+PARTNERSHIP_NOT_ACTIVE = "the partnership has already ended"
+MEMBER_NOT_FOUND = "member not found"
+DUPLICATE_PARTNERSHIP_SUBJECT = "each subject can only appear once per partnership"
