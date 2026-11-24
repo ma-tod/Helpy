@@ -26,6 +26,7 @@ dev = [
     "httpx~=0.28.1",
     "asgi-lifespan~=2.1.0",
     "coverage~=7.10.7",
+    "pre-commit>=4.0",
 ]
 
 [build-system]
@@ -41,6 +42,18 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 testpaths = ["test"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+# E/F: pycodestyle + pyflakes, I: import sorting, UP: modern syntax, B: likely bugs
+select = ["E", "F", "I", "UP", "B"]
+ignore = [
+    "E712",  # `== True/False` is required inside Beanie queries (`Account.deleted == False` builds a Mongo filter)
+    "B008",  # FastAPI's `Depends(...)`/`Query(...)` in argument defaults is the intended pattern
+]
 
 [tool.coverage.run]
 source = ["app", "resources"]
