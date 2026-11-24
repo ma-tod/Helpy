@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: pre-commit/action@v3.0.1
+
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    # Dummy values only - config.py requires every variable; tests switch DATABASE_NAME to `helpy_test` themselves.
+    env:
+      DEVELOPMENT: "True"
+      DATABASE_URL: mongodb://localhost:27017/
+      DATABASE_NAME: helpy_ci
+      SECRET_KEY: ci-only-not-a-secret
+      ACCESS_TOKEN_EXPIRE_TIME: "30"
+      REFRESH_TOKEN_EXPIRE_TIME: "10080"
+      DEFAULT_ADMIN_EMAIL: admin@example.com
+      DEFAULT_ADMIN_PASSWORD: ci-admin-password
+      SEND_EMAILS: "False"
+      TEST_EMAIL: test@example.com
+      EMAIL_SENDER: noreply@example.com
+      EMAIL_PASSWORD: unused
+      EMAIL_PASSWORD_API: unused
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+      - name: Run tests with coverage
+        run: |
+          coverage run -m pytest
+          coverage report
