@@ -1,8 +1,7 @@
-from datetime import datetime
 from typing import Any
 
 from beanie import PydanticObjectId
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pymongo.errors import DuplicateKeyError
 from starlette.status import (
     HTTP_200_OK,
@@ -27,8 +26,10 @@ from app.src.domain.account.schemas import (
 from app.src.domain.data.approval_status import ApprovalStatus
 from app.src.domain.data.privileges import Privileges
 from app.src.domain.settings.models import FeatureFlags
+from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
 from app.src.services.auth.dependency import get_account, get_account_without_tos_check, get_admin_acc
+from app.src.services.deletion import soft_delete_account
 from app.src.services.auth.password import get_password_hash, verify_password
 from resources.strings import (
     ACCOUNT_NOT_FOUND,
@@ -38,6 +39,7 @@ from resources.strings import (
     FIELD_NOT_APPLICABLE,
     NOT_ALLOWED_TO_DELETE_ACCOUNT,
     REGISTRATION_NOT_ALLOWED,
+    STUDENT_NOT_FOUND,
     WRONG_PASSWORD,
 )
 
@@ -193,7 +195,17 @@ async def update_account(
 
 
 @router.delete("/{account_id}", status_code=HTTP_204_NO_CONTENT)
-async def delete_account(account_id: PydanticObjectId, viewer: Account = Depends(get_account)) -> None:
+async def delete_account(
+    account_id: PydanticObjectId,
+    delete_students: list[PydanticObjectId] = Query(
+        default=[], description="students of this account (created by it) to delete along with it, chosen in the UI"
+    ),
+    viewer: Account = Depends(get_account),
+) -> None:
+    """
+    Soft-deletes the account together with the offers/partnerships it holds as a member, plus the chosen students
+    (each with their requests/offers/partnerships). Students not listed stay.
+    """
     account = await _get_or_404(account_id, viewer)
     if not viewer.isAdmin and not account.is_self(viewer):
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_DELETE_ACCOUNT)
@@ -202,6 +214,12 @@ async def delete_account(account_id: PydanticObjectId, viewer: Account = Depends
     if await account.is_last_admin():
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=CANNOT_DELETE_LAST_ADMIN)
 
-    account.deleted = True
-    account.deleted_at = datetime.now()
-    await account.save()
+    # Validate every chosen student before deleting anything, so a bad id doesn't leave a half-done deletion.
+    students = []
+    for student_id in set(delete_students):
+        student = await Student.get(student_id)
+        if student is None or student.deleted or not student.is_owner(account):
+            raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=STUDENT_NOT_FOUND)
+        students.append(student)
+
+    await soft_delete_account(account, students)

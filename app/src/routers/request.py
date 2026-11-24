@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Any
 
 from beanie import PydanticObjectId
@@ -13,7 +12,6 @@ from starlette.status import (
 )
 
 from app.src.domain.account.models import Account
-from app.src.domain.data.privileges import Privileges
 from app.src.domain.data.visibility_status import RequestVisibility
 from app.src.domain.request.models import Request
 from app.src.domain.request.schemas import (
@@ -25,8 +23,8 @@ from app.src.domain.request.schemas import (
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
 from app.src.services.auth.dependency import get_account
+from app.src.services.deletion import soft_delete_request
 from resources.strings import (
-    NOT_ALLOWED_TO_CREATE_REQUESTS,
     NOT_ALLOWED_TO_DELETE_REQUEST,
     NOT_ALLOWED_TO_EDIT_ADMIN_FIELDS,
     NOT_ALLOWED_TO_EDIT_REQUEST,
@@ -36,10 +34,6 @@ from resources.strings import (
 )
 
 router = APIRouter(prefix="/requests", tags=["requests"])
-
-# Privileges allowed to post a new request; Members respond to requests via Offers instead.
-_CAN_CREATE = {Privileges.ADMIN, Privileges.TEACHER, Privileges.USER}
-
 
 async def _get_visible_or_404(request_id: PydanticObjectId, account: Account) -> Request:
     request = await Request.get(request_id)
@@ -54,11 +48,9 @@ async def _get_visible_or_404(request_id: PydanticObjectId, account: Account) ->
     "/create", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: {"model": RequestOut}}
 )
 async def create_request(payload: RequestCreate, account: Account = Depends(get_account)) -> dict[str, Any]:
-    if account.privileges not in _CAN_CREATE:
-        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_CREATE_REQUESTS)
-
     student = await Student.get(payload.student_id)
-    if student is None:
+    # Same 404 for someone else's student as for a missing one - students are private to their creator.
+    if student is None or student.deleted or not student.can_be_viewed_by(account):
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=STUDENT_NOT_FOUND)
 
     subjects = await Subject.resolve_subjects(payload.subjects)
@@ -137,6 +129,4 @@ async def delete_request(request_id: PydanticObjectId, account: Account = Depend
     if not account.isAdmin and not request.is_owner(account):
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_DELETE_REQUEST)
 
-    request.deleted = True
-    request.deleted_at = datetime.now()
-    await request.save()
+    await soft_delete_request(request)

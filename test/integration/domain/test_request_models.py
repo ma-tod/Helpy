@@ -28,7 +28,7 @@ def _account(object_id: PydanticObjectId, privileges: Privileges = Privileges.US
 
 
 def _request(owner: Account, visibility: RequestVisibility = RequestVisibility.HIDDEN) -> Request:
-    student = Student(name="Student", gender=Gender.DIVERSE, created_by=owner)
+    student = Student(name="Student", gender=Gender.DIVERSE, year=5, created_by=owner)
     student.id = _STUDENT_ID
     return Request(
         student=student,
