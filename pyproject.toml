@@ -1,0 +1,63 @@
+[project]
+name = "helpy"
+version = "0.1.0"
+description = "Backend for coordinating school tutoring: requests, offers and partnerships between students and tutors."
+requires-python = ">=3.13"
+# Direct runtime dependencies only
+# `~=X.Y.Z` allows patch updates (X.Y.*) but no minor/major jumps.
+dependencies = [
+    "fastapi~=0.118.2",
+    "uvicorn~=0.37.0",
+    "beanie~=2.0.0",
+    "motor~=3.7.1",
+    "pymongo~=4.15.3",
+    "pydantic~=2.12.0",
+    "email-validator~=2.3.0",
+    "fastapi-jwt[authlib]~=0.3.0",
+    "pwdlib[argon2]~=0.2.1",
+    "python-decouple~=3.8",
+    "structlog~=26.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest~=8.4.2",
+    "pytest-asyncio~=1.2.0",
+    "httpx~=0.28.1",
+    "asgi-lifespan~=2.1.0",
+    "coverage~=7.10.7",
+    "pre-commit>=4.0",
+]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+# Only the application code is installable - `test/` stays out of the package.
+include = ["app*", "resources*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["test"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+# E/F: pycodestyle + pyflakes, I: import sorting, UP: modern syntax, B: likely bugs
+select = ["E", "F", "I", "UP", "B"]
+ignore = [
+    "E712",  # `== True/False` is required inside Beanie queries (`Account.deleted == False` builds a Mongo filter)
+    "B008",  # FastAPI's `Depends(...)`/`Query(...)` in argument defaults is the intended pattern
+]
+
+[tool.coverage.run]
+source = ["app", "resources"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
