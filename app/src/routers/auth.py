@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Security
 from fastapi_jwt import JwtAuthorizationCredentials
-from starlette.status import HTTP_401_UNAUTHORIZED
+from starlette.status import HTTP_200_OK, HTTP_401_UNAUTHORIZED
 
 from app.src.domain.account.models import Account
 from app.src.domain.account.schemas import LoginIn, TokenOut
@@ -12,7 +12,7 @@ from resources.strings import INVALID_CREDENTIALS
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/login", response_model=TokenOut)
+@router.post("/login", response_model=TokenOut, status_code=HTTP_200_OK)
 async def login(payload: LoginIn) -> TokenOut:
     account = await Account.find_one({"email": payload.email})
     if (
@@ -32,7 +32,7 @@ async def login(payload: LoginIn) -> TokenOut:
     )
 
 
-@router.post("/refresh", response_model=TokenOut)
+@router.post("/refresh", response_model=TokenOut, status_code=HTTP_200_OK)
 async def refresh(credentials: JwtAuthorizationCredentials = Security(refresh_security)) -> TokenOut:
     return TokenOut(
         access_token=access_security.create_access_token(subject=credentials.subject),

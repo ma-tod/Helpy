@@ -2,7 +2,7 @@ from beanie import PydanticObjectId
 from fastapi import Depends, HTTPException
 from fastapi.params import Security
 from fastapi_jwt import JwtAuthorizationCredentials
-from starlette.status import HTTP_401_UNAUTHORIZED
+from starlette.status import HTTP_401_UNAUTHORIZED, HTTP_403_FORBIDDEN
 
 from app.src.domain.account.models import Account
 from app.src.domain.data.privileges import Privileges
@@ -35,5 +35,5 @@ async def get_admin_acc(
     Returns the currently authenticated account, throws an exception if it is not an admin.
     """
     if account.privileges != Privileges.ADMIN:
-        raise HTTPException(status_code=HTTP_401_UNAUTHORIZED, detail=NOT_ALLOWED_TO_ACCESS)
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_ACCESS)
     return account

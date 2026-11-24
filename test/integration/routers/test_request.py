@@ -30,7 +30,7 @@ async def _create_request(client, creator: Account, student: Student, subject: S
     }
     payload.update(overrides)
     response = await client.post("/requests/create", json=payload, headers=_auth(creator))
-    assert response.status_code == 200, response.text
+    assert response.status_code == 201, response.text
     return response.json()
 
 

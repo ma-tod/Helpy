@@ -75,3 +75,7 @@ class RequestOut(BaseModel):
             last_notified_at=request.last_notified_at,
         )
         return out.model_dump(mode="json", exclude=hidden_fields(RequestOut, viewer=viewer_privileges))
+
+
+class RequestListOut(BaseModel):
+    requests: list[RequestOut]

@@ -4,7 +4,13 @@ from typing import Any
 from beanie import PydanticObjectId
 from beanie.operators import Or
 from fastapi import APIRouter, Depends, HTTPException
-from starlette.status import HTTP_403_FORBIDDEN, HTTP_404_NOT_FOUND
+from starlette.status import (
+    HTTP_200_OK,
+    HTTP_201_CREATED,
+    HTTP_204_NO_CONTENT,
+    HTTP_403_FORBIDDEN,
+    HTTP_404_NOT_FOUND,
+)
 
 from app.src.domain.account.models import Account
 from app.src.domain.data.privileges import Privileges
@@ -12,6 +18,7 @@ from app.src.domain.data.visibility_status import RequestVisibility
 from app.src.domain.request.models import Request
 from app.src.domain.request.schemas import (
     RequestCreate,
+    RequestListOut,
     RequestOut,
     RequestUpdate,
 )
@@ -43,7 +50,9 @@ async def _get_visible_or_404(request_id: PydanticObjectId, account: Account) ->
     return request
 
 
-@router.post("/create", response_model=None, responses={201: {"model": RequestOut}})
+@router.post(
+    "/create", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: {"model": RequestOut}}
+)
 async def create_request(payload: RequestCreate, account: Account = Depends(get_account)) -> dict[str, Any]:
     if account.privileges not in _CAN_CREATE:
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_CREATE_REQUESTS)
@@ -65,7 +74,9 @@ async def create_request(payload: RequestCreate, account: Account = Depends(get_
     return RequestOut.serialize(inserted, account.privileges)
 
 
-@router.get("/get/all", responses={200: {"model": RequestOut}})
+@router.get(
+    "/get/all", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": RequestListOut}}
+)
 async def list_requests(account: Account = Depends(get_account)) -> dict[str, Any]:
     if account.isAdmin:
         requests = await Request.find(Request.deleted == False).to_list()
@@ -81,13 +92,17 @@ async def list_requests(account: Account = Depends(get_account)) -> dict[str, An
     }
 
 
-@router.get("/{request_id}", response_model=None, responses={200: {"model": RequestOut}})
+@router.get(
+    "/{request_id}", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": RequestOut}}
+)
 async def get_request(request_id: PydanticObjectId, account: Account = Depends(get_account)) -> dict[str, Any]:
     request = await _get_visible_or_404(request_id, account)
     return RequestOut.serialize(request, account.privileges)
 
 
-@router.patch("/{request_id}", response_model=None, responses={200: {"model": RequestOut}})
+@router.patch(
+    "/{request_id}", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": RequestOut}}
+)
 async def update_request(
     request_id: PydanticObjectId, payload: RequestUpdate, account: Account = Depends(get_account)
 ) -> dict[str, Any]:
@@ -114,7 +129,7 @@ async def update_request(
     return RequestOut.serialize(request, account.privileges)
 
 
-@router.delete("/{request_id}", status_code=204)
+@router.delete("/{request_id}", status_code=HTTP_204_NO_CONTENT)
 async def delete_request(request_id: PydanticObjectId, account: Account = Depends(get_account)) -> None:
     request = await Request.get(request_id)
     if request is None or request.deleted:
