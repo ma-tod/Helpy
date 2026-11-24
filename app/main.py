@@ -19,6 +19,7 @@ from app.src.routers.auth import router as auth_router
 from app.src.routers.offer import router as offer_router
 from app.src.routers.partnership import router as partnership_router
 from app.src.routers.request import router as request_router
+from app.src.routers.settings import router as settings_router
 from app.src.routers.student import router as student_router
 from app.src.routers.subject import router as subject_router
 
@@ -64,4 +65,5 @@ api_v1.include_router(subject_router)
 api_v1.include_router(student_router)
 api_v1.include_router(offer_router)
 api_v1.include_router(partnership_router)
+api_v1.include_router(settings_router)
 app.include_router(api_v1)

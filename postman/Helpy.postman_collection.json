@@ -1279,6 +1279,65 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Settings",
+      "item": [
+        {
+          "name": "Get Feature Flags",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/settings/feature-flags",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "settings",
+                "feature-flags"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Feature Flags",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/settings/feature-flags",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "settings",
+                "feature-flags"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"allow_member_hours\": false,\n  \"allow_member_price\": false,\n  \"visible_contacts\": false,\n  \"anonymize_student_names\": false,\n  \"allow_outside_accounts\": false,\n  \"outside_account_email_domains\": [\n    \"\"\n  ],\n  \"allow_teacher_accounts\": false,\n  \"auto_reminders_enabled\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [
