@@ -28,6 +28,8 @@ class DefaultAdminSettings(BaseModel):
     password: str = config("DEFAULT_ADMIN_PASSWORD", default="root")
 
 
+API_V1_PREFIX = "/api/v1"
+
 CONFIG = Settings()
 
 SECURITY_CONFIG = SecuritySettings()

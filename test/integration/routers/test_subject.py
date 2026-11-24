@@ -15,7 +15,7 @@ def _auth(account: Account) -> dict:
 async def test_create_subject_allowed_for_admin(client):
     admin = await _admin()
 
-    response = await client.post("/subjects/create", json={"label": "Math"}, headers=_auth(admin))
+    response = await client.post("/subjects", json={"label": "Math"}, headers=_auth(admin))
     assert response.status_code == 201, response.text
     assert response.json()["label"] == "Math"
     assert response.json()["active"] is True
@@ -24,7 +24,7 @@ async def test_create_subject_allowed_for_admin(client):
 async def test_create_subject_forbidden_for_non_admin(client):
     user = await make_account(Privileges.USER)
 
-    response = await client.post("/subjects/create", json={"label": "Math"}, headers=_auth(user))
+    response = await client.post("/subjects", json={"label": "Math"}, headers=_auth(user))
     assert response.status_code == 403
 
 
@@ -34,7 +34,7 @@ async def test_list_subjects_hides_inactive_for_non_admin(client):
     active = await Subject(label="Math", created_by=admin).insert()
     inactive = await Subject(label="Latin", active=False, created_by=admin).insert()
 
-    response = await client.get("/subjects/get/all", headers=_auth(user))
+    response = await client.get("/subjects", headers=_auth(user))
     assert response.status_code == 200
     ids = {s["id"] for s in response.json()}
     assert ids == {str(active.id)}
@@ -46,7 +46,7 @@ async def test_list_subjects_shows_inactive_for_admin(client):
     active = await Subject(label="Math", created_by=admin).insert()
     inactive = await Subject(label="Latin", active=False, created_by=admin).insert()
 
-    response = await client.get("/subjects/get/all", headers=_auth(admin))
+    response = await client.get("/subjects", headers=_auth(admin))
     assert response.status_code == 200
     ids = {s["id"] for s in response.json()}
     assert ids == {str(active.id), str(inactive.id)}

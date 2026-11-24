@@ -45,9 +45,7 @@ async def _get_visible_or_404(request_id: PydanticObjectId, account: Account) ->
     return request
 
 
-@router.post(
-    "/create", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: {"model": RequestOut}}
-)
+@router.post("", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: {"model": RequestOut}})
 async def create_request(payload: RequestCreate, account: Account = Depends(get_account)) -> dict[str, Any]:
     student = await Student.get(payload.student_id)
     # Same 404 for someone else's student as for a missing one - students are private to their creator.
@@ -67,9 +65,7 @@ async def create_request(payload: RequestCreate, account: Account = Depends(get_
     return RequestOut.serialize(inserted, account.privileges)
 
 
-@router.get(
-    "/get/all", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": RequestListOut}}
-)
+@router.get("", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": RequestListOut}})
 async def list_requests(account: Account = Depends(get_account)) -> dict[str, Any]:
     if account.isAdmin:
         requests = await Request.find(Request.deleted == False).to_list()

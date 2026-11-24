@@ -2,6 +2,7 @@ import pytest_asyncio
 from asgi_lifespan import LifespanManager
 from httpx import ASGITransport, AsyncClient
 
+from app.config import API_V1_PREFIX
 from app.main import app
 from app.src.domain.account.models import Account
 from app.src.domain.offer.models import Offer
@@ -19,10 +20,11 @@ _COLLECTIONS = [Account, Subject, Student, Request, Offer, Partnership, FeatureF
 @pytest_asyncio.fixture(scope="session")
 async def client():
     """An httpx client wired to the FastAPI app, running the app's real startup (init_beanie +
-    ensure_default_admin) against the `helpy_test` database via asgi-lifespan."""
+    ensure_default_admin) against the `helpy_test` database via asgi-lifespan. The API prefix is part of
+    the base URL, so tests use paths like "/accounts"."""
     async with LifespanManager(app):
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url=f"http://test{API_V1_PREFIX}") as ac:
             yield ac
 
 

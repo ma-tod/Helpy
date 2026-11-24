@@ -31,7 +31,7 @@ async def _create_request(client, creator: Account, subject: Subject, **override
         "public_info": "",
     }
     payload.update(overrides)
-    response = await client.post("/requests/create", json=payload, headers=_auth(creator))
+    response = await client.post("/requests", json=payload, headers=_auth(creator))
     assert response.status_code == 201, response.text
     return response.json()
 
@@ -43,7 +43,7 @@ async def test_create_request_allowed_for_user_privilege(client):
     subject = await _subject(admin)
 
     response = await client.post(
-        "/requests/create",
+        "/requests",
         json={"student_id": str(student.id), "subjects": [{"subject_id": str(subject.id), "hours": 1}]},
         headers=_auth(user),
     )
@@ -66,7 +66,7 @@ async def test_create_request_404_for_someone_elses_student(client):
     subject = await _subject(admin)
 
     response = await client.post(
-        "/requests/create",
+        "/requests",
         json={"student_id": str(foreign_student.id), "subjects": [{"subject_id": str(subject.id), "hours": 1}]},
         headers=_auth(user),
     )
@@ -79,7 +79,7 @@ async def test_create_request_404_for_missing_student(client):
     subject = await _subject(admin)
 
     response = await client.post(
-        "/requests/create",
+        "/requests",
         json={
             "student_id": "507f1f77bcf86cd799439011",
             "subjects": [{"subject_id": str(subject.id), "hours": 1}],
@@ -107,7 +107,7 @@ async def test_list_requests_scopes_visibility_for_non_admin(client):
     public_request.visibility_status = RequestVisibility.PUBLIC
     await public_request.save()
 
-    response = await client.get("/requests/get/all", headers=_auth(account_a))
+    response = await client.get("/requests", headers=_auth(account_a))
     assert response.status_code == 200
     ids = {r["id"] for r in response.json()["requests"]}
     assert ids == {hidden_by_a["id"], public_by_b["id"]}
@@ -122,7 +122,7 @@ async def test_list_requests_admin_sees_everything(client):
     req_a = await _create_request(client, account_a, subject)
     req_b = await _create_request(client, account_b, subject)
 
-    response = await client.get("/requests/get/all", headers=_auth(admin))
+    response = await client.get("/requests", headers=_auth(admin))
     assert response.status_code == 200
     ids = {r["id"] for r in response.json()["requests"]}
     assert ids == {req_a["id"], req_b["id"]}

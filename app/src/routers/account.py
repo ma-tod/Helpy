@@ -129,9 +129,7 @@ async def register(payload: AccountRegister) -> dict[str, Any]:
     return AccountOut.serialize(account, viewer=account)
 
 
-@router.post(
-    "/create", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: _ACCOUNT_RESPONSE}
-)
+@router.post("", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: _ACCOUNT_RESPONSE})
 async def create_account(payload: AccountCreate, admin: Account = Depends(get_admin_acc)) -> dict[str, Any]:
     account = await _insert_new_account(payload, ApprovalStatus.APPROVED, tos_agreed=False)
     return AccountOut.serialize(account, viewer=admin)
@@ -164,9 +162,7 @@ async def change_password(payload: PasswordChange, account: Account = Depends(ge
     await account.set({Account.secret: get_password_hash(payload.new_password)})
 
 
-@router.get(
-    "/get/all", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": AccountListOut}}
-)
+@router.get("", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": AccountListOut}})
 async def list_accounts(
     approval_status: ApprovalStatus | None = None,
     privileges: Privileges | None = None,

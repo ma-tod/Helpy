@@ -20,13 +20,13 @@ async def _get_visible_or_404(subject_id: PydanticObjectId, account: Account) ->
     return subject
 
 
-@router.post("/create", response_model=SubjectOut, status_code=HTTP_201_CREATED)
+@router.post("", response_model=SubjectOut, status_code=HTTP_201_CREATED)
 async def create_subject(payload: SubjectCreate, account: Account = Depends(get_admin_acc)) -> SubjectOut:
     subject = await Subject(label=payload.label, created_by=account).insert()
     return SubjectOut.from_subject(subject)
 
 
-@router.get("/get/all", response_model=list[SubjectOut], status_code=HTTP_200_OK)
+@router.get("", response_model=list[SubjectOut], status_code=HTTP_200_OK)
 async def list_subjects(account: Account = Depends(get_account)) -> list[SubjectOut]:
     if account.isAdmin:
         subjects = await Subject.find().to_list()

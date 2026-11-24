@@ -126,7 +126,7 @@ async def test_create_account_by_admin_is_approved(client):
     body = _register_body(Privileges.MEMBER)
     del body["tos_agreed"]
 
-    response = await client.post("/accounts/create", json=body, headers=_auth(await _admin()))
+    response = await client.post("/accounts", json=body, headers=_auth(await _admin()))
     assert response.status_code == 201, response.text
     assert response.json()["approval_status"] == ApprovalStatus.APPROVED
     assert response.json()["tos_agreed"] is False
@@ -134,7 +134,7 @@ async def test_create_account_by_admin_is_approved(client):
 
 async def test_create_account_forbidden_for_non_admin(client):
     user = await make_account(Privileges.USER)
-    response = await client.post("/accounts/create", json=_register_body(Privileges.USER), headers=_auth(user))
+    response = await client.post("/accounts", json=_register_body(Privileges.USER), headers=_auth(user))
     assert response.status_code == 403
 
 
@@ -204,14 +204,14 @@ async def test_list_accounts_filters_by_approval_status(client):
     pending = await make_account(Privileges.MEMBER, approval_status=ApprovalStatus.PENDING)
     await make_account(Privileges.USER)
 
-    response = await client.get("/accounts/get/all?approval_status=pending", headers=_auth(await _admin()))
+    response = await client.get("/accounts?approval_status=pending", headers=_auth(await _admin()))
     assert response.status_code == 200
     assert [a["id"] for a in response.json()["accounts"]] == [str(pending.id)]
 
 
 async def test_list_accounts_forbidden_for_non_admin(client):
     user = await make_account(Privileges.USER)
-    response = await client.get("/accounts/get/all", headers=_auth(user))
+    response = await client.get("/accounts", headers=_auth(user))
     assert response.status_code == 403
 
 
@@ -311,7 +311,7 @@ async def test_admin_can_be_deleted_when_another_admin_exists(client):
 async def test_account_without_tos_is_blocked_from_other_routes(client):
     user = await make_account(Privileges.USER, tos_agreed=False)
 
-    assert (await client.get("/subjects/get/all", headers=_auth(user))).status_code == 403
+    assert (await client.get("/subjects", headers=_auth(user))).status_code == 403
     assert (await client.patch("/accounts/me", json={"public_bio": "x"}, headers=_auth(user))).status_code == 403
 
 
@@ -329,13 +329,13 @@ async def test_accept_tos_unlocks_account(client):
     response = await client.post("/accounts/me/tos", headers=_auth(user))
     assert response.status_code == 200
     assert response.json()["tos_agreed"] is True
-    assert (await client.get("/subjects/get/all", headers=_auth(user))).status_code == 200
+    assert (await client.get("/subjects", headers=_auth(user))).status_code == 200
 
 
 async def test_admin_without_tos_is_blocked_from_admin_routes(client):
     admin = await make_account(Privileges.ADMIN, tos_agreed=False)
 
-    response = await client.get("/accounts/get/all", headers=_auth(admin))
+    response = await client.get("/accounts", headers=_auth(admin))
     assert response.status_code == 403
 
 
@@ -345,7 +345,7 @@ async def test_deleted_account_token_stops_working(client):
 
     assert (await client.delete(f"/accounts/{user.id}", headers=headers)).status_code == 204
     assert (await client.get("/accounts/me", headers=headers)).status_code == 401
-    assert (await client.get("/subjects/get/all", headers=headers)).status_code == 401
+    assert (await client.get("/subjects", headers=headers)).status_code == 401
 
 
 async def test_approval_decision_is_final(client):

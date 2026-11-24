@@ -2,11 +2,11 @@ from contextlib import asynccontextmanager
 
 import structlog
 from beanie import init_beanie
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo.errors import PyMongoError
 
-from app.config import CONFIG
+from app.config import API_V1_PREFIX, CONFIG
 from app.src.domain.account.models import Account, Member, Teacher, User
 from app.src.domain.offer.models import Offer
 from app.src.domain.partnership.models import Partnership
@@ -54,8 +54,10 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Helpy", lifespan=lifespan)
 
-app.include_router(auth_router)
-app.include_router(account_router)
-app.include_router(request_router)
-app.include_router(subject_router)
-app.include_router(student_router)
+api_v1 = APIRouter(prefix=API_V1_PREFIX)
+api_v1.include_router(auth_router)
+api_v1.include_router(account_router)
+api_v1.include_router(request_router)
+api_v1.include_router(subject_router)
+api_v1.include_router(student_router)
+app.include_router(api_v1)

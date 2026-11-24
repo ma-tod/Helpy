@@ -56,7 +56,7 @@ async def _request_with_offer_and_partnership(student: Student, member: Account)
 async def test_user_and_member_are_always_linked(client):
     for privileges in (Privileges.USER, Privileges.MEMBER):
         account = await make_account(privileges)
-        response = await client.post("/students/create", json=_body(link_to_me=False), headers=_auth(account))
+        response = await client.post("/students", json=_body(link_to_me=False), headers=_auth(account))
         assert response.status_code == 201, response.text
         assert response.json()["account_id"] == str(account.id)
         assert response.json()["created_by"] == str(account.id)
@@ -65,10 +65,10 @@ async def test_user_and_member_are_always_linked(client):
 async def test_teacher_and_admin_link_only_when_asked(client):
     teacher = await make_account(Privileges.TEACHER)
     for account in (teacher, await _admin()):
-        unlinked = await client.post("/students/create", json=_body(), headers=_auth(account))
+        unlinked = await client.post("/students", json=_body(), headers=_auth(account))
         assert unlinked.json()["account_id"] is None
 
-        linked = await client.post("/students/create", json=_body(link_to_me=True), headers=_auth(account))
+        linked = await client.post("/students", json=_body(link_to_me=True), headers=_auth(account))
         assert linked.json()["account_id"] == str(account.id)
 
 
@@ -76,7 +76,7 @@ async def test_create_requires_year(client):
     user = await make_account(Privileges.USER)
     body = _body()
     del body["year"]
-    response = await client.post("/students/create", json=body, headers=_auth(user))
+    response = await client.post("/students", json=body, headers=_auth(user))
     assert response.status_code == 422
 
 
@@ -88,7 +88,7 @@ async def test_list_shows_only_own_students_for_non_admin(client):
     own = await _student(user)
     await _student(await _admin())
 
-    response = await client.get("/students/get/all", headers=_auth(user))
+    response = await client.get("/students", headers=_auth(user))
     assert [s["id"] for s in response.json()["students"]] == [str(own.id)]
     assert "admin_notes" not in response.json()["students"][0]
 
@@ -100,10 +100,10 @@ async def test_list_shows_all_for_admin_and_linked_filter_narrows(client):
     linked_to_admin = await _student(admin, account=admin)
     await _student(admin)
 
-    everything = await client.get("/students/get/all", headers=_auth(admin))
+    everything = await client.get("/students", headers=_auth(admin))
     assert len(everything.json()["students"]) == 3
 
-    linked = await client.get("/students/get/all?linked=true", headers=_auth(admin))
+    linked = await client.get("/students?linked=true", headers=_auth(admin))
     assert [s["id"] for s in linked.json()["students"]] == [str(linked_to_admin.id)]
 
 
