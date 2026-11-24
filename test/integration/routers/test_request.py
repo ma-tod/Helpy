@@ -162,6 +162,33 @@ async def test_update_request_forbidden_for_non_owner_non_admin(client):
     assert response.status_code == 403
 
 
+async def test_update_request_forbidden_for_owner_setting_admin_only_field(client):
+    admin = await _admin()
+    owner = await make_account(Privileges.USER, email="owner@example.com")
+    student = await _student(admin)
+    subject = await _subject(admin)
+    created = await _create_request(client, owner, student, subject)
+
+    response = await client.patch(
+        f"/requests/{created['id']}", json={"visibility_status": "public"}, headers=_auth(owner)
+    )
+    assert response.status_code == 403
+
+
+async def test_update_request_admin_can_set_admin_only_field(client):
+    admin = await _admin()
+    owner = await make_account(Privileges.USER, email="owner@example.com")
+    student = await _student(admin)
+    subject = await _subject(admin)
+    created = await _create_request(client, owner, student, subject)
+
+    response = await client.patch(
+        f"/requests/{created['id']}", json={"visibility_status": "public"}, headers=_auth(admin)
+    )
+    assert response.status_code == 200
+    assert response.json()["visibility_status"] == "public"
+
+
 async def test_delete_request_owner_can_delete(client):
     admin = await _admin()
     owner = await make_account(Privileges.USER, email="owner@example.com")

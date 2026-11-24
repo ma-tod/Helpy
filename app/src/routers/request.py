@@ -91,6 +91,9 @@ async def update_request(
 
     provided = payload.model_dump(exclude_unset=True)
 
+    if not account.isAdmin and RequestUpdate.ADMIN_ONLY_FIELDS & provided.keys():
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail="not allowed to edit admin-only fields")
+
     if "subjects" in provided:
         request.subjects = await Subject.resolve_subjects(payload.subjects)
 

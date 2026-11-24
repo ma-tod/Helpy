@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import ClassVar
 
 from beanie import PydanticObjectId
 from pydantic import BaseModel, Field
@@ -28,10 +29,14 @@ class RequestCreate(BaseModel):
 
 class RequestUpdate(BaseModel):
     """
-    Partial update payload. `subjects`/`public_info` may be set by the
-    owner or an admin; `visibility_status`/`admin_notes`/`successful` (see ADMIN_ONLY_FIELDS)
-    are rejected from non-admin callers by the router.
+    Partial update payload. `subjects`/`public_info` may be set by the owner or an admin;
+    ADMIN_ONLY_FIELDS (visibility_status/admin_notes/successful) are rejected from non-admin
+    callers by the router. Lives here rather than on Request itself - it's a property of which
+    *update* fields are gated, not of the document as a whole (most of Request's other fields,
+    e.g. offers_count/deleted/created_at, aren't settable via this payload at all).
     """
+    ADMIN_ONLY_FIELDS: ClassVar[frozenset[str]] = frozenset({"visibility_status", "admin_notes", "successful"})
+
     subjects: list[RequestedSubjectIn] | None = Field(default=None, min_length=1)
     public_info: str | None = Field(default=None, max_length=300)
     visibility_status: RequestVisibility | None = None
