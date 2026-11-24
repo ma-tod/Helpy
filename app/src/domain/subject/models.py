@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any, TYPE_CHECKING
 
-from beanie import Document, Link
+from beanie import Document, Link, PydanticObjectId
 from fastapi import HTTPException
 from pydantic import Field, BaseModel
 from starlette.status import HTTP_404_NOT_FOUND
@@ -30,15 +30,18 @@ class Subject(Document):
 
     @staticmethod
     async def resolve_subjects(items: list["RequestedSubjectIn"]) -> list["RequestedSubject"]:
-        resolved = []
-        for item in items:
-            subject = await Subject.get(item.subject_id)
-            if subject is None or not subject.active:
-                raise HTTPException(
-                    status_code=HTTP_404_NOT_FOUND, detail=SUBJECT_NOT_FOUND.format(subject_id=item.subject_id)
-                )
-            resolved.append(RequestedSubject(subject=subject, hours=item.hours))
-        return resolved
+        return [
+            RequestedSubject(subject=await Subject.get_active_or_404(item.subject_id), hours=item.hours)
+            for item in items
+        ]
+
+    @staticmethod
+    async def get_active_or_404(subject_id: PydanticObjectId) -> "Subject":
+        """Fetches a subject that may be newly referenced (e.g. by a request or a member's subject list)."""
+        subject = await Subject.get(subject_id)
+        if subject is None or not subject.active:
+            raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=SUBJECT_NOT_FOUND.format(subject_id=subject_id))
+        return subject
 
 class RequestedSubject(BaseModel):
     subject: Link[Subject]

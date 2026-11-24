@@ -23,3 +23,8 @@ class FeatureFlags(Document):
         if flags is None:
             flags = await cls().insert()
         return flags
+
+    def is_auto_approved_email(self, email: str) -> bool:
+        """Whether the email's domain is on the auto-approve list (e.g. the school's own mail domain)."""
+        domain = email.rsplit("@", 1)[-1].lower()
+        return domain in {d.lower() for d in self.outside_account_email_domains}

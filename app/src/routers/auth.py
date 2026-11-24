@@ -14,7 +14,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/login", response_model=TokenOut, status_code=HTTP_200_OK)
 async def login(payload: LoginIn) -> TokenOut:
-    account = await Account.find_one({"email": payload.email})
+    account = await Account.find_one({"email": payload.email}, with_children=True)
     if (
         account is None
         or not verify_password(payload.password, account.secret)

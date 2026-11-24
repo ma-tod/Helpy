@@ -1,6 +1,7 @@
 from datetime import datetime
+from typing import Annotated
 
-from beanie import Document, Link
+from beanie import Document, Indexed, Link
 from pydantic import EmailStr, Field
 
 from app.config import DEFAULT_ADMIN_CONFIG
@@ -12,7 +13,7 @@ from app.src.services.auth.password import get_password_hash
 
 class Account(Document):
     name: str = Field(min_length=1, max_length=255)
-    email: EmailStr
+    email: Annotated[EmailStr, Indexed(unique=True)]
     secret: str
     gender: Gender
     privileges: Privileges
@@ -31,6 +32,18 @@ class Account(Document):
     @property
     def isAdmin(self) -> bool:
         return self.privileges == Privileges.ADMIN
+
+    def is_self(self, other: "Account") -> bool:
+        return self.id == other.id
+
+    async def is_last_admin(self) -> bool:
+        """True if this is an admin and no other non-deleted admin exists - deleting it would lock everyone out."""
+        if not self.isAdmin:
+            return False
+        others = await Account.find(
+            Account.privileges == Privileges.ADMIN, Account.deleted == False, Account.id != self.id, with_children=True
+        ).count()
+        return others == 0
 
     @classmethod
     async def ensure_default_admin(cls) -> None:
@@ -65,3 +78,12 @@ class Teacher(Account):
 
 class User(Account):
     pass
+
+
+# Concrete Document class per privilege tier - admins are plain Account documents.
+ACCOUNT_CLASSES: dict[Privileges, type[Account]] = {
+    Privileges.ADMIN: Account,
+    Privileges.MEMBER: Member,
+    Privileges.TEACHER: Teacher,
+    Privileges.USER: User,
+}

@@ -28,8 +28,10 @@ async def client():
 
 @pytest_asyncio.fixture(autouse=True)
 async def clean_db(client):
-    """Wipes every collection and re-seeds the default admin before each test, so tests never
-    depend on leftover state from a previous test."""
+    """Wipes every collection and re-seeds the default admin (with accepted ToS) before each test,
+    so tests never depend on leftover state from a previous test."""
     for model in _COLLECTIONS:
         await model.get_pymongo_collection().delete_many({})
     await Account.ensure_default_admin()
+    # The seeded admin starts without accepted ToS like any real account; tests act as an admin who has agreed.
+    await Account.find_one({"privileges": "admin"}).update({"$set": {"tos_agreed": True}})

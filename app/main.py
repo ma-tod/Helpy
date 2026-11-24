@@ -8,13 +8,14 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo.errors import PyMongoError
 
 from app.config import CONFIG
-from app.src.domain.account.models import Account
+from app.src.domain.account.models import Account, Member, Teacher, User
 from app.src.domain.offer.models import Offer
 from app.src.domain.partnership.models import Partnership
 from app.src.domain.request.models import Request
 from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
+from app.src.routers.account import router as account_router
 from app.src.routers.auth import router as auth_router
 from app.src.routers.request import router as request_router
 from app.src.routers.subject import router as subject_router
@@ -30,7 +31,7 @@ async def lifespan(app: FastAPI):
     try:
         await init_beanie(  # type: ignore[arg-type,attr-defined]
             app.db,
-            document_models=[Account, Subject, Student, Request, Offer, Partnership, FeatureFlags],
+            document_models=[Account, Member, Teacher, User, Subject, Student, Request, Offer, Partnership, FeatureFlags],
         )
         await Account.ensure_default_admin()
     except PyMongoError:
@@ -45,5 +46,6 @@ app = FastAPI(
 )
 
 app.include_router(auth_router)
+app.include_router(account_router)
 app.include_router(request_router)
 app.include_router(subject_router)
