@@ -29,5 +29,7 @@ def test_hidden_fields_reveals_self_visible_field_to_owner():
 
 def test_hidden_fields_self_visible_still_hidden_from_non_owner():
     assert hidden_fields(_SampleOut, viewer=Privileges.USER, is_self=False) == {
-        "admin_field", "staff_field", "self_field"
+        "admin_field",
+        "staff_field",
+        "self_field",
     }

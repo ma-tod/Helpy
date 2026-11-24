@@ -3,7 +3,6 @@ from contextlib import asynccontextmanager
 import structlog
 from beanie import init_beanie
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo.errors import PyMongoError
 
@@ -32,7 +31,18 @@ async def lifespan(app: FastAPI):
     try:
         await init_beanie(  # type: ignore[arg-type,attr-defined]
             app.db,
-            document_models=[Account, Member, Teacher, User, Subject, Student, Request, Offer, Partnership, FeatureFlags],
+            document_models=[
+                Account,
+                Member,
+                Teacher,
+                User,
+                Subject,
+                Student,
+                Request,
+                Offer,
+                Partnership,
+                FeatureFlags,
+            ],
         )
         await Account.ensure_default_admin()
     except PyMongoError:
@@ -41,10 +51,8 @@ async def lifespan(app: FastAPI):
     yield
     logger.info("Shutdown completed")
 
-app = FastAPI(
-    title="Helpy",
-    lifespan=lifespan
-)
+
+app = FastAPI(title="Helpy", lifespan=lifespan)
 
 app.include_router(auth_router)
 app.include_router(account_router)

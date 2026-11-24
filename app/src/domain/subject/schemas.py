@@ -13,6 +13,7 @@ class SubjectCreate(BaseModel):
 
 class SubjectUpdate(BaseModel):
     """Partial update payload. Admin-only - enforced by the router via get_admin_acc."""
+
     label: str | None = Field(default=None, min_length=1, max_length=100)
     active: bool | None = None
 

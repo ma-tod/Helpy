@@ -9,6 +9,7 @@ Cascades:
 - Account deleted  -> offers/partnerships where it is the member, plus whichever of its students the
                      user chose to delete along with it (each cascading as above)
 """
+
 from datetime import datetime
 from typing import Any
 
@@ -55,7 +56,10 @@ async def soft_delete_student(student: Student) -> None:
 
 
 async def soft_delete_account(account: Account, students: list[Student]) -> None:
-    """`students` are the account's own students the user chose to delete too - the rest stay (admins can still see them)."""
+    """
+    `students` are the account's own students the user chose to delete too - the rest stay
+    (admins can still see them).
+    """
     now = datetime.now()
     account.deleted = True
     account.deleted_at = now

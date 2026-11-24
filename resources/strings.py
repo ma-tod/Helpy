@@ -1,4 +1,3 @@
-
 # General strings
 NOT_ALLOWED_TO_ACCESS = "You're not eligible to access this resource"
 TOS_NOT_ACCEPTED = "the terms of service have to be accepted first"

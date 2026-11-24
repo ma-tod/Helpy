@@ -64,17 +64,21 @@ class Account(Document):
     class Settings:
         is_root = True
 
+
 # Imported here rather than at the top of the file: Subject.created_by links back to Account, so
 # importing subject.models before Account is fully defined would create a circular import.
 from app.src.domain.subject.models import Subject  # noqa: E402
+
 
 class Member(Account):
     year: int
     subjects: list[Link[Subject]]
     price: float = Field(default=0.0)
 
+
 class Teacher(Account):
     subjects: list[Link[Subject]]
+
 
 class User(Account):
     pass

@@ -38,6 +38,7 @@ async def _set_flags(**values) -> None:
 
 # --- register -------------------------------------------------------------------------------------
 
+
 async def test_register_user_with_school_domain_is_approved(client):
     await _set_flags(outside_account_email_domains=["school.de"])
 
@@ -120,6 +121,7 @@ async def test_register_rejects_inactive_subject(client):
 
 # --- create (admin) -------------------------------------------------------------------------------
 
+
 async def test_create_account_by_admin_is_approved(client):
     body = _register_body(Privileges.MEMBER)
     del body["tos_agreed"]
@@ -137,6 +139,7 @@ async def test_create_account_forbidden_for_non_admin(client):
 
 
 # --- me -------------------------------------------------------------------------------------------
+
 
 async def test_get_me_shows_self_visible_fields(client):
     member = await make_account(Privileges.MEMBER, admin_info="info", admin_notes="secret notes", price=12.5)
@@ -196,6 +199,7 @@ async def test_change_password(client):
 
 # --- list / get -----------------------------------------------------------------------------------
 
+
 async def test_list_accounts_filters_by_approval_status(client):
     pending = await make_account(Privileges.MEMBER, approval_status=ApprovalStatus.PENDING)
     await make_account(Privileges.USER)
@@ -243,11 +247,14 @@ async def test_get_deleted_account_404_for_non_admin(client):
 
 # --- admin update ---------------------------------------------------------------------------------
 
+
 async def test_admin_can_approve_account(client):
     pending = await make_account(Privileges.MEMBER, approval_status=ApprovalStatus.PENDING)
 
     response = await client.patch(
-        f"/accounts/{pending.id}", json={"approval_status": "approved", "admin_notes": "ok"}, headers=_auth(await _admin())
+        f"/accounts/{pending.id}",
+        json={"approval_status": "approved", "admin_notes": "ok"},
+        headers=_auth(await _admin()),
     )
     assert response.status_code == 200, response.text
     assert response.json()["approval_status"] == ApprovalStatus.APPROVED
@@ -263,6 +270,7 @@ async def test_update_other_account_forbidden_for_non_admin(client):
 
 
 # --- delete ---------------------------------------------------------------------------------------
+
 
 async def test_account_can_delete_itself(client):
     user = await make_account(Privileges.USER)
@@ -298,6 +306,7 @@ async def test_admin_can_be_deleted_when_another_admin_exists(client):
 
 
 # --- terms of service -----------------------------------------------------------------------------
+
 
 async def test_account_without_tos_is_blocked_from_other_routes(client):
     user = await make_account(Privileges.USER, tos_agreed=False)

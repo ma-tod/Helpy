@@ -8,7 +8,7 @@ from app.src.domain.common import link_id
 from app.src.domain.data.privileges import Privileges
 from app.src.domain.data.visibility_status import RequestVisibility
 from app.src.domain.request.models import Request
-from app.src.domain.visibility import restricted, hidden_fields
+from app.src.domain.visibility import hidden_fields, restricted
 
 
 class RequestedSubjectIn(BaseModel):
@@ -35,6 +35,7 @@ class RequestUpdate(BaseModel):
     *update* fields are gated, not of the document as a whole (most of Request's other fields,
     e.g. offers_count/deleted/created_at, aren't settable via this payload at all).
     """
+
     ADMIN_ONLY_FIELDS: ClassVar[frozenset[str]] = frozenset({"visibility_status", "admin_notes", "successful"})
 
     subjects: list[RequestedSubjectIn] | None = Field(default=None, min_length=1)

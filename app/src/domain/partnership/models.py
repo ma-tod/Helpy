@@ -22,7 +22,9 @@ class Partnership(Document):
     student: Link[Student]
     member: Link[Member]
     subjects: list[PartnershipSubject] = Field(
-        min_length=1, description="subjects covered by the partnership, set by the admin and independent of the request/offer subjects"
+        min_length=1,
+        description="subjects covered by the partnership, set by the admin and independent of the "
+        "request/offer subjects",
     )
     status: PartnershipStatus = Field(default=PartnershipStatus.ACTIVE)
     created_at: datetime = Field(default_factory=datetime.now)

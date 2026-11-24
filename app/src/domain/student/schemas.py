@@ -24,6 +24,7 @@ class StudentCreate(BaseModel):
 
 class StudentUpdate(BaseModel):
     """Partial update payload. ADMIN_ONLY_FIELDS are rejected from non-admin callers by the router."""
+
     ADMIN_ONLY_FIELDS: ClassVar[frozenset[str]] = frozenset({"admin_notes"})
 
     name: str | None = Field(default=None, min_length=1, max_length=255)

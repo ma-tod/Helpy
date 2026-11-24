@@ -10,8 +10,14 @@ from app.src.services.auth.dependency import get_admin_acc
 
 def _account(privileges: Privileges) -> Account:
     return Account(
-        name="Test", email="test@example.com", secret="x", gender=Gender.DIVERSE,
-        privileges=privileges, public_bio="", admin_notes="", admin_info="",
+        name="Test",
+        email="test@example.com",
+        secret="x",
+        gender=Gender.DIVERSE,
+        privileges=privileges,
+        public_bio="",
+        admin_notes="",
+        admin_info="",
     )
 
 

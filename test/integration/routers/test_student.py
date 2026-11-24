@@ -30,20 +30,28 @@ async def _request_with_offer_and_partnership(student: Student, member: Account)
     admin = await _admin()
     subject = await Subject(label="Math", created_by=admin).insert()
     request = await Request(
-        student=student, subjects=[RequestedSubject(subject=subject, hours=2)],
-        public_info="", admin_notes="", created_by=student.created_by,
+        student=student,
+        subjects=[RequestedSubject(subject=subject, hours=2)],
+        public_info="",
+        admin_notes="",
+        created_by=student.created_by,
     ).insert()
     offer = await Offer(
         request=request, member=member, subjects=[OfferedSubject(subject=subject, hours=2)], price=0
     ).insert()
     partnership = await Partnership(
-        request=request, offer=offer, student=student, member=member,
-        subjects=[PartnershipSubject(subject=subject, hours=2)], created_by=admin,
+        request=request,
+        offer=offer,
+        student=student,
+        member=member,
+        subjects=[PartnershipSubject(subject=subject, hours=2)],
+        created_by=admin,
     ).insert()
     return request, offer, partnership
 
 
 # --- create ---------------------------------------------------------------------------------------
+
 
 async def test_user_and_member_are_always_linked(client):
     for privileges in (Privileges.USER, Privileges.MEMBER):
@@ -73,6 +81,7 @@ async def test_create_requires_year(client):
 
 
 # --- visibility -----------------------------------------------------------------------------------
+
 
 async def test_list_shows_only_own_students_for_non_admin(client):
     user = await make_account(Privileges.USER)
@@ -108,6 +117,7 @@ async def test_get_someone_elses_student_is_404(client):
 
 # --- update ---------------------------------------------------------------------------------------
 
+
 async def test_owner_can_update_but_not_admin_notes(client):
     user = await make_account(Privileges.USER)
     student = await _student(user)
@@ -131,6 +141,7 @@ async def test_admin_can_set_admin_notes(client):
 
 # --- delete / cascade -----------------------------------------------------------------------------
 
+
 async def test_delete_student_cascades_to_requests_offers_partnerships(client):
     user = await make_account(Privileges.USER)
     member = await make_account(Privileges.MEMBER)
@@ -142,8 +153,12 @@ async def test_delete_student_cascades_to_requests_offers_partnerships(client):
     response = await client.delete(f"/students/{student.id}", headers=_auth(user))
     assert response.status_code == 204
 
-    for doc in (await Student.get(student.id), await Request.get(request.id),
-                await Offer.get(offer.id), await Partnership.get(partnership.id)):
+    for doc in (
+        await Student.get(student.id),
+        await Request.get(request.id),
+        await Offer.get(offer.id),
+        await Partnership.get(partnership.id),
+    ):
         assert doc.deleted is True
         assert doc.deleted_at is not None
     assert (await Request.get(untouched_request.id)).deleted is False

@@ -29,8 +29,8 @@ from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
 from app.src.services.auth.dependency import get_account, get_account_without_tos_check, get_admin_acc
-from app.src.services.deletion import soft_delete_account
 from app.src.services.auth.password import get_password_hash, verify_password
+from app.src.services.deletion import soft_delete_account
 from resources.strings import (
     ACCOUNT_NOT_FOUND,
     APPROVAL_ALREADY_DECIDED,
@@ -95,9 +95,9 @@ async def _insert_new_account(
     )
     try:
         return await account.insert()
-    except DuplicateKeyError:
+    except DuplicateKeyError as err:
         # Lost a race against a concurrent signup with the same email - the unique index caught it.
-        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=EMAIL_ALREADY_REGISTERED)
+        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=EMAIL_ALREADY_REGISTERED) from err
 
 
 async def _apply_update(account: Account, payload: AccountSelfUpdate) -> None:
@@ -119,7 +119,9 @@ async def _apply_update(account: Account, payload: AccountSelfUpdate) -> None:
     await account.save()
 
 
-@router.post("/register", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: _ACCOUNT_RESPONSE})
+@router.post(
+    "/register", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: _ACCOUNT_RESPONSE}
+)
 async def register(payload: AccountRegister) -> dict[str, Any]:
     """Public self-signup. Members/teachers/outside users start as pending until an admin approves them."""
     approval_status = await _registration_status(payload)
@@ -127,7 +129,9 @@ async def register(payload: AccountRegister) -> dict[str, Any]:
     return AccountOut.serialize(account, viewer=account)
 
 
-@router.post("/create", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: _ACCOUNT_RESPONSE})
+@router.post(
+    "/create", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: _ACCOUNT_RESPONSE}
+)
 async def create_account(payload: AccountCreate, admin: Account = Depends(get_admin_acc)) -> dict[str, Any]:
     account = await _insert_new_account(payload, ApprovalStatus.APPROVED, tos_agreed=False)
     return AccountOut.serialize(account, viewer=admin)
@@ -160,7 +164,9 @@ async def change_password(payload: PasswordChange, account: Account = Depends(ge
     await account.set({Account.secret: get_password_hash(payload.new_password)})
 
 
-@router.get("/get/all", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": AccountListOut}})
+@router.get(
+    "/get/all", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": AccountListOut}}
+)
 async def list_accounts(
     approval_status: ApprovalStatus | None = None,
     privileges: Privileges | None = None,

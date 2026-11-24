@@ -20,7 +20,9 @@ class Student(Document):
     )
     admin_notes: str = Field(default="", max_length=300, description="only visible by the admins")
     created_at: datetime = Field(default_factory=datetime.now)
-    created_by: Link[Account] = Field(description="the account that registered this student profile, e.g. an admin or teacher")
+    created_by: Link[Account] = Field(
+        description="the account that registered this student profile, e.g. an admin or teacher"
+    )
     deleted: bool = Field(default=False)
     deleted_at: datetime | None = Field(default=None)
 

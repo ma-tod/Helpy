@@ -15,7 +15,9 @@ from app.src.services.auth.password import get_password_hash
 async def make_account(privileges: Privileges = Privileges.USER, **overrides) -> Account:
     """Inserts a minimal, valid Account (or subclass) for tests that need one, with every
     non-essential field filled with a placeholder. Integration-only (does a real DB insert)."""
-    cls = {Privileges.MEMBER: Member, Privileges.TEACHER: Teacher}.get(privileges, User if privileges != Privileges.ADMIN else Account)
+    cls = {Privileges.MEMBER: Member, Privileges.TEACHER: Teacher}.get(
+        privileges, User if privileges != Privileges.ADMIN else Account
+    )
     defaults = dict(
         name="Test Account",
         email=f"{uuid4()}@example.com",

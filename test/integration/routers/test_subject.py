@@ -80,9 +80,7 @@ async def test_update_subject_allowed_for_admin(client):
     admin = await _admin()
     subject = await Subject(label="Math", created_by=admin).insert()
 
-    response = await client.patch(
-        f"/subjects/{subject.id}", json={"active": False}, headers=_auth(admin)
-    )
+    response = await client.patch(f"/subjects/{subject.id}", json={"active": False}, headers=_auth(admin))
     assert response.status_code == 200
     assert response.json()["active"] is False
 
@@ -92,7 +90,5 @@ async def test_update_subject_forbidden_for_non_admin(client):
     user = await make_account(Privileges.USER)
     subject = await Subject(label="Math", created_by=admin).insert()
 
-    response = await client.patch(
-        f"/subjects/{subject.id}", json={"active": False}, headers=_auth(user)
-    )
+    response = await client.patch(f"/subjects/{subject.id}", json={"active": False}, headers=_auth(user))
     assert response.status_code == 403

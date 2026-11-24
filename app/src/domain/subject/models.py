@@ -1,9 +1,9 @@
 from datetime import datetime
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from beanie import Document, Link, PydanticObjectId
 from fastapi import HTTPException
-from pydantic import Field, BaseModel
+from pydantic import BaseModel, Field
 from starlette.status import HTTP_404_NOT_FOUND
 
 from app.src.domain.account.models import Account
@@ -42,6 +42,7 @@ class Subject(Document):
         if subject is None or not subject.active:
             raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=SUBJECT_NOT_FOUND.format(subject_id=subject_id))
         return subject
+
 
 class RequestedSubject(BaseModel):
     subject: Link[Subject]

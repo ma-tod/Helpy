@@ -1,6 +1,6 @@
 from typing import Any
 
-from pydantic import Field, BaseModel
+from pydantic import BaseModel, Field
 
 from app.src.domain.data.privileges import Privileges
 
@@ -14,6 +14,7 @@ def restricted(*privileges: Privileges, self_visible: bool = False, **field_kwar
     field_kwargs["json_schema_extra"]["self_visible"] = self_visible
     return Field(**field_kwargs)
 
+
 def hidden_fields(model_cls: type[BaseModel], viewer: Privileges, is_self: bool = False) -> set[str]:
     """Names of fields on model_cls the viewer isn't privileged (or self-visible) to see."""
     hidden = set()
@@ -23,4 +24,3 @@ def hidden_fields(model_cls: type[BaseModel], viewer: Privileges, is_self: bool 
         if requires and viewer not in requires and not (is_self and extra.get("self_visible")):
             hidden.add(name)
     return hidden
-

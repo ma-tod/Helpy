@@ -26,6 +26,7 @@ class TokenOut(BaseModel):
 # One payload class per account type, discriminated on `privileges`, so each type only accepts (and
 # OpenAPI only documents) the fields its Document actually has.
 
+
 class _AccountCreateBase(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     email: EmailStr
@@ -71,22 +72,20 @@ class MemberRegister(MemberCreate, _TosAgreed):
 
 
 # Admin-side creation: any account type, ToS not required (the person hasn't agreed to anything yet).
-AccountCreate = Annotated[
-    AdminCreate | UserCreate | TeacherCreate | MemberCreate, Field(discriminator="privileges")
-]
+AccountCreate = Annotated[AdminCreate | UserCreate | TeacherCreate | MemberCreate, Field(discriminator="privileges")]
 # Public self-registration: no admins, ToS must be accepted.
-AccountRegister = Annotated[
-    UserRegister | TeacherRegister | MemberRegister, Field(discriminator="privileges")
-]
+AccountRegister = Annotated[UserRegister | TeacherRegister | MemberRegister, Field(discriminator="privileges")]
 
 
 # --- Updates --------------------------------------------------------------------------------------
+
 
 class AccountSelfUpdate(BaseModel):
     """
     Partial update an account may apply to itself. year/price (Member) and subjects (Member/Teacher)
     are rejected by the router if the target account's type doesn't have them.
     """
+
     name: str | None = Field(default=None, min_length=1, max_length=255)
     gender: Gender | None = None
     public_bio: str | None = Field(default=None, max_length=300)
@@ -100,6 +99,7 @@ class AccountAdminUpdate(AccountSelfUpdate):
     Everything an account may change on itself, plus the admin-managed fields. Admin-only.
     approval_status is only accepted while the account is still pending (enforced by the router).
     """
+
     admin_notes: str | None = Field(default=None, max_length=300)
     admin_info: str | None = Field(default=None, max_length=300)
     approval_status: ApprovalStatus | None = None
@@ -112,8 +112,10 @@ class PasswordChange(BaseModel):
 
 # --- Output ---------------------------------------------------------------------------------------
 
+
 class AccountOut(BaseModel):
     """year/subjects/price are null for account types that don't have them."""
+
     id: PydanticObjectId
     name: str
     email: EmailStr = restricted(Privileges.ADMIN, self_visible=True)

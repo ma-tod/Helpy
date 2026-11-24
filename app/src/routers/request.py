@@ -35,6 +35,7 @@ from resources.strings import (
 
 router = APIRouter(prefix="/requests", tags=["requests"])
 
+
 async def _get_visible_or_404(request_id: PydanticObjectId, account: Account) -> Request:
     request = await Request.get(request_id)
     if request is None or request.deleted:
@@ -79,9 +80,7 @@ async def list_requests(account: Account = Depends(get_account)) -> dict[str, An
         ).to_list()
 
     results = [RequestOut.serialize(request, account.privileges) for request in requests]
-    return {
-        "requests": results
-    }
+    return {"requests": results}
 
 
 @router.get(
@@ -114,7 +113,8 @@ async def update_request(
         request.subjects = await Subject.resolve_subjects(payload.subjects)
 
     for field, value in provided.items():
-        if field == "subjects": continue
+        if field == "subjects":
+            continue
         setattr(request, field, value)
 
     await request.save()

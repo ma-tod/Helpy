@@ -23,7 +23,7 @@ def _auth(account: Account) -> dict:
 
 
 async def _create_request(client, creator: Account, subject: Subject, **overrides) -> dict:
-    """Creates a request through the API for a fresh student owned by `creator` (students are private to their creator)."""
+    """Creates a request through the API for a fresh student owned by `creator` (students are private to it)."""
     student = await _student(creator)
     payload = {
         "student_id": str(student.id),
@@ -152,9 +152,7 @@ async def test_update_request_owner_can_update(client):
     subject = await _subject(admin)
     created = await _create_request(client, owner, subject)
 
-    response = await client.patch(
-        f"/requests/{created['id']}", json={"public_info": "updated"}, headers=_auth(owner)
-    )
+    response = await client.patch(f"/requests/{created['id']}", json={"public_info": "updated"}, headers=_auth(owner))
     assert response.status_code == 200
     assert response.json()["public_info"] == "updated"
 

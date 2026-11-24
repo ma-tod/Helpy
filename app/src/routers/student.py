@@ -29,7 +29,9 @@ async def _get_visible_or_404(student_id: PydanticObjectId, account: Account) ->
     return student
 
 
-@router.post("/create", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: _STUDENT_RESPONSE})
+@router.post(
+    "/create", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: _STUDENT_RESPONSE}
+)
 async def create_student(payload: StudentCreate, account: Account = Depends(get_account)) -> dict[str, Any]:
     linked = account.privileges in _ALWAYS_LINKED or payload.link_to_me
     student = await Student(
@@ -40,7 +42,9 @@ async def create_student(payload: StudentCreate, account: Account = Depends(get_
     return StudentOut.serialize(student, account.privileges)
 
 
-@router.get("/get/all", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": StudentListOut}})
+@router.get(
+    "/get/all", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": StudentListOut}}
+)
 async def list_students(linked: bool = False, account: Account = Depends(get_account)) -> dict[str, Any]:
     """`linked=true` narrows the result to students linked to the caller's own account (the "my students" overview)."""
     filters: list[Any] = [Student.deleted == False]
