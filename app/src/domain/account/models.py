@@ -59,24 +59,9 @@ class Member(Account):
     year: int
     subjects: list[Link[Subject]]
     price: float = Field(default=0.0)
-    total_offers_count: int = Field(default=0)
-    active_offers_count: int = Field(default=0)
-    total_partnership_count: int = Field(default=0)
-    active_partnership_count: int = Field(default=0)
 
 class Teacher(Account):
     subjects: list[Link[Subject]]
-    requests_posted: int = Field(default=0)
 
 class User(Account):
-    """
-    Requests/partnerships a User account itself created (e.g. an outside account submitting
-    on behalf of themselves or their child), as distinct from Student's counters below, which
-    count requests/partnerships *about* a given student regardless of who submitted them.
-    How these two relate when a self-requesting User is also the Student is a UI-layer decision,
-    still to be made (see Student.total_request_count docs).
-    """
-    active_request_count: int = Field(default=0)
-    active_partnership_count: int = Field(default=0)
-    total_request_count: int = Field(default=0)
-    total_partnership_count: int = Field(default=0)
+    pass

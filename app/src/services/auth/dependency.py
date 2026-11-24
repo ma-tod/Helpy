@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from beanie import PydanticObjectId
 from fastapi import Depends, HTTPException
 from fastapi.params import Security
@@ -8,6 +6,7 @@ from starlette.status import HTTP_401_UNAUTHORIZED
 
 from app.src.domain.account.models import Account
 from app.src.domain.data.privileges import Privileges
+from app.src.services.account import touch_last_online
 from app.src.services.auth.jwt import access_security
 from resources.strings import NOT_ALLOWED_TO_ACCESS
 
@@ -25,8 +24,7 @@ async def get_account(
     if account is None:
         raise HTTPException(status_code=HTTP_401_UNAUTHORIZED, detail=NOT_ALLOWED_TO_ACCESS)
 
-    account.last_online = datetime.now()
-    await account.save()
+    await touch_last_online(account)
     return account
 
 
