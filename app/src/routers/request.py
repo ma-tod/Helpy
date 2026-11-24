@@ -107,7 +107,7 @@ async def delete_request(request_id: PydanticObjectId, account: Account = Depend
     request = await Request.get(request_id)
     if request is None or request.deleted:
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="request not found")
-    if account.isAdmin and not request.is_owner(account):
+    if not account.isAdmin and not request.is_owner(account):
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail="not allowed to delete this request")
 
     request.deleted = True

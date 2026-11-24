@@ -1,0 +1,199 @@
+from app.src.domain.account.models import Account
+from app.src.domain.data.privileges import Privileges
+from app.src.domain.data.visibility_status import RequestVisibility
+from app.src.domain.student.models import Student
+from app.src.domain.subject.models import Subject
+from test.conftest import make_account, token_for
+
+
+async def _admin() -> Account:
+    return await Account.find_one({"privileges": Privileges.ADMIN})
+
+
+async def _student(created_by: Account) -> Student:
+    return await Student(name="Student", gender=created_by.gender, created_by=created_by).insert()
+
+
+async def _subject(created_by: Account) -> Subject:
+    return await Subject(label="Math", created_by=created_by).insert()
+
+
+def _auth(account: Account) -> dict:
+    return {"Authorization": f"Bearer {token_for(account)}"}
+
+
+async def _create_request(client, creator: Account, student: Student, subject: Subject, **overrides) -> dict:
+    payload = {
+        "student_id": str(student.id),
+        "subjects": [{"subject_id": str(subject.id), "hours": 1}],
+        "public_info": "",
+    }
+    payload.update(overrides)
+    response = await client.post("/requests/create", json=payload, headers=_auth(creator))
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+async def test_create_request_allowed_for_user_privilege(client):
+    admin = await _admin()
+    user = await make_account(Privileges.USER)
+    student = await _student(admin)
+    subject = await _subject(admin)
+
+    body = await _create_request(client, user, student, subject)
+    assert body["student_id"] == str(student.id)
+
+
+async def test_create_request_forbidden_for_member_privilege(client):
+    admin = await _admin()
+    member = await make_account(Privileges.MEMBER)
+    student = await _student(admin)
+    subject = await _subject(admin)
+
+    response = await client.post(
+        "/requests/create",
+        json={"student_id": str(student.id), "subjects": [{"subject_id": str(subject.id), "hours": 1}], "public_info": ""},
+        headers=_auth(member),
+    )
+    assert response.status_code == 403
+
+
+async def test_create_request_404_for_missing_student(client):
+    admin = await _admin()
+    user = await make_account(Privileges.USER)
+    subject = await _subject(admin)
+
+    response = await client.post(
+        "/requests/create",
+        json={
+            "student_id": "507f1f77bcf86cd799439011",
+            "subjects": [{"subject_id": str(subject.id), "hours": 1}],
+            "public_info": "",
+        },
+        headers=_auth(user),
+    )
+    assert response.status_code == 404
+
+
+async def test_list_requests_scopes_visibility_for_non_admin(client):
+    admin = await _admin()
+    account_a = await make_account(Privileges.USER, email="a@example.com")
+    account_b = await make_account(Privileges.USER, email="b@example.com")
+    student = await _student(admin)
+    subject = await _subject(admin)
+
+    hidden_by_a = await _create_request(client, account_a, student, subject)
+    public_by_b = await _create_request(client, account_b, student, subject)
+    await _create_request(client, account_b, student, subject)  # hidden_by_b - a must not see this
+
+    # promote public_by_b to PUBLIC directly (create_request has no visibility_status input)
+    from app.src.domain.request.models import Request
+
+    public_request = await Request.get(public_by_b["id"])
+    public_request.visibility_status = RequestVisibility.PUBLIC
+    await public_request.save()
+
+    response = await client.get("/requests/get/all", headers=_auth(account_a))
+    assert response.status_code == 200
+    ids = {r["id"] for r in response.json()["requests"]}
+    assert ids == {hidden_by_a["id"], public_by_b["id"]}
+
+
+async def test_list_requests_admin_sees_everything(client):
+    admin = await _admin()
+    account_a = await make_account(Privileges.USER, email="a@example.com")
+    account_b = await make_account(Privileges.USER, email="b@example.com")
+    student = await _student(admin)
+    subject = await _subject(admin)
+
+    req_a = await _create_request(client, account_a, student, subject)
+    req_b = await _create_request(client, account_b, student, subject)
+
+    response = await client.get("/requests/get/all", headers=_auth(admin))
+    assert response.status_code == 200
+    ids = {r["id"] for r in response.json()["requests"]}
+    assert ids == {req_a["id"], req_b["id"]}
+
+
+async def test_get_request_404_for_missing(client):
+    admin = await _admin()
+    response = await client.get("/requests/507f1f77bcf86cd799439011", headers=_auth(admin))
+    assert response.status_code == 404
+
+
+async def test_get_request_403_for_hidden_non_owner(client):
+    admin = await _admin()
+    owner = await make_account(Privileges.USER, email="owner@example.com")
+    stranger = await make_account(Privileges.USER, email="stranger@example.com")
+    student = await _student(admin)
+    subject = await _subject(admin)
+
+    created = await _create_request(client, owner, student, subject)
+
+    response = await client.get(f"/requests/{created['id']}", headers=_auth(stranger))
+    assert response.status_code == 403
+
+
+async def test_update_request_owner_can_update(client):
+    admin = await _admin()
+    owner = await make_account(Privileges.USER, email="owner@example.com")
+    student = await _student(admin)
+    subject = await _subject(admin)
+    created = await _create_request(client, owner, student, subject)
+
+    response = await client.patch(
+        f"/requests/{created['id']}", json={"public_info": "updated"}, headers=_auth(owner)
+    )
+    assert response.status_code == 200
+    assert response.json()["public_info"] == "updated"
+
+
+async def test_update_request_forbidden_for_non_owner_non_admin(client):
+    admin = await _admin()
+    owner = await make_account(Privileges.USER, email="owner@example.com")
+    stranger = await make_account(Privileges.USER, email="stranger@example.com")
+    student = await _student(admin)
+    subject = await _subject(admin)
+    created = await _create_request(client, owner, student, subject)
+
+    response = await client.patch(
+        f"/requests/{created['id']}", json={"public_info": "hijacked"}, headers=_auth(stranger)
+    )
+    assert response.status_code == 403
+
+
+async def test_delete_request_owner_can_delete(client):
+    admin = await _admin()
+    owner = await make_account(Privileges.USER, email="owner@example.com")
+    student = await _student(admin)
+    subject = await _subject(admin)
+    created = await _create_request(client, owner, student, subject)
+
+    response = await client.delete(f"/requests/{created['id']}", headers=_auth(owner))
+    assert response.status_code == 204
+
+    get_response = await client.get(f"/requests/{created['id']}", headers=_auth(owner))
+    assert get_response.status_code == 404
+
+
+async def test_delete_request_admin_can_delete_any_request(client):
+    admin = await _admin()
+    owner = await make_account(Privileges.USER, email="owner@example.com")
+    student = await _student(admin)
+    subject = await _subject(admin)
+    created = await _create_request(client, owner, student, subject)
+
+    response = await client.delete(f"/requests/{created['id']}", headers=_auth(admin))
+    assert response.status_code == 204
+
+
+async def test_delete_request_forbidden_for_non_owner_non_admin(client):
+    admin = await _admin()
+    owner = await make_account(Privileges.USER, email="owner@example.com")
+    stranger = await make_account(Privileges.USER, email="stranger@example.com")
+    student = await _student(admin)
+    subject = await _subject(admin)
+    created = await _create_request(client, owner, student, subject)
+
+    response = await client.delete(f"/requests/{created['id']}", headers=_auth(stranger))
+    assert response.status_code == 403

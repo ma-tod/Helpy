@@ -64,6 +64,7 @@ class RequestOut(BaseModel):
             created_at=request.created_at,
             closed=request.closed,
             successful=request.successful,
+            created_by=link_id(request.created_by),
             offers_count=request.offers_count,
             admin_notes=request.admin_notes,
             last_notified_at=request.last_notified_at,

@@ -2,7 +2,7 @@ from decouple import config
 from pydantic import BaseModel
 
 class SecuritySettings(BaseModel):
-    SECRET_KEY: str = config("ACCESS_TOKEN_EXPIRE_TIME")
+    SECRET_KEY: str = config("SECRET_KEY")
     REFRESH_TOKEN_EXPIRE_TIME: int = config("REFRESH_TOKEN_EXPIRE_TIME", cast=int)
     ACCESS_TOKEN_EXPIRE_TIME: int = config("ACCESS_TOKEN_EXPIRE_TIME", cast=int)
 
