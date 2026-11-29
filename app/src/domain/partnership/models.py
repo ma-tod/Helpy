@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, model_validator
 from starlette.status import HTTP_422_UNPROCESSABLE_ENTITY
 
 from app.src.domain.account.models import Account, Member
-from app.src.domain.common import link_id
+from app.src.domain.common import link_id, utc_now
 from app.src.domain.data.partnership_origin import PartnershipOrigin
 from app.src.domain.data.partnership_status import PartnershipStatus
 from app.src.domain.offer.models import Offer
@@ -41,8 +41,14 @@ class Partnership(Document):
     subjects: list[PartnershipSubject] = Field(
         min_length=1,
     )
+    price: float | None = Field(
+        default=None,
+        ge=0,
+        description="price per hour agreed in the accepted offer, fixed from then on; "
+        "none for direct/draft partnerships",
+    )
     status: PartnershipStatus = Field(default=PartnershipStatus.ACTIVE)
-    created_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=utc_now)
     created_by: Link[Account]
     ended_at: datetime | None = Field(default=None)
     ended_by: Link[Account] | None = Field(default=None)

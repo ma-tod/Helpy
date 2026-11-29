@@ -1,7 +1,7 @@
-from datetime import datetime
 from typing import Any
 
 from beanie import PydanticObjectId
+from beanie.exceptions import RevisionIdWasChanged
 from beanie.operators import And, Or
 from fastapi import APIRouter, Depends, HTTPException
 from starlette.status import (
@@ -14,7 +14,7 @@ from starlette.status import (
 )
 
 from app.src.domain.account.models import Account
-from app.src.domain.common import link_id
+from app.src.domain.common import link_id, utc_now
 from app.src.domain.data.offer_status import OfferStatus
 from app.src.domain.data.privileges import Privileges
 from app.src.domain.data.visibility_status import RequestVisibility
@@ -44,6 +44,7 @@ from resources.strings import (
     OFFER_STATUS_CONFLICT,
     ONLY_MEMBERS_CAN_OFFER,
     REQUEST_BY_ADMIN_NOT_FORWARDABLE,
+    REQUEST_CHANGED_CONCURRENTLY,
     REQUEST_NOT_FOUND,
     REQUEST_NOT_OPEN,
     SUBJECT_NOT_REQUESTED,
@@ -217,7 +218,7 @@ async def withdraw_offer(offer_id: PydanticObjectId, account: Account = Depends(
     _require_status(offer, *Offer.ACTIVE_STATUSES)
 
     offer.status = OfferStatus.WITHDRAWN
-    offer.responded_at = datetime.now()
+    offer.responded_at = utc_now()
     await offer.save()
     return OfferOut.serialize(offer, request, viewer=account)
 
@@ -287,6 +288,8 @@ async def accept(offer_id: PydanticObjectId, account: Account = Depends(get_acco
         partnership = await accept_offer(offer, request, accepted_by=account)
     except ValueError as err:
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=OFFER_NO_LONGER_FITS.format(reason=err)) from err
+    except RevisionIdWasChanged as err:
+        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=REQUEST_CHANGED_CONCURRENTLY) from err
     return {**OfferOut.serialize(offer, request, viewer=account), "partnership_id": str(partnership.id)}
 
 
@@ -300,6 +303,6 @@ async def decline(offer_id: PydanticObjectId, account: Account = Depends(get_acc
     _require_status(offer, *Offer.ACTIVE_STATUSES)
 
     offer.status = OfferStatus.DECLINED
-    offer.responded_at = datetime.now()
+    offer.responded_at = utc_now()
     await offer.save()
     return OfferOut.serialize(offer, request, viewer=account)

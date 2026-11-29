@@ -37,6 +37,8 @@ class RequestUpdate(BaseModel):
     """
 
     ADMIN_ONLY_FIELDS: ClassVar[frozenset[str]] = frozenset({"visibility_status", "admin_notes", "successful"})
+    # Fields an explicit null resets (`successful` back to undecided); a null for any other field is ignored.
+    NULLABLE_FIELDS: ClassVar[frozenset[str]] = frozenset({"successful"})
 
     subjects: list[RequestedSubjectIn] | None = Field(default=None, min_length=1)
     public_info: str | None = Field(default=None, max_length=300)

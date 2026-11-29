@@ -49,7 +49,7 @@ async def update_subject(
     if subject is None:
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=SUBJECT_NOT_FOUND.format(subject_id=subject_id))
 
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    for field, value in payload.model_dump(exclude_unset=True, exclude_none=True).items():
         setattr(subject, field, value)
 
     await subject.save()

@@ -1,6 +1,7 @@
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from app.src.domain.account.models import Account
+from app.src.domain.common import utc_now
 
 LAST_ONLINE_THROTTLE = timedelta(minutes=5)
 
@@ -12,7 +13,7 @@ async def touch_last_online(account: Account) -> None:
     authenticated request. Uses a targeted $set instead of a full save() to avoid rewriting
     the whole document for a one-field change.
     """
-    now = datetime.now()
+    now = utc_now()
     if now - account.last_online < LAST_ONLINE_THROTTLE:
         return
     account.last_online = now

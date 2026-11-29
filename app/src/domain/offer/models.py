@@ -5,7 +5,7 @@ from beanie import Document, Link
 from pydantic import BaseModel, Field, model_validator
 
 from app.src.domain.account.models import Account, Member
-from app.src.domain.common import link_id
+from app.src.domain.common import link_id, utc_now
 from app.src.domain.data.offer_status import OfferStatus
 from app.src.domain.request.models import Request
 from app.src.domain.subject.models import RequestedSubject, Subject
@@ -23,7 +23,7 @@ class Offer(Document):
     price: float | None = Field(default=None, ge=0, description="price per hour proposed by the member")
     additional_info: str = Field(default="", max_length=300)
     status: OfferStatus = Field(default=OfferStatus.PENDING)
-    created_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=utc_now)
     responded_at: datetime | None = Field(default=None)
     deleted: bool = Field(default=False)
     deleted_at: datetime | None = Field(default=None)
@@ -57,7 +57,10 @@ class Offer(Document):
         return self.is_member(account) or self.is_forwarded_to(account, request)
 
     def can_be_viewed_by(self, account: Account, request: Request) -> bool:
-        """Admins see every offer, members their own; a request owner only sees offers an admin forwarded to them."""
+        """
+        Admins see every offer, members their own; a request owner only sees offers an admin forwarded to them -
+        once decided, the partnership (incl. the agreed price) is what the owner works with.
+        """
         return account.isAdmin or self.is_party(account, request)
 
     @staticmethod

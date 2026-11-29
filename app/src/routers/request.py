@@ -1,6 +1,7 @@
 from typing import Any
 
 from beanie import PydanticObjectId
+from beanie.exceptions import RevisionIdWasChanged
 from beanie.operators import Or
 from fastapi import APIRouter, Depends, HTTPException
 from starlette.status import (
@@ -9,6 +10,7 @@ from starlette.status import (
     HTTP_204_NO_CONTENT,
     HTTP_403_FORBIDDEN,
     HTTP_404_NOT_FOUND,
+    HTTP_409_CONFLICT,
 )
 
 from app.src.domain.account.models import Account
@@ -29,6 +31,7 @@ from resources.strings import (
     NOT_ALLOWED_TO_EDIT_ADMIN_FIELDS,
     NOT_ALLOWED_TO_EDIT_REQUEST,
     NOT_ALLOWED_TO_VIEW_REQUEST,
+    REQUEST_CHANGED_CONCURRENTLY,
     REQUEST_NOT_FOUND,
     STUDENT_NOT_FOUND,
 )
@@ -100,7 +103,13 @@ async def update_request(
     if not account.isAdmin and not request.is_owner(account):
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_EDIT_REQUEST)
 
-    provided = payload.model_dump(exclude_unset=True)
+    # An explicit null means "leave as is" (it would otherwise be stored and break loading the document), except for
+    # the fields that may really be reset to null.
+    provided = {
+        field: value
+        for field, value in payload.model_dump(exclude_unset=True).items()
+        if value is not None or field in RequestUpdate.NULLABLE_FIELDS
+    }
 
     if not account.isAdmin and RequestUpdate.ADMIN_ONLY_FIELDS & provided.keys():
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_EDIT_ADMIN_FIELDS)
@@ -113,7 +122,10 @@ async def update_request(
             continue
         setattr(request, field, value)
 
-    await request.save()
+    try:
+        await request.save()
+    except RevisionIdWasChanged as err:
+        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=REQUEST_CHANGED_CONCURRENTLY) from err
     return RequestOut.serialize(request, account.privileges)
 
 

@@ -32,7 +32,7 @@ logger = structlog.get_logger()
 async def lifespan(app: FastAPI):
     """Initialize application services."""
     database_url, database_name = CONFIG.database_url, CONFIG.database_name
-    app.db = AsyncIOMotorClient(database_url).get_database(database_name)  # type: ignore[attr-defined]
+    app.db = AsyncIOMotorClient(database_url, tz_aware=True).get_database(database_name)  # type: ignore[attr-defined]
     try:
         await init_beanie(  # type: ignore[arg-type,attr-defined]
             app.db,

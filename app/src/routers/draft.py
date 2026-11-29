@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Any
 
 from beanie import PydanticObjectId
@@ -6,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from starlette.status import HTTP_200_OK, HTTP_201_CREATED, HTTP_403_FORBIDDEN, HTTP_404_NOT_FOUND, HTTP_409_CONFLICT
 
 from app.src.domain.account.models import Account
+from app.src.domain.common import utc_now
 from app.src.domain.data.draft_status import DraftStatus
 from app.src.domain.data.partnership_origin import PartnershipOrigin
 from app.src.domain.data.privileges import Privileges
@@ -46,7 +46,7 @@ def _require_own(draft: PartnershipDraft, account: Account) -> None:
 
 def _respond(draft: PartnershipDraft, status: DraftStatus, admin: Account | None = None) -> None:
     draft.status = status
-    draft.responded_at = datetime.now()
+    draft.responded_at = utc_now()
     draft.responded_by = admin
 
 

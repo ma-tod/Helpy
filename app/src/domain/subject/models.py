@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from starlette.status import HTTP_404_NOT_FOUND
 
 from app.src.domain.account.models import Account
+from app.src.domain.common import utc_now
 from resources.strings import SUBJECT_NOT_FOUND
 
 if TYPE_CHECKING:
@@ -25,7 +26,7 @@ class Subject(Document):
         description="whether the subject can be selected for new requests/offers/partnerships; "
         "deactivating never deletes the document, so historical references keep working",
     )
-    created_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=utc_now)
     created_by: Link[Account]
 
     @staticmethod

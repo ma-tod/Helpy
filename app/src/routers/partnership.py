@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Any
 
 from beanie import PydanticObjectId
@@ -13,7 +12,7 @@ from starlette.status import (
 )
 
 from app.src.domain.account.models import Account
-from app.src.domain.common import link_id
+from app.src.domain.common import link_id, utc_now
 from app.src.domain.data.approval_status import ApprovalStatus
 from app.src.domain.data.partnership_origin import PartnershipOrigin
 from app.src.domain.data.partnership_status import PartnershipStatus
@@ -176,7 +175,7 @@ async def end_partnership(
     _require_active(partnership)
 
     partnership.status = PartnershipStatus.ENDED
-    partnership.ended_at = datetime.now()
+    partnership.ended_at = utc_now()
     partnership.ended_by = account
     partnership.end_reason = payload.end_reason
     await partnership.save()
@@ -188,5 +187,5 @@ async def delete_partnership(partnership_id: PydanticObjectId, admin: Account = 
     """Soft delete, e.g. for entries made by mistake."""
     partnership = await _get_visible_or_404(partnership_id, admin)
     partnership.deleted = True
-    partnership.deleted_at = datetime.now()
+    partnership.deleted_at = utc_now()
     await partnership.save()

@@ -68,6 +68,7 @@ async def test_admin_creates_direct_partnership(client):
     body = response.json()
     assert body["origin"] == PartnershipOrigin.DIRECT
     assert body["request_id"] is None and body["offer_id"] is None
+    assert body["price"] is None
     assert body["status"] == PartnershipStatus.ACTIVE
     assert body["student"]["id"] == str(student.id)
     assert body["member"]["id"] == str(member.id)
@@ -280,6 +281,31 @@ async def test_accept_returns_partnership_id(client):
     assert body["origin"] == PartnershipOrigin.OFFER
     assert body["request_id"] == str(request.id)
     assert body["offer_id"] == offer.json()["id"]
+
+
+async def test_partnership_keeps_the_agreed_price_for_the_owner(client):
+    math = await _subject()
+    owner = await make_account(Privileges.USER)
+    request = await Request(
+        student=await _student(owner),
+        subjects=[RequestedSubject(subject=math, hours=2)],
+        visibility_status=RequestVisibility.PUBLIC,
+        public_info="",
+        admin_notes="",
+        created_by=owner,
+    ).insert()
+    offer = await client.post(
+        "/offers",
+        json={"request_id": str(request.id), "subjects": [{"subject_id": str(math.id)}], "price": 14},
+        headers=_auth(await make_account(Privileges.MEMBER)),
+    )
+    await client.post(f"/offers/{offer.json()['id']}/forward", headers=_auth(await _admin()))
+    accepted = await client.post(f"/offers/{offer.json()['id']}/accept", headers=_auth(owner))
+
+    # Once decided, the owner works with the partnership: it carries the price, the offer itself is no longer shown.
+    body = (await client.get(f"/partnerships/{accepted.json()['partnership_id']}", headers=_auth(owner))).json()
+    assert body["price"] == 14
+    assert (await client.get(f"/offers/{offer.json()['id']}", headers=_auth(owner))).status_code == 404
 
 
 async def test_deleting_student_deletes_partnerships_without_open_request(client):

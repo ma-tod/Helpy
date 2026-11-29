@@ -1,8 +1,7 @@
-from datetime import datetime
-
 from beanie.operators import In
 
 from app.src.domain.account.models import Account
+from app.src.domain.common import utc_now
 from app.src.domain.data.offer_status import OfferStatus
 from app.src.domain.data.partnership_origin import PartnershipOrigin
 from app.src.domain.offer.models import Offer
@@ -17,25 +16,13 @@ async def accept_offer(offer: Offer, request: Request, accepted_by: Account) -> 
     soft-deleted. Every other open offer on the request is shrunk to what's still open, or declined if nothing
     it offered is left.
 
-    Raises ValueError if the offer no longer fits the request (e.g. another offer took those hours first).
+    Raises ValueError if the offer no longer fits the request (e.g. another offer took those hours first), and
+    RevisionIdWasChanged if the request was changed since it was loaded (e.g. a concurrent accept) - the request is
+    saved first (Request uses Beanie revisions), so the loser fails before a partnership exists.
     Deliberately doesn't use services.deletion: its request cascade would delete the new partnership too.
     """
     Offer.check_fits(offer.subjects, request.subjects)
-    now = datetime.now()
-
-    partnership = await Partnership(
-        origin=PartnershipOrigin.OFFER,
-        request=request,
-        offer=offer,
-        student=request.student,
-        member=offer.member,
-        subjects=[PartnershipSubject(subject=s.subject, hours=s.hours) for s in offer.subjects],
-        created_by=accepted_by,
-    ).insert()
-
-    offer.status = OfferStatus.ACCEPTED
-    offer.responded_at = now
-    await offer.save()
+    now = utc_now()
 
     remaining = request.remaining_after(offer.subjects)
     if remaining:
@@ -46,6 +33,21 @@ async def accept_offer(offer: Offer, request: Request, accepted_by: Account) -> 
         request.deleted = True
         request.deleted_at = now
     await request.save()
+
+    partnership = await Partnership(
+        origin=PartnershipOrigin.OFFER,
+        request=request,
+        offer=offer,
+        student=request.student,
+        member=offer.member,
+        subjects=[PartnershipSubject(subject=s.subject, hours=s.hours) for s in offer.subjects],
+        price=offer.price,
+        created_by=accepted_by,
+    ).insert()
+
+    offer.status = OfferStatus.ACCEPTED
+    offer.responded_at = now
+    await offer.save()
 
     others = await Offer.find(
         {"request.$id": request.id},

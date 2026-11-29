@@ -4,7 +4,7 @@ from beanie import Document, Link
 from pydantic import Field
 
 from app.src.domain.account.models import Account
-from app.src.domain.common import link_id
+from app.src.domain.common import link_id, utc_now
 from app.src.domain.data.visibility_status import RequestVisibility
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import RequestedSubject
@@ -19,10 +19,15 @@ class Request(Document):
     deleted: bool = Field(default=False)
     deleted_at: datetime | None = Field(default=None)
     last_notified_at: datetime | None = Field(default=None, description="last time email support was notified")
-    created_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=utc_now)
     created_by: Link[Account]
     closed: bool = Field(default=False)
     successful: bool | None = Field(default=None, description="whether the request was closed successfully")
+
+    class Settings:
+        # Optimistic locking: save() fails with RevisionIdWasChanged if the request was changed since it was loaded,
+        # so two concurrent accepts can't hand out the same hours twice.
+        use_revision = True
 
     def is_owner(self, account) -> bool:
         return link_id(self.created_by) == account.id
