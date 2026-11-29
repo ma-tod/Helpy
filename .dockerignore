@@ -14,3 +14,4 @@ htmlcov
 test
 postman
 CLAUDE.md
+coverage.xml

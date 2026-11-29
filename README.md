@@ -1,0 +1,134 @@
+# Helpy
+
+[![CI](https://github.com/ma-tod/Helpy/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/ma-tod/Helpy/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/ma-tod/Helpy/branch/master/graph/badge.svg)](https://codecov.io/gh/ma-tod/Helpy)
+![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+Backend for coordinating tutoring at a school. Parents, teachers and admins post **requests** for tutoring help
+for a student, student tutors (**members**) respond with **offers**, and an admin (or the request owner, once an
+admin forwarded the offer) accepts one, which turns it into a **partnership**.
+
+## Features
+
+- **Accounts and roles**: admins, members (student tutors), teachers and users (e.g. parents). Self-registration
+  with admin approval for members, teachers and outside accounts; accounts from the school's mail domains can be
+  approved automatically. Every account accepts the terms of service before using the API.
+- **Students**: private profiles, only visible to whoever created them and to admins.
+- **Requests**: tutoring requests for a student with subjects and hours. Admins decide whether a request is public
+  and keep internal notes.
+- **Offers**: members offer to cover all or part of a request's hours, optionally with an hourly price. An admin
+  forwards an offer to the request owner, who accepts or declines it; members can withdraw and resubmit.
+  Accepting takes the hours off the request and shrinks or declines competing offers.
+- **Partnerships**: the ongoing tutoring between a member and a student, created from an accepted offer, directly
+  by an admin, or from a member's **partnership draft** (tutoring they already give). Parties or admins end it with
+  a reason.
+- **Event log**: a timeline per request, offer, partnership and draft, e.g. "subjects changed from ... to ...",
+  "seen by an admin", "declined because another offer was accepted".
+
+## Tech stack
+
+- Python 3.13, [FastAPI](https://fastapi.tiangolo.com/)
+- MongoDB via [Beanie](https://beanie-odm.dev/) (async ODM on top of Motor and Pydantic v2)
+- JWT auth (`fastapi-jwt`), Argon2 password hashing (`pwdlib`)
+- pytest, ruff, pre-commit, GitHub Actions
+
+## Getting started
+
+### With Docker
+
+```bash
+cp .env.example .env        # then fill in real values, at least SECRET_KEY, the admin and the Mongo credentials
+docker compose up --build
+```
+
+This starts the API on <http://localhost:8000> and MongoDB 7 with authentication (reachable from the host on
+`127.0.0.1:27017`, e.g. for MongoDB Compass). Interactive API docs: <http://localhost:8000/docs>.
+
+### Local development
+
+Requires Python 3.13 and a running MongoDB.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+pre-commit install
+
+cp .env.example .env        # point DATABASE_URL at your MongoDB
+uvicorn app.main:app --reload
+```
+
+On startup, a default admin is created from `DEFAULT_ADMIN_EMAIL` / `DEFAULT_ADMIN_PASSWORD` if no admin exists.
+All configuration is read from `.env` or environment variables. See [`.env.example`](.env.example).
+
+### Tests
+
+```bash
+pytest
+```
+
+The integration tests use the MongoDB from `DATABASE_URL` but always switch to a separate `helpy_test` database,
+which is wiped before every test.
+
+## Quickstart with Postman
+
+Import [`postman/Helpy.postman_collection.json`](postman). Set `admin_email` / `admin_password` as collection
+variables. Logging in stores the tokens, and every create request stores the new id (`request_id`, `offer_id`, ...),
+so the requests below can run one after another:
+
+1. **Auth > Login** as the default admin, then **Accounts > Accept Tos** (every account has to accept the terms of
+   service once before it can use the API).
+2. As the admin: **Create Subject**, then **Create Account** twice, for a parent (`user`) and a tutor (`member`).
+3. Log in as the parent (change the login body), accept the ToS, then **Create Student** and **Create Request**.
+4. As the admin: make the request public with **Update Request** (`"visibility_status": "public"`).
+5. Log in as the member, accept the ToS and **Create Offer** on the request.
+6. As the admin: **Forward Offer** to the parent.
+7. As the parent: **Accept** the offer. This creates a partnership: copy `partnership_id` from the response into the
+   collection variable, then **Get Partnership Events** shows its timeline.
+
+All routes live under `/api/v1`.
+
+## Customization
+
+### Feature flags
+
+Admins change these at runtime via `GET/PATCH /api/v1/settings/feature-flags`, no restart needed:
+
+| Flag | Default | Effect |
+|---|---|---|
+| `allow_member_hours` | `true` | members may choose how many of the requested hours they cover |
+| `allow_member_price` | `true` | members may propose an hourly price |
+| `visible_contacts` | `false` | partnership parties see the student's and the student owner's email |
+| `allow_outside_accounts` | `false` | users outside the school (e.g. parents) may register, pending admin approval |
+| `outside_account_email_domains` | `[]` | mail domains whose users are approved automatically, e.g. `["school.de"]` |
+| `allow_teacher_accounts` | `false` | teachers may register |
+| `event_visibility` | all types for all roles | which event types non-admins see in a timeline (admins see everything) |
+| `show_event_actors` | `false` | non-admins see who triggered an event |
+| `anonymize_student_names` | `true` | not wired up yet |
+| `auto_reminders_enabled` | `false` | not wired up yet (reminder emails are planned) |
+
+### Configuration
+
+Deployment settings come from `.env` or environment variables, see [`.env.example`](.env.example): the database
+connection, the JWT secret and token lifetimes, the default admin seeded on first start, the MongoDB credentials for
+Docker, and email settings (sending emails isn't implemented yet).
+
+## Architecture
+
+```
+app/
+  main.py              FastAPI app, Beanie init, router registration
+  config.py            settings from .env (python-decouple)
+  src/
+    domain/<name>/     models.py (Beanie documents) + schemas.py (API DTOs) per resource
+    domain/data/       shared enums (privileges, statuses, event types, ...)
+    routers/           one router per resource
+    services/          logic spanning several documents (accepting offers, cascading deletes, event log, auth)
+resources/strings.py   user-facing messages
+test/                  unit + integration tests
+```
+
+## License
+
+[MIT](LICENSE)
