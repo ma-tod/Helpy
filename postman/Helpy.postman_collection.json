@@ -565,6 +565,27 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Get Request Events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/requests/{{request_id}}/events",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "requests",
+                "{{request_id}}",
+                "events"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -978,6 +999,27 @@
           "response": []
         },
         {
+          "name": "Get Offer Events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/offers/{{offer_id}}/events",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "offers",
+                "{{offer_id}}",
+                "events"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Withdraw Offer",
           "request": {
             "method": "POST",
@@ -1244,6 +1286,27 @@
           "response": []
         },
         {
+          "name": "Get Partnership Events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/partnerships/{{partnership_id}}/events",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partnerships",
+                "{{partnership_id}}",
+                "events"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "End Partnership",
           "request": {
             "method": "POST",
@@ -1410,6 +1473,27 @@
           "response": []
         },
         {
+          "name": "Get Draft Events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/partnership-drafts/{{draft_id}}/events",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "partnership-drafts",
+                "{{draft_id}}",
+                "events"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Withdraw Draft",
           "request": {
             "method": "POST",
@@ -1535,7 +1619,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"allow_member_hours\": false,\n  \"allow_member_price\": false,\n  \"visible_contacts\": false,\n  \"anonymize_student_names\": false,\n  \"allow_outside_accounts\": false,\n  \"outside_account_email_domains\": [\n    \"\"\n  ],\n  \"allow_teacher_accounts\": false,\n  \"auto_reminders_enabled\": false\n}",
+              "raw": "{\n  \"allow_member_hours\": false,\n  \"allow_member_price\": false,\n  \"visible_contacts\": false,\n  \"anonymize_student_names\": false,\n  \"allow_outside_accounts\": false,\n  \"outside_account_email_domains\": [\n    \"\"\n  ],\n  \"allow_teacher_accounts\": false,\n  \"auto_reminders_enabled\": false,\n  \"show_event_actors\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
