@@ -79,4 +79,4 @@ async def update_student(
 async def delete_student(student_id: PydanticObjectId, account: Account = Depends(get_account)) -> None:
     """Soft-deletes the student together with its requests and their offers/partnerships."""
     student = await _get_visible_or_404(student_id, account)
-    await soft_delete_student(student)
+    await soft_delete_student(student, actor=account)

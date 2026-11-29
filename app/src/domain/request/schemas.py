@@ -77,6 +77,10 @@ class RequestOut(BaseModel):
         )
         return out.model_dump(mode="json", exclude=hidden_fields(RequestOut, viewer=viewer_privileges))
 
+    @staticmethod
+    def snapshot(request: Request) -> dict:
+        return RequestOut.serialize(request, Privileges.ADMIN)
+
 
 class RequestListOut(BaseModel):
     requests: list[RequestOut]

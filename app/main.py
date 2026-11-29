@@ -9,6 +9,7 @@ from pymongo.errors import PyMongoError
 from app.config import API_V1_PREFIX, CONFIG
 from app.src.domain.account.models import Account, Member, Teacher, User
 from app.src.domain.draft.models import PartnershipDraft
+from app.src.domain.event.models import Event
 from app.src.domain.offer.models import Offer
 from app.src.domain.partnership.models import Partnership
 from app.src.domain.request.models import Request
@@ -48,6 +49,7 @@ async def lifespan(app: FastAPI):
                 Partnership,
                 PartnershipDraft,
                 FeatureFlags,
+                Event,
             ],
         )
         await Account.ensure_default_admin()

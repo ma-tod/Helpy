@@ -224,4 +224,4 @@ async def delete_account(
             raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=STUDENT_NOT_FOUND)
         students.append(student)
 
-    await soft_delete_account(account, students)
+    await soft_delete_account(account, students, actor=viewer)

@@ -7,13 +7,16 @@ from starlette.status import HTTP_200_OK, HTTP_201_CREATED, HTTP_403_FORBIDDEN, 
 from app.src.domain.account.models import Account
 from app.src.domain.common import utc_now
 from app.src.domain.data.draft_status import DraftStatus
+from app.src.domain.data.event_type import EventItemType, EventType
 from app.src.domain.data.partnership_origin import PartnershipOrigin
 from app.src.domain.data.privileges import Privileges
 from app.src.domain.draft.models import PartnershipDraft
 from app.src.domain.draft.schemas import DraftAccept, DraftCreate, DraftListOut, DraftOut, DraftUpdate
+from app.src.domain.event.schemas import EventListOut
 from app.src.domain.partnership.models import Partnership, PartnershipSubject
 from app.src.domain.student.models import Student
 from app.src.services.auth.dependency import get_account, get_admin_acc
+from app.src.services.events import caused_by, record_changes, record_event, timeline
 from resources.strings import (
     DRAFT_NOT_FOUND,
     DRAFT_STATUS_CONFLICT,
@@ -61,6 +64,7 @@ async def create_draft(payload: DraftCreate, account: Account = Depends(get_acco
         member=account,
         subjects=await PartnershipSubject.resolve(payload.subjects),
     ).insert()
+    await record_event(EventType.DRAFT_CREATED, draft.id, account)
     return DraftOut.from_draft(draft)
 
 
@@ -82,6 +86,14 @@ async def get_draft(draft_id: PydanticObjectId, account: Account = Depends(get_a
     return DraftOut.from_draft(await _get_visible_or_404(draft_id, account))
 
 
+@router.get(
+    "/{draft_id}/events", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": EventListOut}}
+)
+async def get_draft_events(draft_id: PydanticObjectId, account: Account = Depends(get_account)) -> dict[str, Any]:
+    draft = await _get_visible_or_404(draft_id, account)
+    return await timeline(EventItemType.DRAFT, draft.id, account)
+
+
 @router.patch("/{draft_id}", response_model=DraftOut, status_code=HTTP_200_OK)
 async def update_draft(
     draft_id: PydanticObjectId, payload: DraftUpdate, account: Account = Depends(get_account)
@@ -90,12 +102,15 @@ async def update_draft(
     _require_own(draft, account)
     _require_pending(draft)
 
+    before = DraftOut.from_draft(draft).model_dump(mode="json")
     provided = payload.model_dump(exclude_unset=True, exclude_none=True)
     if "subjects" in provided:
         draft.subjects = await PartnershipSubject.resolve(payload.subjects)
     for field in provided.keys() - {"subjects"}:
         setattr(draft, field, provided[field])
     await draft.save()
+    after = DraftOut.from_draft(draft).model_dump(mode="json")
+    await record_changes(EventType.DRAFT_UPDATED, draft.id, account, before, after)
     return DraftOut.from_draft(draft)
 
 
@@ -107,6 +122,7 @@ async def withdraw_draft(draft_id: PydanticObjectId, account: Account = Depends(
 
     _respond(draft, DraftStatus.WITHDRAWN)
     await draft.save()
+    await record_event(EventType.DRAFT_WITHDRAWN, draft.id, account)
     return DraftOut.from_draft(draft)
 
 
@@ -117,6 +133,7 @@ async def decline_draft(draft_id: PydanticObjectId, admin: Account = Depends(get
 
     _respond(draft, DraftStatus.DECLINED, admin)
     await draft.save()
+    await record_event(EventType.DRAFT_DECLINED, draft.id, admin)
     return DraftOut.from_draft(draft)
 
 
@@ -155,4 +172,12 @@ async def accept_draft(
     _respond(draft, DraftStatus.ACCEPTED, admin)
     draft.partnership = partnership
     await draft.save()
+    await record_event(EventType.DRAFT_ACCEPTED, draft.id, admin, {"partnership_id": str(partnership.id)})
+    # The partnership doesn't link back to its draft - the event does.
+    await record_event(
+        EventType.PARTNERSHIP_CREATED,
+        partnership.id,
+        admin,
+        {"origin": partnership.origin, **caused_by(EventItemType.DRAFT, draft.id)},
+    )
     return DraftOut.from_draft(draft)

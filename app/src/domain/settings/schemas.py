@@ -1,5 +1,7 @@
 from pydantic import BaseModel, Field, field_validator
 
+from app.src.domain.data.event_type import EventType
+from app.src.domain.data.privileges import Privileges
 from app.src.domain.settings.models import FeatureFlags
 
 
@@ -12,6 +14,8 @@ class FeatureFlagsOut(BaseModel):
     outside_account_email_domains: list[str]
     allow_teacher_accounts: bool
     auto_reminders_enabled: bool
+    event_visibility: dict[EventType, list[Privileges]]
+    show_event_actors: bool
 
     @staticmethod
     def from_flags(flags: FeatureFlags) -> "FeatureFlagsOut":
@@ -31,6 +35,10 @@ class FeatureFlagsUpdate(BaseModel):
     )
     allow_teacher_accounts: bool | None = None
     auto_reminders_enabled: bool | None = None
+    event_visibility: dict[EventType, list[Privileges]] | None = Field(
+        default=None, description="replaces the whole mapping; event types left out become admin-only"
+    )
+    show_event_actors: bool | None = None
 
     @field_validator("outside_account_email_domains")
     @classmethod

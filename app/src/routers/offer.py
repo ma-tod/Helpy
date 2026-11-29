@@ -15,9 +15,11 @@ from starlette.status import (
 
 from app.src.domain.account.models import Account
 from app.src.domain.common import link_id, utc_now
+from app.src.domain.data.event_type import EventItemType, EventType
 from app.src.domain.data.offer_status import OfferStatus
 from app.src.domain.data.privileges import Privileges
 from app.src.domain.data.visibility_status import RequestVisibility
+from app.src.domain.event.schemas import EventListOut
 from app.src.domain.offer.models import Offer, OfferedSubject
 from app.src.domain.offer.schemas import (
     OfferAcceptOut,
@@ -30,6 +32,7 @@ from app.src.domain.offer.schemas import (
 from app.src.domain.request.models import Request
 from app.src.domain.settings.models import FeatureFlags
 from app.src.services.auth.dependency import get_account, get_admin_acc
+from app.src.services.events import diff, record_changes, record_event, record_seen_by_admin, timeline
 from app.src.services.offer import accept_offer
 from resources.strings import (
     ACTIVE_OFFER_EXISTS,
@@ -150,6 +153,7 @@ async def create_offer(payload: OfferCreate, account: Account = Depends(get_acco
         price=payload.price,
         additional_info=payload.additional_info,
     ).insert()
+    await record_event(EventType.OFFER_CREATED, offer.id, account)
     return OfferOut.serialize(offer, request, viewer=account)
 
 
@@ -184,7 +188,17 @@ async def list_offers(
 @router.get("/{offer_id}", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _OFFER_RESPONSE})
 async def get_offer(offer_id: PydanticObjectId, account: Account = Depends(get_account)) -> dict[str, Any]:
     offer, request = await _get_visible_or_404(offer_id, account)
+    if account.isAdmin:
+        await record_seen_by_admin(EventType.OFFER_SEEN_BY_ADMIN, offer.id, account)
     return OfferOut.serialize(offer, request, viewer=account)
+
+
+@router.get(
+    "/{offer_id}/events", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": EventListOut}}
+)
+async def get_offer_events(offer_id: PydanticObjectId, account: Account = Depends(get_account)) -> dict[str, Any]:
+    offer, request = await _get_visible_or_404(offer_id, account)
+    return await timeline(EventItemType.OFFER, offer.id, account, OfferOut.hidden_for(offer, request, account))
 
 
 @router.patch("/{offer_id}", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _OFFER_RESPONSE})
@@ -197,6 +211,7 @@ async def update_offer(
     _require_status(offer, OfferStatus.PENDING)
     _require_open(request)
 
+    before = OfferOut.snapshot(offer)
     provided = payload.model_dump(exclude_unset=True, exclude_none=True)
     subjects = await _resolve_offer_fields(request, payload.subjects, payload.price)
     if subjects is not None:
@@ -205,6 +220,7 @@ async def update_offer(
         setattr(offer, field, provided[field])
 
     await offer.save()
+    await record_changes(EventType.OFFER_UPDATED, offer.id, account, before, OfferOut.snapshot(offer))
     return OfferOut.serialize(offer, request, viewer=account)
 
 
@@ -220,6 +236,7 @@ async def withdraw_offer(offer_id: PydanticObjectId, account: Account = Depends(
     offer.status = OfferStatus.WITHDRAWN
     offer.responded_at = utc_now()
     await offer.save()
+    await record_event(EventType.OFFER_WITHDRAWN, offer.id, account)
     return OfferOut.serialize(offer, request, viewer=account)
 
 
@@ -245,10 +262,14 @@ async def resubmit_offer(offer_id: PydanticObjectId, account: Account = Depends(
             detail=OFFER_NO_LONGER_FITS.format(reason="nothing it offered is open anymore"),
         )
 
+    before = OfferOut.snapshot(offer)
     offer.subjects = clamped
     offer.status = OfferStatus.PENDING
     offer.responded_at = None
     await offer.save()
+    # Only what it was shrunk to - the status change is what the event itself says.
+    changes = {k: v for k, v in diff(before, OfferOut.snapshot(offer)).items() if k not in {"status", "responded_at"}}
+    await record_event(EventType.OFFER_RESUBMITTED, offer.id, account, {"changes": changes} if changes else None)
     return OfferOut.serialize(offer, request, viewer=account)
 
 
@@ -267,6 +288,7 @@ async def forward_offer(offer_id: PydanticObjectId, admin: Account = Depends(get
 
     offer.status = OfferStatus.FORWARDED
     await offer.save()
+    await record_event(EventType.OFFER_FORWARDED, offer.id, admin)
     return OfferOut.serialize(offer, request, viewer=admin)
 
 
@@ -305,4 +327,5 @@ async def decline(offer_id: PydanticObjectId, account: Account = Depends(get_acc
     offer.status = OfferStatus.DECLINED
     offer.responded_at = utc_now()
     await offer.save()
+    await record_event(EventType.OFFER_DECLINED, offer.id, account)
     return OfferOut.serialize(offer, request, viewer=account)
