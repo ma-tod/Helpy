@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Any
 
 from beanie import PydanticObjectId
@@ -10,30 +9,30 @@ from starlette.status import (
     HTTP_204_NO_CONTENT,
     HTTP_404_NOT_FOUND,
     HTTP_409_CONFLICT,
-    HTTP_422_UNPROCESSABLE_ENTITY,
 )
 
 from app.src.domain.account.models import Account
-from app.src.domain.common import link_id
+from app.src.domain.common import link_id, utc_now
 from app.src.domain.data.approval_status import ApprovalStatus
+from app.src.domain.data.event_type import EventItemType, EventType
 from app.src.domain.data.partnership_origin import PartnershipOrigin
 from app.src.domain.data.partnership_status import PartnershipStatus
 from app.src.domain.data.privileges import Privileges
+from app.src.domain.event.schemas import EventListOut
 from app.src.domain.partnership.models import Partnership, PartnershipSubject
 from app.src.domain.partnership.schemas import (
     PartnershipCreate,
     PartnershipEnd,
     PartnershipListOut,
     PartnershipOut,
-    PartnershipSubjectIn,
+    PartnershipSubjectOut,
     PartnershipUpdate,
 )
 from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
-from app.src.domain.subject.models import Subject
 from app.src.services.auth.dependency import get_account, get_admin_acc
+from app.src.services.events import record_changes, record_event, timeline
 from resources.strings import (
-    DUPLICATE_PARTNERSHIP_SUBJECT,
     MEMBER_NOT_FOUND,
     PARTNERSHIP_NOT_ACTIVE,
     PARTNERSHIP_NOT_FOUND,
@@ -88,15 +87,18 @@ async def _get_visible_or_404(partnership_id: PydanticObjectId, account: Account
     return partnership
 
 
+def _subjects_snapshot(partnership: Partnership) -> dict:
+    return {
+        "subjects": [
+            PartnershipSubjectOut(subject_id=link_id(s.subject), hours=s.hours).model_dump(mode="json")
+            for s in partnership.subjects
+        ]
+    }
+
+
 def _require_active(partnership: Partnership) -> None:
     if partnership.status != PartnershipStatus.ACTIVE:
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=PARTNERSHIP_NOT_ACTIVE)
-
-
-async def _resolve_subjects(items: list[PartnershipSubjectIn]) -> list[PartnershipSubject]:
-    if len({i.subject_id for i in items}) != len(items):
-        raise HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=DUPLICATE_PARTNERSHIP_SUBJECT)
-    return [PartnershipSubject(subject=await Subject.get_active_or_404(i.subject_id), hours=i.hours) for i in items]
 
 
 @router.get("", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": PartnershipListOut}})
@@ -141,9 +143,10 @@ async def create_partnership(payload: PartnershipCreate, admin: Account = Depend
         origin=PartnershipOrigin.DIRECT,
         student=student,
         member=member,
-        subjects=await _resolve_subjects(payload.subjects),
+        subjects=await PartnershipSubject.resolve(payload.subjects),
         created_by=admin,
     ).insert()
+    await record_event(EventType.PARTNERSHIP_CREATED, partnership.id, admin, {"origin": partnership.origin})
     return await _serialize(partnership, admin)
 
 
@@ -155,6 +158,19 @@ async def get_partnership(partnership_id: PydanticObjectId, account: Account = D
     return await _serialize(partnership, account)
 
 
+@router.get(
+    "/{partnership_id}/events",
+    response_model=None,
+    status_code=HTTP_200_OK,
+    responses={HTTP_200_OK: {"model": EventListOut}},
+)
+async def get_partnership_events(
+    partnership_id: PydanticObjectId, account: Account = Depends(get_account)
+) -> dict[str, Any]:
+    partnership = await _get_visible_or_404(partnership_id, account)
+    return await timeline(EventItemType.PARTNERSHIP, partnership.id, account)
+
+
 @router.patch(
     "/{partnership_id}", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _PARTNERSHIP_RESPONSE}
 )
@@ -164,9 +180,13 @@ async def update_partnership(
     partnership = await _get_visible_or_404(partnership_id, admin)
     _require_active(partnership)
 
+    before = _subjects_snapshot(partnership)
     if payload.subjects is not None:
-        partnership.subjects = await _resolve_subjects(payload.subjects)
+        partnership.subjects = await PartnershipSubject.resolve(payload.subjects)
     await partnership.save()
+    await record_changes(
+        EventType.PARTNERSHIP_SUBJECTS_CHANGED, partnership.id, admin, before, _subjects_snapshot(partnership)
+    )
     return await _serialize(partnership, admin)
 
 
@@ -186,10 +206,11 @@ async def end_partnership(
     _require_active(partnership)
 
     partnership.status = PartnershipStatus.ENDED
-    partnership.ended_at = datetime.now()
+    partnership.ended_at = utc_now()
     partnership.ended_by = account
     partnership.end_reason = payload.end_reason
     await partnership.save()
+    await record_event(EventType.PARTNERSHIP_ENDED, partnership.id, account, {"end_reason": payload.end_reason})
     return await _serialize(partnership, account)
 
 
@@ -198,5 +219,6 @@ async def delete_partnership(partnership_id: PydanticObjectId, admin: Account = 
     """Soft delete, e.g. for entries made by mistake."""
     partnership = await _get_visible_or_404(partnership_id, admin)
     partnership.deleted = True
-    partnership.deleted_at = datetime.now()
+    partnership.deleted_at = utc_now()
     await partnership.save()
+    await record_event(EventType.PARTNERSHIP_DELETED, partnership.id, admin)

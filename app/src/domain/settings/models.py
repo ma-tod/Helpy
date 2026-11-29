@@ -1,6 +1,14 @@
 from beanie import Document
 from pydantic import Field
 
+from app.src.domain.data.event_type import EventType
+from app.src.domain.data.privileges import Privileges
+
+
+def _default_event_visibility() -> dict[EventType, list[Privileges]]:
+    """Every event type visible to every non-admin who can view the item - narrowed later via the flag."""
+    return {t: [Privileges.USER, Privileges.MEMBER, Privileges.TEACHER] for t in EventType}
+
 
 class FeatureFlags(Document):
     allow_member_hours: bool = Field(default=True, description="members may specify how many hours they want to cover")
@@ -23,6 +31,14 @@ class FeatureFlags(Document):
     allow_teacher_accounts: bool = Field(default=False, description="allow teachers to sign up")
     auto_reminders_enabled: bool = Field(
         default=False, description="send members automatic reminders about open requests"
+    )
+    event_visibility: dict[EventType, list[Privileges]] = Field(
+        default_factory=_default_event_visibility,
+        description="which non-admin privileges see which event types in an item's timeline (admins see all); "
+        "a type missing here is admin-only",
+    )
+    show_event_actors: bool = Field(
+        default=False, description="non-admins see who triggered an event (admins always do)"
     )
 
     class Settings:

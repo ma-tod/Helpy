@@ -55,8 +55,8 @@ class OfferOut(BaseModel):
     responded_at: datetime | None
 
     @staticmethod
-    def serialize(offer: Offer, request: Request, viewer: Account) -> dict:
-        out = OfferOut(
+    def _build(offer: Offer) -> "OfferOut":
+        return OfferOut(
             id=offer.id,
             request_id=link_id(offer.request),
             member_id=link_id(offer.member),
@@ -68,8 +68,18 @@ class OfferOut(BaseModel):
             created_at=offer.created_at,
             responded_at=offer.responded_at,
         )
-        hidden = hidden_fields(OfferOut, viewer=viewer.privileges, is_self=offer.is_party(viewer, request))
-        return out.model_dump(mode="json", exclude=hidden)
+
+    @staticmethod
+    def serialize(offer: Offer, request: Request, viewer: Account) -> dict:
+        return OfferOut._build(offer).model_dump(mode="json", exclude=OfferOut.hidden_for(offer, request, viewer))
+
+    @staticmethod
+    def hidden_for(offer: Offer, request: Request, viewer: Account) -> set[str]:
+        return hidden_fields(OfferOut, viewer=viewer.privileges, is_self=offer.is_party(viewer, request))
+
+    @staticmethod
+    def snapshot(offer: Offer) -> dict:
+        return OfferOut._build(offer).model_dump(mode="json")
 
 
 class OfferListOut(BaseModel):

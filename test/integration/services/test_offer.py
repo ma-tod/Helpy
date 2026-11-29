@@ -1,4 +1,5 @@
 import pytest
+from beanie.exceptions import RevisionIdWasChanged
 
 from app.src.domain.account.models import Account
 from app.src.domain.common import link_id
@@ -151,3 +152,18 @@ async def test_offer_that_no_longer_fits_raises_and_changes_nothing(client):
     assert (await Offer.get(offer.id)).status == OfferStatus.PENDING
     assert await Partnership.find_one({"offer.$id": offer.id}) is None
     assert _pairs((await Request.get(request.id)).subjects) == [(math.id, 1)]
+
+
+async def test_concurrent_accept_with_stale_request_fails_before_creating_a_partnership(client):
+    (math,) = await _subjects("Math")
+    request = await _request((math, 4))
+    first, second = await _offer(request, (math, 4)), await _offer(request, (math, 4))
+    stale = await Request.get(request.id)  # loaded before the first accept, like a concurrent HTTP request would
+    admin = await _admin()
+
+    await accept_offer(first, request, accepted_by=admin)
+    with pytest.raises(RevisionIdWasChanged):
+        await accept_offer(second, stale, accepted_by=admin)
+
+    assert await Partnership.find_all().count() == 1
+    assert (await Offer.get(second.id)).status != OfferStatus.ACCEPTED

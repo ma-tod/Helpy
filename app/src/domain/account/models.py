@@ -5,6 +5,7 @@ from beanie import Document, Indexed, Link
 from pydantic import EmailStr, Field
 
 from app.config import DEFAULT_ADMIN_CONFIG
+from app.src.domain.common import utc_now
 from app.src.domain.data.approval_status import ApprovalStatus
 from app.src.domain.data.gender import Gender
 from app.src.domain.data.privileges import Privileges
@@ -23,11 +24,11 @@ class Account(Document):
     public_bio: str = Field(max_length=300, description="visible for everyone")
     admin_notes: str = Field(max_length=300, description="only visible by the admins")
     admin_info: str = Field(max_length=300, description="only visible by the admins and the user itself")
-    last_online: datetime = Field(default_factory=datetime.now)
+    last_online: datetime = Field(default_factory=utc_now)
     tos_agreed: bool = Field(default=False)
     deleted: bool = Field(default=False)
     deleted_at: datetime | None = Field(default=None)
-    created_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=utc_now)
 
     @property
     def isAdmin(self) -> bool:

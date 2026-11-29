@@ -92,3 +92,13 @@ async def test_update_subject_forbidden_for_non_admin(client):
 
     response = await client.patch(f"/subjects/{subject.id}", json={"active": False}, headers=_auth(user))
     assert response.status_code == 403
+
+
+async def test_update_subject_ignores_explicit_null(client):
+    admin = await _admin()
+    subject = await Subject(label="Math", created_by=admin).insert()
+
+    response = await client.patch(f"/subjects/{subject.id}", json={"label": None, "active": None}, headers=_auth(admin))
+    assert response.status_code == 200
+    fetched = await client.get(f"/subjects/{subject.id}", headers=_auth(admin))
+    assert fetched.json()["label"] == "Math" and fetched.json()["active"] is True

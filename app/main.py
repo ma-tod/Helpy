@@ -8,6 +8,8 @@ from pymongo.errors import PyMongoError
 
 from app.config import API_V1_PREFIX, CONFIG
 from app.src.domain.account.models import Account, Member, Teacher, User
+from app.src.domain.draft.models import PartnershipDraft
+from app.src.domain.event.models import Event
 from app.src.domain.offer.models import Offer
 from app.src.domain.partnership.models import Partnership
 from app.src.domain.request.models import Request
@@ -16,9 +18,11 @@ from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
 from app.src.routers.account import router as account_router
 from app.src.routers.auth import router as auth_router
+from app.src.routers.draft import router as draft_router
 from app.src.routers.offer import router as offer_router
 from app.src.routers.partnership import router as partnership_router
 from app.src.routers.request import router as request_router
+from app.src.routers.settings import router as settings_router
 from app.src.routers.student import router as student_router
 from app.src.routers.subject import router as subject_router
 
@@ -29,7 +33,7 @@ logger = structlog.get_logger()
 async def lifespan(app: FastAPI):
     """Initialize application services."""
     database_url, database_name = CONFIG.database_url, CONFIG.database_name
-    app.db = AsyncIOMotorClient(database_url).get_database(database_name)  # type: ignore[attr-defined]
+    app.db = AsyncIOMotorClient(database_url, tz_aware=True).get_database(database_name)  # type: ignore[attr-defined]
     try:
         await init_beanie(  # type: ignore[arg-type,attr-defined]
             app.db,
@@ -43,7 +47,9 @@ async def lifespan(app: FastAPI):
                 Request,
                 Offer,
                 Partnership,
+                PartnershipDraft,
                 FeatureFlags,
+                Event,
             ],
         )
         await Account.ensure_default_admin()
@@ -64,4 +70,6 @@ api_v1.include_router(subject_router)
 api_v1.include_router(student_router)
 api_v1.include_router(offer_router)
 api_v1.include_router(partnership_router)
+api_v1.include_router(draft_router)
+api_v1.include_router(settings_router)
 app.include_router(api_v1)

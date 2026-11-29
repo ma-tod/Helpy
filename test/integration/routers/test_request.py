@@ -1,6 +1,10 @@
+import pytest
+from beanie.exceptions import RevisionIdWasChanged
+
 from app.src.domain.account.models import Account
 from app.src.domain.data.privileges import Privileges
 from app.src.domain.data.visibility_status import RequestVisibility
+from app.src.domain.request.models import Request
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
 from test.conftest import make_account, token_for
@@ -193,6 +197,44 @@ async def test_update_request_admin_can_set_admin_only_field(client):
     )
     assert response.status_code == 200
     assert response.json()["visibility_status"] == "public"
+
+
+async def test_update_request_ignores_explicit_null_for_non_nullable_fields(client):
+    admin = await _admin()
+    owner = await make_account(Privileges.USER)
+    subject = await _subject(admin)
+    created = await _create_request(client, owner, subject, public_info="info")
+
+    for body in ({"public_info": None}, {"subjects": None}, {"visibility_status": None}):
+        response = await client.patch(f"/requests/{created['id']}", json=body, headers=_auth(admin))
+        assert response.status_code == 200, (body, response.text)
+
+    # Still loadable and unchanged - a stored null would make every later read fail.
+    fetched = (await client.get(f"/requests/{created['id']}", headers=_auth(admin))).json()
+    assert fetched["public_info"] == "info"
+    assert fetched["subjects"] == created["subjects"]
+    assert fetched["visibility_status"] == RequestVisibility.HIDDEN
+
+
+async def test_update_request_admin_can_reset_successful_to_null(client):
+    admin = await _admin()
+    created = await _create_request(client, await make_account(Privileges.USER), await _subject(admin))
+    await client.patch(f"/requests/{created['id']}", json={"successful": False}, headers=_auth(admin))
+
+    response = await client.patch(f"/requests/{created['id']}", json={"successful": None}, headers=_auth(admin))
+    assert response.status_code == 200
+    assert response.json()["successful"] is None
+
+
+async def test_request_save_fails_when_changed_since_loaded(client):
+    admin = await _admin()
+    created = await _create_request(client, await make_account(Privileges.USER), await _subject(admin))
+    stale = await Request.get(created["id"])
+
+    await client.patch(f"/requests/{created['id']}", json={"public_info": "first"}, headers=_auth(admin))
+    stale.public_info = "second"
+    with pytest.raises(RevisionIdWasChanged):
+        await stale.save()
 
 
 async def test_delete_request_owner_can_delete(client):

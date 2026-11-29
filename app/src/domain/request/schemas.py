@@ -37,6 +37,8 @@ class RequestUpdate(BaseModel):
     """
 
     ADMIN_ONLY_FIELDS: ClassVar[frozenset[str]] = frozenset({"visibility_status", "admin_notes", "successful"})
+    # Fields an explicit null resets (`successful` back to undecided); a null for any other field is ignored.
+    NULLABLE_FIELDS: ClassVar[frozenset[str]] = frozenset({"successful"})
 
     subjects: list[RequestedSubjectIn] | None = Field(default=None, min_length=1)
     public_info: str | None = Field(default=None, max_length=300)
@@ -74,6 +76,10 @@ class RequestOut(BaseModel):
             last_notified_at=request.last_notified_at,
         )
         return out.model_dump(mode="json", exclude=hidden_fields(RequestOut, viewer=viewer_privileges))
+
+    @staticmethod
+    def snapshot(request: Request) -> dict:
+        return RequestOut.serialize(request, Privileges.ADMIN)
 
 
 class RequestListOut(BaseModel):
