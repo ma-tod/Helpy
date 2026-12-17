@@ -16,10 +16,25 @@ class FeatureFlagsOut(BaseModel):
     auto_reminders_enabled: bool
     event_visibility: dict[EventType, list[Privileges]]
     show_event_actors: bool
+    lesson_minutes: int
 
     @staticmethod
     def from_flags(flags: FeatureFlags) -> "FeatureFlagsOut":
         return FeatureFlagsOut(**flags.model_dump(include=set(FeatureFlagsOut.model_fields)))
+
+
+class PublicSettingsOut(BaseModel):
+    """The few flags clients need to build their forms, readable without an account."""
+
+    allow_teacher_accounts: bool
+    allow_outside_accounts: bool
+    allow_member_hours: bool
+    allow_member_price: bool
+    lesson_minutes: int
+
+    @staticmethod
+    def from_flags(flags: FeatureFlags) -> "PublicSettingsOut":
+        return PublicSettingsOut(**flags.model_dump(include=set(PublicSettingsOut.model_fields)))
 
 
 class FeatureFlagsUpdate(BaseModel):
@@ -39,6 +54,7 @@ class FeatureFlagsUpdate(BaseModel):
         default=None, description="replaces the whole mapping; event types left out become admin-only"
     )
     show_event_actors: bool | None = None
+    lesson_minutes: int | None = Field(default=None, ge=15, le=120, description="only affects new partnerships")
 
     @field_validator("outside_account_email_domains")
     @classmethod

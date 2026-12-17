@@ -98,10 +98,8 @@ async def test_full_acceptance_closes_request_and_keeps_its_subjects(client):
     partnership = await accept_offer(offer, request, accepted_by=await _admin())
 
     stored = await Request.get(request.id)
-    assert (stored.closed, stored.successful, stored.deleted) == (True, True, True)
-    assert stored.deleted_at is not None
+    assert (stored.closed, stored.successful, stored.deleted) == (True, True, False)
     assert _pairs(stored.subjects) == [(math.id, 4)]  # what was originally requested stays on record
-    # No deletion cascade: the new partnership survives the request being soft-deleted.
     assert (await Partnership.get(partnership.id)).deleted is False
 
 

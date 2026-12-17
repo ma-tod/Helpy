@@ -83,3 +83,32 @@ async def test_flag_change_applies_to_registration(client):
     response = await client.post("/accounts/register", json=body)
     assert response.status_code == 201
     assert response.json()["approval_status"] == "approved"
+
+
+async def test_lesson_minutes_default_and_limits(client):
+    auth = _auth(await _admin())
+    assert (await client.get("/settings/feature-flags", headers=auth)).json()["lesson_minutes"] == 45
+
+    response = await client.patch("/settings/feature-flags", json={"lesson_minutes": 60}, headers=auth)
+    assert response.json()["lesson_minutes"] == 60
+    for invalid in (14, 121):
+        response = await client.patch("/settings/feature-flags", json={"lesson_minutes": invalid}, headers=auth)
+        assert response.status_code == 422
+
+
+async def test_public_settings_without_login_show_only_what_forms_need(client):
+    flags = await FeatureFlags.get_or_create()
+    flags.allow_teacher_accounts = True
+    flags.outside_account_email_domains = ["school.de"]
+    await flags.save()
+
+    response = await client.get("/settings/public")
+    assert response.status_code == 200
+    assert response.json() == {
+        "allow_teacher_accounts": True,
+        "allow_outside_accounts": False,
+        "allow_member_hours": True,
+        "allow_member_price": True,
+        "lesson_minutes": 45,
+    }
+    assert (await client.get("/settings/feature-flags")).status_code == 401

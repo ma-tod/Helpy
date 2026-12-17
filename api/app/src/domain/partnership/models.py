@@ -47,6 +47,7 @@ class Partnership(Document):
         description="price per hour agreed in the accepted offer, fixed from then on; "
         "none for direct/draft partnerships",
     )
+    lesson_minutes: int = Field(default=45)
     status: PartnershipStatus = Field(default=PartnershipStatus.ACTIVE)
     created_at: datetime = Field(default_factory=utc_now)
     created_by: Link[Account]

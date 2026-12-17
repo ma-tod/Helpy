@@ -234,9 +234,9 @@ async def test_accept_closing_request_declines_others_and_closes_request(client)
     other_events = await _events(client, f"/offers/{other['id']}", admin)
     assert other_events[-1]["type"] == EventType.OFFER_DECLINED
     assert other_events[-1]["actor_id"] is None
-    # The request is soft-deleted now, so its timeline isn't reachable via the API yet (archive = later).
-    closed = await Event.find_one(Event.item_id == request.id, Event.type == EventType.REQUEST_CLOSED)
-    assert closed is not None and closed.data["successful"] is True
+    closed = (await _events(client, f"/requests/{request.id}", admin))[-1]
+    assert closed["type"] == EventType.REQUEST_CLOSED
+    assert closed["data"]["successful"] is True
 
 
 async def test_offer_update_withdraw_resubmit_decline(client):

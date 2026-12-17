@@ -68,6 +68,7 @@ class PartnershipOut(BaseModel):
     member: PartnershipAccountOut
     subjects: list[PartnershipSubjectOut]
     price: float | None
+    lesson_minutes: int
     status: PartnershipStatus
     created_at: datetime
     created_by: PydanticObjectId
@@ -98,6 +99,7 @@ class PartnershipOut(BaseModel):
                 PartnershipSubjectOut(subject_id=link_id(s.subject), hours=s.hours) for s in partnership.subjects
             ],
             price=partnership.price,
+            lesson_minutes=partnership.lesson_minutes,
             status=partnership.status,
             created_at=partnership.created_at,
             created_by=link_id(partnership.created_by),

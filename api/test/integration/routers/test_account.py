@@ -311,7 +311,7 @@ async def test_admin_can_be_deleted_when_another_admin_exists(client):
 async def test_account_without_tos_is_blocked_from_other_routes(client):
     user = await make_account(Privileges.USER, tos_agreed=False)
 
-    assert (await client.get("/subjects", headers=_auth(user))).status_code == 403
+    assert (await client.get("/requests", headers=_auth(user))).status_code == 403
     assert (await client.patch("/accounts/me", json={"public_bio": "x"}, headers=_auth(user))).status_code == 403
 
 
@@ -329,7 +329,7 @@ async def test_accept_tos_unlocks_account(client):
     response = await client.post("/accounts/me/tos", headers=_auth(user))
     assert response.status_code == 200
     assert response.json()["tos_agreed"] is True
-    assert (await client.get("/subjects", headers=_auth(user))).status_code == 200
+    assert (await client.get("/requests", headers=_auth(user))).status_code == 200
 
 
 async def test_admin_without_tos_is_blocked_from_admin_routes(client):
@@ -345,7 +345,7 @@ async def test_deleted_account_token_stops_working(client):
 
     assert (await client.delete(f"/accounts/{user.id}", headers=headers)).status_code == 204
     assert (await client.get("/accounts/me", headers=headers)).status_code == 401
-    assert (await client.get("/subjects", headers=headers)).status_code == 401
+    assert (await client.get("/requests", headers=headers)).status_code == 401
 
 
 async def test_approval_decision_is_final(client):

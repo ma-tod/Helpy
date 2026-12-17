@@ -10,22 +10,20 @@ from app.src.domain.offer.schemas import OfferOut
 from app.src.domain.partnership.models import Partnership, PartnershipSubject
 from app.src.domain.request.models import Request
 from app.src.domain.request.schemas import RequestOut
+from app.src.domain.settings.models import FeatureFlags
 from app.src.services.events import caused_by, record_changes, record_event
 
 
 async def accept_offer(offer: Offer, request: Request, accepted_by: Account) -> Partnership:
     """
     Turns the offer into a partnership. The accepted offer stays visible with status `accepted`. The given
-    subjects/hours are taken off the request; if nothing is left, the request is closed as successful and
-    soft-deleted. Every other open offer on the request is shrunk to what's still open, or declined if nothing
-    it offered is left.
 
     Raises ValueError if the offer no longer fits the request (e.g. another offer took those hours first), and
     RevisionIdWasChanged if the request was changed since it was loaded (e.g. a concurrent accept) - the request is
     saved first (Request uses Beanie revisions), so the loser fails before a partnership exists.
-    Deliberately doesn't use services.deletion: its request cascade would delete the new partnership too.
     """
     Offer.check_fits(offer.subjects, request.subjects)
+    lesson_minutes = (await FeatureFlags.get_or_create()).lesson_minutes
     now = utc_now()
     request_before = RequestOut.snapshot(request)
 
@@ -35,8 +33,6 @@ async def accept_offer(offer: Offer, request: Request, accepted_by: Account) -> 
     else:
         request.closed = True
         request.successful = True
-        request.deleted = True
-        request.deleted_at = now
     await request.save()
 
     partnership = await Partnership(
@@ -47,6 +43,7 @@ async def accept_offer(offer: Offer, request: Request, accepted_by: Account) -> 
         member=offer.member,
         subjects=[PartnershipSubject(subject=s.subject, hours=s.hours) for s in offer.subjects],
         price=offer.price,
+        lesson_minutes=lesson_minutes,
         created_by=accepted_by,
     ).insert()
     by_offer = caused_by(EventItemType.OFFER, offer.id)

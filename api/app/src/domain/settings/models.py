@@ -41,6 +41,13 @@ class FeatureFlags(Document):
         default=False, description="non-admins see who triggered an event (admins always do)"
     )
 
+    lesson_minutes: int = Field(
+        default=45,
+        ge=15,
+        le=120,
+        description="how many minutes one tutoring hour stands for",
+    )
+
     class Settings:
         name = "feature_flags"
 

@@ -276,7 +276,7 @@ async def test_accept_full_offer_closes_request_and_declines_others(client):
     own_view = await client.get(f"/offers/{offer['id']}", headers=_auth(member))
     assert own_view.json()["status"] == OfferStatus.ACCEPTED
     stored_request = await Request.get(request.id)
-    assert (stored_request.closed, stored_request.successful, stored_request.deleted) == (True, True, True)
+    assert (stored_request.closed, stored_request.successful, stored_request.deleted) == (True, True, False)
     assert (await Offer.get(competing["id"])).status == OfferStatus.DECLINED
 
     partnership = await Partnership.find_one({"offer.$id": stored_offer.id})

@@ -5,6 +5,7 @@ from app.src.domain.data.partnership_origin import PartnershipOrigin
 from app.src.domain.data.privileges import Privileges
 from app.src.domain.draft.models import PartnershipDraft
 from app.src.domain.partnership.models import Partnership
+from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
 from test.conftest import make_account, token_for
@@ -216,3 +217,13 @@ async def test_deleting_member_deletes_drafts(client):
 
     assert (await client.delete(f"/accounts/{member.id}", headers=_auth(member))).status_code == 204
     assert (await PartnershipDraft.get(draft["id"])).deleted is True
+
+
+async def test_accepted_draft_takes_the_current_lesson_minutes(client):
+    flags = await FeatureFlags.get_or_create()
+    flags.lesson_minutes = 60
+    await flags.save()
+    draft = await _draft(client, await make_account(Privileges.MEMBER), (await _subject(), 1))
+
+    accepted = await client.post(f"/partnership-drafts/{draft['id']}/accept", json={}, headers=_auth(await _admin()))
+    assert (await Partnership.get(accepted.json()["partnership_id"])).lesson_minutes == 60
