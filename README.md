@@ -47,15 +47,17 @@ This starts the API on <http://localhost:8000> and MongoDB 7 with authentication
 
 ### Local development
 
-Requires Python 3.13 and a running MongoDB.
+Requires Python 3.13 and a running MongoDB. The backend lives in `api/`; `.env` and the virtual environment stay in the
+repository root.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install -e "./api[dev]"
 pre-commit install
 
 cp .env.example .env        # point DATABASE_URL at your MongoDB
+cd api
 uvicorn app.main:app --reload
 ```
 
@@ -65,6 +67,7 @@ All configuration is read from `.env` or environment variables. See [`.env.examp
 ### Tests
 
 ```bash
+cd api
 pytest
 ```
 
@@ -73,7 +76,7 @@ which is wiped before every test.
 
 ## Quickstart with Postman
 
-Import [`postman/Helpy.postman_collection.json`](postman). Set `admin_email` / `admin_password` as collection
+Import [`api/postman/Helpy.postman_collection.json`](api/postman). Set `admin_email` / `admin_password` as collection
 variables. Logging in stores the tokens, and every create request stores the new id (`request_id`, `offer_id`, ...),
 so the requests below can run one after another:
 
@@ -117,16 +120,18 @@ Docker, and email settings (sending emails isn't implemented yet).
 ## Architecture
 
 ```
-app/
-  main.py              FastAPI app, Beanie init, router registration
-  config.py            settings from .env (python-decouple)
-  src/
-    domain/<name>/     models.py (Beanie documents) + schemas.py (API DTOs) per resource
-    domain/data/       shared enums (privileges, statuses, event types, ...)
-    routers/           one router per resource
-    services/          logic spanning several documents (accepting offers, cascading deletes, event log, auth)
-resources/strings.py   user-facing messages
-test/                  unit + integration tests
+api/                     the backend (Python package, Dockerfile, Postman collection)
+  app/
+    main.py              FastAPI app, Beanie init, router registration
+    config.py            settings from .env (python-decouple)
+    src/
+      domain/<name>/     models.py (Beanie documents) + schemas.py (API DTOs) per resource
+      domain/data/       shared enums (privileges, statuses, event types, ...)
+      routers/           one router per resource
+      services/          logic spanning several documents (accepting offers, cascading deletes, event log, auth)
+  resources/strings.py   user-facing messages
+  test/                  unit + integration tests
+compose.yaml             MongoDB + API
 ```
 
 ## License

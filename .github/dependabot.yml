@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: pip
-    directory: /
+    directory: /api
     target-branch: development
     schedule:
       interval: weekly
@@ -16,7 +16,7 @@ updates:
       interval: weekly
 
   - package-ecosystem: docker
-    directory: /
+    directory: /api
     target-branch: development
     schedule:
       interval: weekly
