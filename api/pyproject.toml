@@ -6,14 +6,14 @@ requires-python = ">=3.13"
 # Direct runtime dependencies only
 # `~=X.Y.Z` allows patch updates (X.Y.*) but no minor/major jumps.
 dependencies = [
-    "fastapi~=0.118.2",
+    "fastapi~=0.168.2",
     "uvicorn~=0.54.0",
     "beanie~=2.0.0",
     "motor~=3.7.1",
     "pymongo~=4.15.3",
     "pydantic~=2.14.4",
     "email-validator~=2.3.0",
-    "fastapi-jwt[authlib]~=0.3.0",
+    "fastapi-jwt[authlib]~=0.4.0",
     "pwdlib[argon2]~=0.2.1",
     "python-decouple~=3.8",
     "structlog~=26.1.0",
