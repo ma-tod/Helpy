@@ -14,7 +14,7 @@ dependencies = [
     "pydantic~=2.14.4",
     "email-validator~=2.3.0",
     "fastapi-jwt[authlib]~=0.4.0",
-    "pwdlib[argon2]~=0.2.1",
+    "pwdlib[argon2]~=0.4.2",
     "python-decouple~=3.8",
     "structlog~=26.1.0",
 ]
