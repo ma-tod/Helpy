@@ -10,7 +10,7 @@ from starlette.status import (
     HTTP_403_FORBIDDEN,
     HTTP_404_NOT_FOUND,
     HTTP_409_CONFLICT,
-    HTTP_422_UNPROCESSABLE_ENTITY,
+    HTTP_422_UNPROCESSABLE_CONTENT,
 )
 
 from app.src.domain.account.models import ACCOUNT_CLASSES, Account
@@ -107,7 +107,7 @@ async def _apply_update(account: Account, payload: AccountSelfUpdate) -> None:
     not_applicable = provided.keys() - type(account).model_fields.keys()
     if not_applicable:
         raise HTTPException(
-            status_code=HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=HTTP_422_UNPROCESSABLE_CONTENT,
             detail=FIELD_NOT_APPLICABLE.format(fields=", ".join(sorted(not_applicable)), privileges=account.privileges),
         )
 

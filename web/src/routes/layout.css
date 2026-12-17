@@ -1,0 +1,141 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn-svelte/tailwind.css';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/montserrat';
+
+/* No dark theme yet: shadcn's `dark:` classes stay inactive as long as nothing sets `.dark`. */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+	color-scheme: light;
+	--radius: 0.875rem;
+
+	--background: #f3f4f6;
+	--foreground: #1f2328;
+	--card: #ffffff;
+	--card-foreground: #1f2328;
+	--popover: #ffffff;
+	--popover-foreground: #1f2328;
+
+	--primary: #f3a423;
+	--primary-foreground: #1f2328;
+	--primary-hover: #e39414;
+	--primary-soft: #fdf1da;
+	--primary-text: #855000;
+
+	--secondary: #e3e9f0;
+	--secondary-foreground: #1f2328;
+	--muted: #e9ecf0;
+	--muted-foreground: #565e6b;
+	--accent: #fdf1da;
+	--accent-foreground: #1f2328;
+	--info: #2a5c91;
+	--info-soft: #e4edf7;
+
+	--destructive: #b23a2e;
+	--destructive-foreground: #ffffff;
+
+	--border: #e3e6ea;
+	--input: #868e9b;
+	--ring: #2a5c91;
+
+	--sidebar: #ffffff;
+	--sidebar-foreground: #1f2328;
+	--sidebar-primary: #f3a423;
+	--sidebar-primary-foreground: #1f2328;
+	--sidebar-accent: #f3f4f6;
+	--sidebar-accent-foreground: #1f2328;
+	--sidebar-border: #e3e6ea;
+	--sidebar-ring: #2a5c91;
+
+	/* Status */
+	--status-open: #e3e9f0;
+	--status-open-foreground: #3c4b5e;
+	--status-forwarded: #cfe1f7;
+	--status-forwarded-foreground: #1b4a80;
+	--status-success: #d3ecdb;
+	--status-success-foreground: #17552f;
+	--status-rejected: #f4dfdc;
+	--status-rejected-foreground: #8a2f27;
+	--status-ended: #e4e6e9;
+	--status-ended-foreground: #454b55;
+}
+
+@theme inline {
+	--font-heading: 'Montserrat Variable', sans-serif;
+	--font-sans: 'Figtree Variable', sans-serif;
+
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 6px);
+
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-primary-hover: var(--primary-hover);
+	--color-primary-soft: var(--primary-soft);
+	--color-primary-text: var(--primary-text);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-info: var(--info);
+	--color-info-soft: var(--info-soft);
+	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-sidebar: var(--sidebar);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-ring: var(--sidebar-ring);
+	--color-status-open: var(--status-open);
+	--color-status-open-foreground: var(--status-open-foreground);
+	--color-status-forwarded: var(--status-forwarded);
+	--color-status-forwarded-foreground: var(--status-forwarded-foreground);
+	--color-status-success: var(--status-success);
+	--color-status-success-foreground: var(--status-success-foreground);
+	--color-status-rejected: var(--status-rejected);
+	--color-status-rejected-foreground: var(--status-rejected-foreground);
+	--color-status-ended: var(--status-ended);
+	--color-status-ended-foreground: var(--status-ended-foreground);
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+	html {
+		@apply font-sans;
+	}
+	body {
+		@apply bg-background text-foreground;
+	}
+}
+
+/* Yellow text marker behind the page heading. */
+@utility mark {
+	background: linear-gradient(
+		transparent 56%,
+		var(--primary) 56%,
+		var(--primary) 94%,
+		transparent 94%
+	);
+	padding: 0 0.14em;
+	margin-left: -0.14em;
+	box-decoration-break: clone;
+}

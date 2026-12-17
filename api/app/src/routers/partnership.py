@@ -144,6 +144,7 @@ async def create_partnership(payload: PartnershipCreate, admin: Account = Depend
         student=student,
         member=member,
         subjects=await PartnershipSubject.resolve(payload.subjects),
+        lesson_minutes=(await FeatureFlags.get_or_create()).lesson_minutes,
         created_by=admin,
     ).insert()
     await record_event(EventType.PARTNERSHIP_CREATED, partnership.id, admin, {"origin": partnership.origin})

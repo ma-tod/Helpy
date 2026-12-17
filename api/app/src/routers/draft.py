@@ -14,6 +14,7 @@ from app.src.domain.draft.models import PartnershipDraft
 from app.src.domain.draft.schemas import DraftAccept, DraftCreate, DraftListOut, DraftOut, DraftUpdate
 from app.src.domain.event.schemas import EventListOut
 from app.src.domain.partnership.models import Partnership, PartnershipSubject
+from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
 from app.src.services.auth.dependency import get_account, get_admin_acc
 from app.src.services.events import caused_by, record_changes, record_event, timeline
@@ -166,6 +167,7 @@ async def accept_draft(
         student=student,
         member=draft.member,
         subjects=draft.subjects,
+        lesson_minutes=(await FeatureFlags.get_or_create()).lesson_minutes,
         created_by=admin,
     ).insert()
 

@@ -173,7 +173,7 @@ async def test_delete_someone_elses_student_is_404(client):
     assert response.status_code == 404
 
 
-async def test_delete_request_cascades_to_offers_and_partnerships(client):
+async def test_delete_request_takes_its_offers_but_keeps_the_partnership(client):
     user = await make_account(Privileges.USER)
     member = await make_account(Privileges.MEMBER)
     request, offer, partnership = await _request_with_offer_and_partnership(await _student(user), member)
@@ -181,7 +181,7 @@ async def test_delete_request_cascades_to_offers_and_partnerships(client):
     response = await client.delete(f"/requests/{request.id}", headers=_auth(user))
     assert response.status_code == 204
     assert (await Offer.get(offer.id)).deleted is True
-    assert (await Partnership.get(partnership.id)).deleted is True
+    assert (await Partnership.get(partnership.id)).deleted is False
 
 
 async def test_delete_member_account_cascades_to_offers_and_partnerships(client):

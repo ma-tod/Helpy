@@ -269,3 +269,72 @@ async def test_delete_request_forbidden_for_non_owner_non_admin(client):
 
     response = await client.delete(f"/requests/{created['id']}", headers=_auth(stranger))
     assert response.status_code == 403
+
+
+# --- own requests ---------------------------------------------------------------------------------
+
+
+async def _store(request_id: str, **values) -> Request:
+    request = await Request.get(request_id)
+    for field, value in values.items():
+        setattr(request, field, value)
+    return await request.save()
+
+
+async def test_is_own_tells_own_from_public_requests(client):
+    owner, other = await make_account(Privileges.USER), await make_account(Privileges.USER)
+    subject = await _subject(await _admin())
+    own = await _create_request(client, owner, subject)
+    foreign = await _create_request(client, other, subject)
+    await _store(foreign["id"], visibility_status=RequestVisibility.PUBLIC)
+    assert own["is_own"] is True
+
+    listed = (await client.get("/requests", headers=_auth(owner))).json()["requests"]
+    assert {r["id"]: r["is_own"] for r in listed} == {own["id"]: True, foreign["id"]: False}
+    assert all("created_by" not in r for r in listed)
+
+    only_own = (await client.get("/requests?own=true", headers=_auth(owner))).json()["requests"]
+    assert [r["id"] for r in only_own] == [own["id"]]
+
+
+async def test_own_filter_also_applies_to_admins(client):
+    admin = await _admin()
+    subject = await _subject(admin)
+    own = await _create_request(client, admin, subject)
+    await _create_request(client, await make_account(Privileges.USER), subject)
+
+    listed = (await client.get("/requests?own=true", headers=_auth(admin))).json()["requests"]
+    assert [r["id"] for r in listed] == [own["id"]]
+
+
+# --- closed requests ------------------------------------------------------------------------------
+
+
+async def test_closed_request_stays_visible_to_owner_and_admin_only(client):
+    admin, owner = await _admin(), await make_account(Privileges.USER)
+    stranger = await make_account(Privileges.MEMBER)
+    created = await _create_request(client, owner, await _subject(admin))
+    await _store(created["id"], visibility_status=RequestVisibility.PUBLIC, closed=True, successful=True)
+
+    for viewer in (owner, admin):
+        listed = (await client.get("/requests", headers=_auth(viewer))).json()["requests"]
+        assert [(r["id"], r["closed"], r["successful"]) for r in listed] == [(created["id"], True, True)]
+        assert (await client.get(f"/requests/{created['id']}", headers=_auth(viewer))).status_code == 200
+
+    assert (await client.get("/requests", headers=_auth(stranger))).json()["requests"] == []
+    assert (await client.get(f"/requests/{created['id']}", headers=_auth(stranger))).status_code == 403
+
+
+async def test_closed_request_only_accepts_admin_notes(client):
+    admin, owner = await _admin(), await make_account(Privileges.USER)
+    created = await _create_request(client, owner, await _subject(admin))
+    await _store(created["id"], closed=True, successful=True)
+    url = f"/requests/{created['id']}"
+
+    assert (await client.patch(url, json={"public_info": "new"}, headers=_auth(owner))).status_code == 409
+    for body in ({"public_info": "new"}, {"successful": None}, {"admin_notes": "x", "visibility_status": "public"}):
+        assert (await client.patch(url, json=body, headers=_auth(admin))).status_code == 409
+
+    response = await client.patch(url, json={"admin_notes": "done"}, headers=_auth(admin))
+    assert response.status_code == 200
+    assert response.json()["admin_notes"] == "done"

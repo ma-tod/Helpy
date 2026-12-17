@@ -33,8 +33,12 @@ class Request(Document):
         return link_id(self.created_by) == account.id
 
     def can_be_viewed_by(self, account: Account) -> bool:
-        """User can view object, if the user is an admin, the owner of the request or the request is public"""
-        return account.isAdmin or self.is_owner(account) or self.visibility_status == RequestVisibility.PUBLIC
+        """Admins and the owner always; everyone else only while the request is public and still open."""
+        return (
+            account.isAdmin
+            or self.is_owner(account)
+            or (self.visibility_status == RequestVisibility.PUBLIC and self.is_open())
+        )
 
     def is_open(self) -> bool:
         return not self.deleted and not self.closed

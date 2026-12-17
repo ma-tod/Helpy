@@ -1,0 +1,19 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"app_name": "Helpy",
+	"language_switch": "Language",
+	"home_title": "Finding tutoring made easy",
+	"home_intro": "The website is being built. This page only shows that the basics work.",
+	"home_colors": "Colors and status",
+	"home_api": "Connection to the API",
+	"home_api_ok": "Connected. One lesson takes {minutes} minutes.",
+	"home_api_error": "The API can't be reached. Is it running?",
+	"status_open": "Open",
+	"status_forwarded": "Forwarded",
+	"status_success": "Accepted",
+	"status_rejected": "Declined",
+	"status_ended": "Ended",
+	"button_primary": "Primary action",
+	"button_secondary": "Secondary action",
+	"button_delete": "Delete"
+}

@@ -10,7 +10,7 @@ from starlette.status import (
     HTTP_403_FORBIDDEN,
     HTTP_404_NOT_FOUND,
     HTTP_409_CONFLICT,
-    HTTP_422_UNPROCESSABLE_ENTITY,
+    HTTP_422_UNPROCESSABLE_CONTENT,
 )
 
 from app.src.domain.account.models import Account
@@ -89,7 +89,7 @@ async def _require_no_active_offer(request: Request, member: Account) -> None:
 
 
 def _unprocessable(detail: str) -> HTTPException:
-    return HTTPException(status_code=HTTP_422_UNPROCESSABLE_ENTITY, detail=detail)
+    return HTTPException(status_code=HTTP_422_UNPROCESSABLE_CONTENT, detail=detail)
 
 
 async def _resolve_offer_fields(

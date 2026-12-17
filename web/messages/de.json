@@ -1,0 +1,19 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"app_name": "Helpy",
+	"language_switch": "Sprache",
+	"home_title": "Nachhilfe einfach finden",
+	"home_intro": "Die Website entsteht gerade. Diese Seite zeigt nur, dass die Grundlagen funktionieren.",
+	"home_colors": "Farben und Status",
+	"home_api": "Verbindung zur API",
+	"home_api_ok": "Verbunden. Eine Stunde dauert {minutes} Minuten.",
+	"home_api_error": "Die API ist nicht erreichbar. Läuft sie?",
+	"status_open": "Offen",
+	"status_forwarded": "Weitergeleitet",
+	"status_success": "Angenommen",
+	"status_rejected": "Abgelehnt",
+	"status_ended": "Beendet",
+	"button_primary": "Hauptaktion",
+	"button_secondary": "Nebenaktion",
+	"button_delete": "Löschen"
+}

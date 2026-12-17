@@ -3,10 +3,15 @@ from starlette.status import HTTP_200_OK
 
 from app.src.domain.account.models import Account
 from app.src.domain.settings.models import FeatureFlags
-from app.src.domain.settings.schemas import FeatureFlagsOut, FeatureFlagsUpdate
+from app.src.domain.settings.schemas import FeatureFlagsOut, FeatureFlagsUpdate, PublicSettingsOut
 from app.src.services.auth.dependency import get_admin_acc
 
 router = APIRouter(prefix="/settings", tags=["settings"])
+
+
+@router.get("/public", response_model=PublicSettingsOut, status_code=HTTP_200_OK)
+async def get_public_settings() -> PublicSettingsOut:
+    return PublicSettingsOut.from_flags(await FeatureFlags.get_or_create())
 
 
 @router.get("/feature-flags", response_model=FeatureFlagsOut, status_code=HTTP_200_OK)

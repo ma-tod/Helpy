@@ -2,7 +2,7 @@ from typing import Any
 
 from beanie import PydanticObjectId
 from beanie.exceptions import RevisionIdWasChanged
-from beanie.operators import Or
+from beanie.operators import And, Or
 from fastapi import APIRouter, Depends, HTTPException
 from starlette.status import (
     HTTP_200_OK,
@@ -37,6 +37,7 @@ from resources.strings import (
     NOT_ALLOWED_TO_VIEW_REQUEST,
     REQUEST_CHANGED_CONCURRENTLY,
     REQUEST_NOT_FOUND,
+    REQUEST_NOT_OPEN,
     STUDENT_NOT_FOUND,
 )
 
@@ -70,20 +71,28 @@ async def create_request(payload: RequestCreate, account: Account = Depends(get_
     )
     inserted = await request.insert()
     await record_event(EventType.REQUEST_CREATED, inserted.id, account)
-    return RequestOut.serialize(inserted, account.privileges)
+    return RequestOut.serialize(inserted, account)
 
 
 @router.get("", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": RequestListOut}})
-async def list_requests(account: Account = Depends(get_account)) -> dict[str, Any]:
-    if account.isAdmin:
-        requests = await Request.find(Request.deleted == False).to_list()
-    else:
-        requests = await Request.find(
-            Request.deleted == False,
-            Or({"created_by.$id": account.id}, Request.visibility_status == RequestVisibility.PUBLIC),
-        ).to_list()
+async def list_requests(own: bool = False, account: Account = Depends(get_account)) -> dict[str, Any]:
+    """
+    Admins see every request, others their own plus the public ones that are still open. `own=true` narrows the
+    result to the requests the caller created.
+    """
+    filters: list[Any] = [Request.deleted == False]
+    if own:
+        filters.append({"created_by.$id": account.id})
+    elif not account.isAdmin:
+        filters.append(
+            Or(
+                {"created_by.$id": account.id},
+                And(Request.visibility_status == RequestVisibility.PUBLIC, Request.closed == False),
+            )
+        )
 
-    results = [RequestOut.serialize(request, account.privileges) for request in requests]
+    requests = await Request.find(*filters).to_list()
+    results = [RequestOut.serialize(request, account) for request in requests]
     return {"requests": results}
 
 
@@ -94,7 +103,7 @@ async def get_request(request_id: PydanticObjectId, account: Account = Depends(g
     request = await _get_visible_or_404(request_id, account)
     if account.isAdmin:
         await record_seen_by_admin(EventType.REQUEST_SEEN_BY_ADMIN, request.id, account)
-    return RequestOut.serialize(request, account.privileges)
+    return RequestOut.serialize(request, account)
 
 
 @router.get(
@@ -133,6 +142,9 @@ async def update_request(
     if not account.isAdmin and RequestUpdate.ADMIN_ONLY_FIELDS & provided.keys():
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_EDIT_ADMIN_FIELDS)
 
+    if request.closed and provided.keys() - RequestUpdate.EDITABLE_WHEN_CLOSED:
+        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=REQUEST_NOT_OPEN)
+
     before = RequestOut.snapshot(request)
     if "subjects" in provided:
         request.subjects = await Subject.resolve_subjects(payload.subjects)
@@ -147,7 +159,7 @@ async def update_request(
     except RevisionIdWasChanged as err:
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=REQUEST_CHANGED_CONCURRENTLY) from err
     await record_changes(EventType.REQUEST_UPDATED, request.id, account, before, RequestOut.snapshot(request))
-    return RequestOut.serialize(request, account.privileges)
+    return RequestOut.serialize(request, account)
 
 
 @router.delete("/{request_id}", status_code=HTTP_204_NO_CONTENT)

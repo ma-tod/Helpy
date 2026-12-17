@@ -28,28 +28,23 @@ async def test_create_subject_forbidden_for_non_admin(client):
     assert response.status_code == 403
 
 
-async def test_list_subjects_hides_inactive_for_non_admin(client):
-    admin = await _admin()
-    user = await make_account(Privileges.USER)
-    active = await Subject(label="Math", created_by=admin).insert()
-    inactive = await Subject(label="Latin", active=False, created_by=admin).insert()
-
-    response = await client.get("/subjects", headers=_auth(user))
-    assert response.status_code == 200
-    ids = {s["id"] for s in response.json()}
-    assert ids == {str(active.id)}
-    assert str(inactive.id) not in ids
-
-
-async def test_list_subjects_shows_inactive_for_admin(client):
+async def test_list_subjects_includes_inactive_for_everyone(client):
     admin = await _admin()
     active = await Subject(label="Math", created_by=admin).insert()
     inactive = await Subject(label="Latin", active=False, created_by=admin).insert()
 
-    response = await client.get("/subjects", headers=_auth(admin))
+    for viewer in (admin, await make_account(Privileges.USER)):
+        response = await client.get("/subjects", headers=_auth(viewer))
+        assert response.status_code == 200
+        assert {s["id"]: s["active"] for s in response.json()} == {str(active.id): True, str(inactive.id): False}
+
+
+async def test_list_subjects_is_public(client):
+    subject = await Subject(label="Math", created_by=await _admin()).insert()
+
+    response = await client.get("/subjects")
     assert response.status_code == 200
-    ids = {s["id"] for s in response.json()}
-    assert ids == {str(active.id), str(inactive.id)}
+    assert [s["id"] for s in response.json()] == [str(subject.id)]
 
 
 async def test_get_subject_404_for_missing(client):
@@ -58,20 +53,11 @@ async def test_get_subject_404_for_missing(client):
     assert response.status_code == 404
 
 
-async def test_get_subject_404_for_inactive_as_non_admin(client):
-    admin = await _admin()
+async def test_get_inactive_subject_as_non_admin(client):
     user = await make_account(Privileges.USER)
-    inactive = await Subject(label="Latin", active=False, created_by=admin).insert()
+    inactive = await Subject(label="Latin", active=False, created_by=await _admin()).insert()
 
     response = await client.get(f"/subjects/{inactive.id}", headers=_auth(user))
-    assert response.status_code == 404
-
-
-async def test_get_subject_visible_for_admin_when_inactive(client):
-    admin = await _admin()
-    inactive = await Subject(label="Latin", active=False, created_by=admin).insert()
-
-    response = await client.get(f"/subjects/{inactive.id}", headers=_auth(admin))
     assert response.status_code == 200
     assert response.json()["active"] is False
 

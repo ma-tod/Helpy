@@ -4,6 +4,7 @@ from typing import ClassVar
 from beanie import PydanticObjectId
 from pydantic import BaseModel, Field
 
+from app.src.domain.account.models import Account
 from app.src.domain.common import link_id
 from app.src.domain.data.privileges import Privileges
 from app.src.domain.data.visibility_status import RequestVisibility
@@ -37,6 +38,8 @@ class RequestUpdate(BaseModel):
     """
 
     ADMIN_ONLY_FIELDS: ClassVar[frozenset[str]] = frozenset({"visibility_status", "admin_notes", "successful"})
+    # What may still change once the request is closed.
+    EDITABLE_WHEN_CLOSED: ClassVar[frozenset[str]] = frozenset({"admin_notes"})
     # Fields an explicit null resets (`successful` back to undecided); a null for any other field is ignored.
     NULLABLE_FIELDS: ClassVar[frozenset[str]] = frozenset({"successful"})
 
@@ -55,14 +58,15 @@ class RequestOut(BaseModel):
     public_info: str
     created_at: datetime
     created_by: PydanticObjectId = restricted(Privileges.ADMIN)
+    is_own: bool = Field(description="whether the viewer created the request - non-admins don't see `created_by`")
     closed: bool
     successful: bool | None
     admin_notes: str = restricted(Privileges.ADMIN)
     last_notified_at: datetime | None = restricted(Privileges.ADMIN)
 
     @staticmethod
-    def serialize(request: Request, viewer_privileges: Privileges) -> dict:
-        out = RequestOut(
+    def _build(request: Request, is_own: bool) -> "RequestOut":
+        return RequestOut(
             id=request.id,
             student_id=link_id(request.student),
             subjects=[RequestedSubjectOut(subject_id=link_id(s.subject), hours=s.hours) for s in request.subjects],
@@ -72,14 +76,19 @@ class RequestOut(BaseModel):
             closed=request.closed,
             successful=request.successful,
             created_by=link_id(request.created_by),
+            is_own=is_own,
             admin_notes=request.admin_notes,
             last_notified_at=request.last_notified_at,
         )
-        return out.model_dump(mode="json", exclude=hidden_fields(RequestOut, viewer=viewer_privileges))
+
+    @staticmethod
+    def serialize(request: Request, viewer: Account) -> dict:
+        out = RequestOut._build(request, is_own=request.is_owner(viewer))
+        return out.model_dump(mode="json", exclude=hidden_fields(RequestOut, viewer=viewer.privileges))
 
     @staticmethod
     def snapshot(request: Request) -> dict:
-        return RequestOut.serialize(request, Privileges.ADMIN)
+        return RequestOut._build(request, is_own=False).model_dump(mode="json", exclude={"is_own"})
 
 
 class RequestListOut(BaseModel):

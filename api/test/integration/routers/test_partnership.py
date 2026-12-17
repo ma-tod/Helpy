@@ -1,4 +1,7 @@
+import pytest
+
 from app.src.domain.account.models import Account
+from app.src.domain.common import link_id
 from app.src.domain.data.approval_status import ApprovalStatus
 from app.src.domain.data.partnership_origin import PartnershipOrigin
 from app.src.domain.data.partnership_status import PartnershipStatus
@@ -317,3 +320,66 @@ async def test_deleting_student_deletes_partnerships_without_open_request(client
     response = await client.delete(f"/students/{student.id}", headers=_auth(owner))
     assert response.status_code == 204
     assert (await Partnership.get(direct.id)).deleted is True
+
+
+# --- deleting the request or student / lesson minutes ---------------------------------------------
+
+
+async def _accepted(client, owner: Account, requested: float, offered: float) -> tuple[Request, dict]:
+    """A public request of `owner` with one offer accepted by an admin -> (request, accept response)."""
+    admin, math = await _admin(), await _subject()
+    request = await Request(
+        student=await _student(owner),
+        subjects=[RequestedSubject(subject=math, hours=requested)],
+        visibility_status=RequestVisibility.PUBLIC,
+        public_info="",
+        admin_notes="",
+        created_by=owner,
+    ).insert()
+    offer = await client.post(
+        "/offers",
+        json={"request_id": str(request.id), "subjects": [{"subject_id": str(math.id), "hours": offered}]},
+        headers=_auth(await make_account(Privileges.MEMBER)),
+    )
+    accepted = await client.post(f"/offers/{offer.json()['id']}/accept", headers=_auth(admin))
+    assert accepted.status_code == 200, accepted.text
+    return request, accepted.json()
+
+
+@pytest.mark.parametrize("requested", [2, 4], ids=["fully placed", "partly placed"])
+async def test_deleting_a_request_keeps_its_partnership(client, requested):
+    owner = await make_account(Privileges.USER)
+    request, accepted = await _accepted(client, owner, requested=requested, offered=2)
+
+    assert (await client.delete(f"/requests/{request.id}", headers=_auth(owner))).status_code == 204
+
+    assert (await client.get(f"/requests/{request.id}", headers=_auth(owner))).status_code == 404
+    partnership = await client.get(f"/partnerships/{accepted['partnership_id']}", headers=_auth(owner))
+    assert partnership.status_code == 200
+    assert partnership.json()["status"] == PartnershipStatus.ACTIVE
+
+
+async def test_deleting_student_also_deletes_partnership_of_closed_request(client):
+    owner = await make_account(Privileges.USER)
+    request, accepted = await _accepted(client, owner, requested=2, offered=2)
+
+    assert (await client.delete(f"/students/{link_id(request.student)}", headers=_auth(owner))).status_code == 204
+    assert (await Partnership.get(accepted["partnership_id"])).deleted is True
+    assert (await Request.get(request.id)).deleted is True
+
+
+async def test_partnership_keeps_the_lesson_minutes_it_started_with(client):
+    admin, owner = await _admin(), await make_account(Privileges.USER)
+    await _set_flags(lesson_minutes=60)
+    _, accepted = await _accepted(client, owner, requested=2, offered=2)
+    member, math = await make_account(Privileges.MEMBER), await _subject("Latin")
+    direct = await client.post(
+        "/partnerships", json=_create_body(await _student(owner), member, (math, 1)), headers=_auth(admin)
+    )
+    assert direct.json()["lesson_minutes"] == 60
+
+    await _set_flags(lesson_minutes=90)
+
+    for partnership_id in (accepted["partnership_id"], direct.json()["id"]):
+        response = await client.get(f"/partnerships/{partnership_id}", headers=_auth(owner))
+        assert response.json()["lesson_minutes"] == 60
