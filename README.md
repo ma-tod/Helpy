@@ -31,7 +31,8 @@ admin forwarded the offer) accepts one, which turns it into a **partnership**.
 - Python 3.13, [FastAPI](https://fastapi.tiangolo.com/)
 - MongoDB via [Beanie](https://beanie-odm.dev/) (async ODM on top of Motor and Pydantic v2)
 - JWT auth (`fastapi-jwt`), Argon2 password hashing (`pwdlib`)
-- pytest, ruff, pre-commit, GitHub Actions
+- Website (in progress): [SvelteKit](https://svelte.dev/), TypeScript, Tailwind CSS, shadcn-svelte, Paraglide (English/German)
+- pytest, Vitest, ruff, ESLint, pre-commit, GitHub Actions
 
 ## Getting started
 
@@ -63,6 +64,18 @@ uvicorn app.main:app --reload
 
 On startup, a default admin is created from `DEFAULT_ADMIN_EMAIL` / `DEFAULT_ADMIN_PASSWORD` if no admin exists.
 All configuration is read from `.env` or environment variables. See [`.env.example`](.env.example).
+
+### Website
+
+Requires Node.js 24 or newer, [pnpm](https://pnpm.io/) 12 and the running API.
+
+```bash
+cd web
+pnpm install
+pnpm dev                    # http://localhost:5173
+```
+
+More in [`web/README.md`](web/README.md).
 
 ### Tests
 
@@ -132,6 +145,10 @@ api/                     the backend (Python package, Dockerfile, Postman collec
       services/          logic spanning several documents (accepting offers, cascading deletes, event log, auth)
   resources/strings.py   user-facing messages
   test/                  unit + integration tests
+web/                     the website (SvelteKit)
+  messages/              texts in English and German
+  src/routes/            pages
+  src/lib/               components, API client
 compose.yaml             MongoDB + API
 ```
 
