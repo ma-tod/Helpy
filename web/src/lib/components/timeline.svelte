@@ -5,6 +5,10 @@
 	import EyeIcon from '@lucide/svelte/icons/eye';
 	import HandshakeIcon from '@lucide/svelte/icons/handshake';
 	import LockIcon from '@lucide/svelte/icons/lock';
+	import ShrinkIcon from '@lucide/svelte/icons/shrink';
+	import SendIcon from '@lucide/svelte/icons/send';
+	import Undo2Icon from '@lucide/svelte/icons/undo-2';
+	import XIcon from '@lucide/svelte/icons/x';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import type { Component } from 'svelte';
@@ -23,7 +27,11 @@
 		closed: LockIcon,
 		seen: EyeIcon,
 		partnership: HandshakeIcon,
-		ended: CircleStopIcon
+		ended: CircleStopIcon,
+		forwarded: SendIcon,
+		declined: XIcon,
+		withdrawn: Undo2Icon,
+		shrunk: ShrinkIcon
 	};
 </script>
 

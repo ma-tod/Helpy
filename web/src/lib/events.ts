@@ -1,4 +1,4 @@
-import { formatHours } from '#lib/format.js';
+import { formatHours, formatPrice } from '#lib/format.js';
 import { m } from '#lib/paraglide/messages.js';
 
 /** An event as the API returns it (`GET /<things>/{id}/events`). */
@@ -11,7 +11,17 @@ export interface ApiEvent {
 }
 
 export type TimelineIcon =
-	'created' | 'changed' | 'placed' | 'closed' | 'seen' | 'partnership' | 'ended';
+	| 'created'
+	| 'changed'
+	| 'placed'
+	| 'closed'
+	| 'seen'
+	| 'partnership'
+	| 'ended'
+	| 'forwarded'
+	| 'declined'
+	| 'withdrawn'
+	| 'shrunk';
 
 export interface TimelineChange {
 	label: string;
@@ -100,6 +110,77 @@ export function requestTimeline(
 					: { ...base, icon: 'closed', title: m.event_request_closed(), changes: [] };
 			case 'request.seen_by_admin':
 				return { ...base, byYou: false, icon: 'seen', title: m.event_request_seen(), changes: [] };
+			default:
+				return null;
+		}
+	});
+	return entries
+		.filter((e): e is TimelineEntry => e !== null)
+		.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** An offer's history for the tutor who made it, newest first. */
+export function offerTimeline(
+	events: ApiEvent[],
+	{ subjectLabel, me }: { subjectLabel: (id: string) => string; me: string }
+): TimelineEntry[] {
+	/** Subjects, price and message, as far as they changed. */
+	function offerChanges(event: ApiEvent): TimelineChange[] {
+		const changes = (event.data.changes ?? {}) as Record<string, Change<unknown>>;
+		const lines: TimelineChange[] = [];
+		if (changes.subjects) {
+			lines.push(...subjectChanges(changes.subjects as Change<SubjectHours>, subjectLabel));
+		}
+		if (changes.price) {
+			const { before, after } = changes.price as Change<number | null>;
+			const show = (price: number | null) =>
+				price ? formatPrice(price) : m.timeline_empty_value();
+			lines.push({ label: m.offer_price(), before: show(before), after: show(after) });
+		}
+		if (changes.additional_info) {
+			const { before, after } = changes.additional_info as Change<string>;
+			lines.push({
+				label: m.offer_message_short(),
+				before: before || m.timeline_empty_value(),
+				after: after || m.timeline_empty_value()
+			});
+		}
+		return lines;
+	}
+
+	const entries = events.map((event): TimelineEntry | null => {
+		const base = { id: event.id, at: event.at, byYou: !!me && event.actor_id === me };
+		const plain = (icon: TimelineIcon, title: string): TimelineEntry => ({
+			...base,
+			icon,
+			title,
+			changes: []
+		});
+		switch (event.type) {
+			case 'offer.created':
+				return plain('created', m.event_offer_created());
+			case 'offer.updated':
+				return { ...plain('changed', m.event_offer_updated()), changes: offerChanges(event) };
+			case 'offer.forwarded':
+				return plain('forwarded', m.event_offer_forwarded());
+			case 'offer.accepted':
+				return plain('partnership', m.event_offer_accepted());
+			case 'offer.declined':
+				return event.data.caused_by
+					? { ...plain('declined', m.event_offer_declined_automatically()), byYou: false }
+					: plain('declined', m.event_offer_declined());
+			case 'offer.withdrawn':
+				return plain('withdrawn', m.event_offer_withdrawn());
+			case 'offer.resubmitted':
+				return { ...plain('created', m.event_offer_resubmitted()), changes: offerChanges(event) };
+			case 'offer.shrunk':
+				return {
+					...plain('shrunk', m.event_offer_shrunk()),
+					byYou: false,
+					changes: offerChanges(event)
+				};
+			case 'offer.seen_by_admin':
+				return { ...plain('seen', m.event_offer_seen()), byYou: false };
 			default:
 				return null;
 		}

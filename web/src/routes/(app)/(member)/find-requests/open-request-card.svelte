@@ -31,7 +31,7 @@
 		{#if request.info}
 			<p class="text-pretty">{request.info}</p>
 		{/if}
-		<div class="mt-auto flex flex-col items-start gap-3">
+		<div class="mt-auto flex flex-wrap items-center gap-3">
 			{#if request.offerId}
 				<span
 					class="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-[15px] font-semibold"
@@ -39,6 +39,13 @@
 					<CheckIcon class="size-4" aria-hidden="true" />
 					{m.find_offered()}
 				</span>
+				<Button
+					variant="outline"
+					href={resolve('/(app)/(member)/my-offers/[id]', { id: request.offerId })}
+					aria-label="{m.find_view_offer()}: {subjectNames}"
+				>
+					{m.find_view_offer()}
+				</Button>
 			{:else}
 				<Button
 					href={resolve('/(app)/(member)/find-requests/[id]/offer', { id: request.id })}

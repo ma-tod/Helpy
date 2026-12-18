@@ -44,7 +44,7 @@ async function loadRequest(api: Api, id: string) {
 export const load: PageServerLoad = async ({ fetch, locals, params }) => {
 	const loaded = await loadRequest(createApi(fetch, locals.token), params.id);
 	// One active offer per request: the existing one is on "My offers".
-	if (loaded.hasOffer) redirect(303, '/find-requests');
+	if (loaded.hasOffer) redirect(303, '/my-offers');
 
 	const { rows } = loaded;
 	const initial = {
@@ -75,6 +75,6 @@ export const actions: Actions = {
 			}
 			error(502, `API answered ${response.status} when making an offer`);
 		}
-		redirect(303, '/find-requests');
+		redirect(303, '/my-offers');
 	}
 };

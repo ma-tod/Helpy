@@ -56,9 +56,11 @@ test('tutor finds a request and makes an offer', async ({ page }) => {
 	await page.getByRole('button', { name: 'Send offer' }).click();
 
 	await expect(page.getByText('Offer sent. Your school checks it now.')).toBeVisible();
-	await expect(page).toHaveURL('/find-requests');
+	await expect(page).toHaveURL('/my-offers');
+	await page.getByRole('link', { name: 'Find requests' }).click();
 	await expect(card).toContainText('You made an offer');
 	await expect(card.getByRole('link', { name: /Make an offer/ })).toHaveCount(0);
+	await expect(card.getByRole('link', { name: /View your offer/ })).toBeVisible();
 
 	const { offers } = await api<{
 		offers: { subjects: { hours: number }[]; price: number; additional_info: string }[];
