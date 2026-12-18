@@ -1,10 +1,9 @@
 <script lang="ts">
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import { resolve } from '$app/paths';
-	import HoursBlocks from '#lib/components/hours-blocks.svelte';
+	import SubjectHoursList from '#lib/components/subject-hours-list.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import { formatHours } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
@@ -24,19 +23,11 @@
 
 <Card.Root size="sm">
 	<Card.Content class="h-full gap-[18px]">
-		<ul class="flex flex-col gap-2.5">
-			{#each request.subjects as subject (subject.id)}
-				<li class="flex flex-wrap items-center gap-3">
-					<HoursBlocks hours={subject.hours} />
-					<span>
-						<strong class="font-heading text-xl font-bold">{subject.label}</strong>
-						<span class="text-muted-foreground">
-							{m.find_hours_open({ hours: formatHours(subject.hours) })}
-						</span>
-					</span>
-				</li>
-			{/each}
-		</ul>
+		<SubjectHoursList
+			subjects={request.subjects}
+			detail={(hours: string) => m.find_hours_open({ hours })}
+			large
+		/>
 		{#if request.info}
 			<p class="text-pretty">{request.info}</p>
 		{/if}

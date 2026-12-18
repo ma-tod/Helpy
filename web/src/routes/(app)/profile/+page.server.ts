@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { fail, message, setError, superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import type { Gender } from '#lib/forms.js';
-import { passwordSchema, profileSchema } from '#lib/schemas.js';
+import { passwordSchema, profileSchema } from '#lib/account/schema.js';
 import { createApi } from '#lib/server/api/client.js';
 import type { Actions, PageServerLoad } from './$types';
 

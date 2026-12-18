@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { setLocale } from '#lib/paraglide/runtime.js';
-import { deleteText, summarize, summaryText, type StudentSummary } from './students';
+import { deleteText, summarize, summaryText, type StudentSummary } from './summary';
 
 beforeAll(() => setLocale('en', { reload: false }));
 

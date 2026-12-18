@@ -8,10 +8,10 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { firstName, formatDate, formatHours, formatList, formatPrice } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import type { ForwardedOffer } from '#lib/server/offers.js';
-	import type { PartnershipView } from '#lib/server/partnerships.js';
-	import OverviewCard from './overview-card.svelte';
-	import OverviewRow from './overview-row.svelte';
+	import type { ForwardedOffer } from '#lib/offers/forwarded.server.js';
+	import type { PartnershipView } from '#lib/partnerships/partnership-view.js';
+	import OverviewCard from '#lib/components/overview/overview-card.svelte';
+	import OverviewRow from '#lib/components/overview/overview-row.svelte';
 
 	type Subjects = { label: string; hours: number }[];
 
@@ -131,15 +131,12 @@
 		</OverviewCard>
 	</div>
 
-	<OverviewCard
-		title={m.overview_active_partnerships()}
-		href={resolve('/(app)/(parent)/partnerships')}
-	>
+	<OverviewCard title={m.overview_active_partnerships()} href={resolve('/(app)/partnerships')}>
 		{#if partnerships.length}
 			<ul class="flex flex-col">
 				{#each partnerships as p (p.id)}
 					<OverviewRow
-						href={resolve('/(app)/(parent)/partnerships/[id]', { id: p.id })}
+						href={resolve('/(app)/partnerships/[id]', { id: p.id })}
 						title={m.overview_learns_with({ student: firstName(p.student), member: p.member.name })}
 						text="{subjectHours(p.subjects)}, {m.overview_since({ date: formatDate(p.createdAt) })}"
 					>

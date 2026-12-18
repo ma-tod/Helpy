@@ -33,14 +33,14 @@ describe('offer form', () => {
 	});
 
 	test('rows go up to the whole open hours, at least one', () => {
-		const labels = new Map([['maths', 'Maths']]);
+		const label = (id: string) => (id === 'maths' ? 'Maths' : '?');
 		expect(
 			offerRows(
 				[
 					{ subject_id: 'maths', hours: 2.5 },
 					{ subject_id: 'x', hours: 0.5 }
 				],
-				labels
+				label
 			)
 		).toEqual([
 			{ id: 'maths', label: 'Maths', max: 2 },

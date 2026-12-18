@@ -1,5 +1,6 @@
 import { HOURS_MAX, HOURS_MIN } from '#lib/forms.js';
-import { parsePrice, type OfferData } from '#lib/schemas.js';
+import { parsePrice } from '#lib/fields.js';
+import { type OfferData } from '#lib/offers/schema.js';
 
 /** One row of the offer form: a subject of the request and how many hours of it are still open. */
 export interface OfferRow {
@@ -11,11 +12,11 @@ export interface OfferRow {
 
 export function offerRows(
 	subjects: { subject_id: string; hours: number }[],
-	labels: Map<string, string>
+	subjectLabel: (id: string) => string
 ): OfferRow[] {
 	return subjects.map((s) => ({
 		id: s.subject_id,
-		label: labels.get(s.subject_id) ?? '?',
+		label: subjectLabel(s.subject_id),
 		max: Math.min(HOURS_MAX, Math.max(HOURS_MIN, Math.floor(s.hours)))
 	}));
 }

@@ -1,42 +1,43 @@
 import { error, redirect } from '@sveltejs/kit';
 import { fail, message, superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
-import { offerSchema } from '#lib/schemas.js';
+import { offerSchema } from '#lib/offers/schema.js';
 import { createApi, type Api } from '#lib/server/api/client.js';
-import { offerRows, priceText, toOfferBody } from '#lib/server/offer-form.js';
+import { loadAll, subjectLabel } from '#lib/server/api/load.js';
+import { offerRows, priceText, toOfferBody } from '#lib/offers/offer-form.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const schema = zod4(offerSchema);
 
 /** The request, its form rows and what the school allows; 404 if it can't be offered on. */
 async function loadRequest(api: Api, id: string) {
-	const [request, subjects, settings, offers] = await Promise.all([
-		api.GET('/api/v1/requests/{request_id}', { params: { path: { request_id: id } } }),
-		api.GET('/api/v1/subjects'),
-		api.GET('/api/v1/settings/public'),
-		api.GET('/api/v1/offers', { params: { query: { request_id: id } } })
-	]);
-	if (request.response.status === 404) error(404, 'Request not found');
-	if (!request.data || !subjects.data || !settings.data || !offers.data) {
-		error(502, 'API could not load the request');
-	}
-	if (request.data.is_own || request.data.closed) error(404, 'Request not found');
+	const [request, subjects, settings, offers] = await loadAll(
+		'request',
+		[
+			api.GET('/api/v1/requests/{request_id}', { params: { path: { request_id: id } } }),
+			api.GET('/api/v1/subjects'),
+			api.GET('/api/v1/settings/public'),
+			api.GET('/api/v1/offers', { params: { query: { request_id: id } } })
+		],
+		{ item: 0 }
+	);
+	if (request.is_own || request.closed) error(404, 'Request not found');
 
-	const labels = new Map(subjects.data.map((s) => [s.id, s.label]));
+	const label = subjectLabel(subjects);
 	return {
 		request: {
-			id: request.data.id,
-			subjects: request.data.subjects.map((s) => ({
+			id: request.id,
+			subjects: request.subjects.map((s) => ({
 				id: s.subject_id,
-				label: labels.get(s.subject_id) ?? '?',
+				label: label(s.subject_id),
 				hours: s.hours
 			})),
-			info: request.data.public_info
+			info: request.public_info
 		},
-		rows: offerRows(request.data.subjects, labels),
-		allowHours: settings.data.allow_member_hours,
-		allowPrice: settings.data.allow_member_price,
-		hasOffer: offers.data.offers.some((o) => o.status === 'pending' || o.status === 'forwarded')
+		rows: offerRows(request.subjects, label),
+		allowHours: settings.allow_member_hours,
+		allowPrice: settings.allow_member_price,
+		hasOffer: offers.offers.some((o) => o.status === 'pending' || o.status === 'forwarded')
 	};
 }
 

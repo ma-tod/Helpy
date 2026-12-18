@@ -11,8 +11,8 @@
 	import { formatHours } from '#lib/format.js';
 	import { HOURS_MIN, INFO_MAX, errorText } from '#lib/forms.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import type { OfferData } from '#lib/schemas.js';
-	import type { OfferRow } from '#lib/server/offer-form.js';
+	import type { OfferData } from '#lib/offers/schema.js';
+	import type { OfferRow } from '#lib/offers/offer-form.js';
 
 	let {
 		superform,

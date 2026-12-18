@@ -1,10 +1,10 @@
 import { error, redirect } from '@sveltejs/kit';
 import { fail, message, superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
-import { loginSchema } from '#lib/schemas.js';
+import { loginSchema } from '#lib/account/schema.js';
 import { createApi } from '#lib/server/api/client.js';
-import { safeRedirect } from '#lib/server/guard.js';
-import { setSession } from '#lib/server/session.js';
+import { safeRedirect } from '#lib/server/auth/guard.js';
+import { setSession } from '#lib/server/auth/session.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const schema = zod4(loginSchema);

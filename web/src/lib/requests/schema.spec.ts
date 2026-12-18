@@ -1,7 +1,7 @@
 import { superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import { describe, expect, test } from 'vitest';
-import { requestSchema } from './schemas';
+import { requestSchema } from './schema';
 
 function formData(fields: Record<string, string | string[]>) {
 	const data = new FormData();

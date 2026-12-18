@@ -5,6 +5,7 @@
 	import Alert from '#lib/components/alert.svelte';
 	import BackLink from '#lib/components/back-link.svelte';
 	import ChoiceCard from '#lib/components/choice-card.svelte';
+	import NextSteps from '#lib/components/next-steps.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -26,10 +27,10 @@
 	const { form, errors, message, submitting, enhance } = superform;
 
 	const steps = [
-		[m.request_next_1, m.request_next_1_text],
-		[m.request_next_2],
-		[m.request_next_3],
-		[m.request_next_4]
+		{ title: m.request_next_1(), text: m.request_next_1_text() },
+		{ title: m.request_next_2() },
+		{ title: m.request_next_3() },
+		{ title: m.request_next_4() }
 	];
 </script>
 
@@ -92,27 +93,7 @@
 				</div>
 			</form>
 
-			<Card.Root size="sm">
-				<Card.Header><Card.Title>{m.request_next_title()}</Card.Title></Card.Header>
-				<Card.Content>
-					<ol class="flex flex-col gap-5">
-						{#each steps as [title, text], i (i)}
-							<li class="flex gap-3.5">
-								<span
-									aria-hidden="true"
-									class="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-muted font-heading font-extrabold"
-								>
-									{i + 1}
-								</span>
-								<span class="flex flex-col gap-0.5 pt-1">
-									<strong class="leading-snug">{title()}</strong>
-									{#if text}<span class="text-muted-foreground">{text()}</span>{/if}
-								</span>
-							</li>
-						{/each}
-					</ol>
-				</Card.Content>
-			</Card.Root>
+			<NextSteps {steps} />
 		</div>
 	{/if}
 </div>

@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { clearSession } from '#lib/server/session.js';
+import { clearSession } from '#lib/server/auth/session.js';
 import type { Actions, PageServerLoad } from './$types';
 
 // Nothing to show; logging out is a POST (the app frame's button, the terms page).

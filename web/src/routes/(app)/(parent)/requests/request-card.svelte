@@ -1,11 +1,9 @@
 <script lang="ts">
-	import CheckIcon from '@lucide/svelte/icons/check';
 	import { resolve } from '$app/paths';
-	import HoursBlocks from '#lib/components/hours-blocks.svelte';
+	import SubjectHoursList from '#lib/components/subject-hours-list.svelte';
 	import StatusBadge from '#lib/components/status-badge.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import { formatHours } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let {
@@ -43,29 +41,17 @@
 				{/if}
 			</div>
 		</div>
-		<ul class="flex flex-col gap-2.5">
-			{#each request.subjects as subject (subject.label)}
-				<li class="flex flex-wrap items-center gap-3">
-					{#if request.successful}
-						<CheckIcon class="size-5 shrink-0" aria-hidden="true" />
-					{:else}
-						<HoursBlocks hours={subject.hours} ended={request.closed} />
-					{/if}
-					<span>
-						<strong class="font-heading font-bold">{subject.label}</strong>
-						<span class="text-muted-foreground">
-							{#if request.successful}
-								{m.request_all_taken()}
-							{:else if request.closed}
-								{m.hours_per_week({ hours: formatHours(subject.hours) })}
-							{:else}
-								{m.request_hours_open({ hours: formatHours(subject.hours) })}
-							{/if}
-						</span>
-					</span>
-				</li>
-			{/each}
-		</ul>
+		<SubjectHoursList
+			subjects={request.subjects}
+			ended={request.closed}
+			done={request.successful}
+			detail={(hours: string) =>
+				request.successful
+					? m.request_all_taken()
+					: request.closed
+						? m.hours_per_week({ hours })
+						: m.request_hours_open({ hours })}
+		/>
 		{#if request.public_info}
 			<p class="text-pretty">{request.public_info}</p>
 		{/if}
@@ -82,7 +68,7 @@
 				<Button
 					variant="ghost"
 					size="sm"
-					href={resolve('/(app)/(parent)/partnerships/[id]', { id: request.partnershipId })}
+					href={resolve('/(app)/partnerships/[id]', { id: request.partnershipId })}
 				>
 					{m.request_to_partnership()}
 				</Button>

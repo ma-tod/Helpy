@@ -8,7 +8,7 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { HOURS_MIN, INFO_MAX, errorText } from '#lib/forms.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import type { RequestEditData } from '#lib/schemas.js';
+	import type { RequestEditData } from '#lib/requests/schema.js';
 
 	/** The "Which subjects?" and info text cards, shared by asking for tutoring and editing a request. */
 	let {

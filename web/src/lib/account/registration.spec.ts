@@ -1,7 +1,7 @@
 import { superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import { describe, expect, test } from 'vitest';
-import { registerSchema, type RegisterOptions } from '#lib/schemas.js';
+import { registerSchema, type RegisterOptions } from '#lib/account/schema.js';
 import { toRegisterBody } from './registration';
 
 const options = { allowTeacher: true, allowPrice: true };

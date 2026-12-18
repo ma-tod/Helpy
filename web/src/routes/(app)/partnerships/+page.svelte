@@ -9,7 +9,7 @@
 
 	let { data }: PageProps = $props();
 
-	const base = resolve('/(app)/(parent)/partnerships');
+	const base = resolve('/(app)/partnerships');
 </script>
 
 <svelte:head><title>{m.nav_partnerships()} · {m.app_name()}</title></svelte:head>

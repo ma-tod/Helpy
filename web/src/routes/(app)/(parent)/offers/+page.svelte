@@ -4,13 +4,13 @@
 	import { toast } from 'svelte-sonner';
 	import { enhance } from '$app/forms';
 	import EmptyState from '#lib/components/empty-state.svelte';
-	import HoursBlocks from '#lib/components/hours-blocks.svelte';
+	import SubjectHoursList from '#lib/components/subject-hours-list.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { firstName, formatHours, formatPrice } from '#lib/format.js';
+	import { firstName, formatPrice } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import type { ForwardedOffer } from '#lib/server/offers.js';
+	import type { ForwardedOffer } from '#lib/offers/forwarded.server.js';
 	import OfferCard from './offer-card.svelte';
 	import type { PageProps } from './$types';
 
@@ -66,19 +66,7 @@
 			</AlertDialog.Header>
 			{#if action === 'accept'}
 				<div class="flex flex-col gap-3 rounded-xl bg-muted px-4 py-3.5">
-					<ul class="flex flex-col gap-2.5">
-						{#each offer.subjects as subject (subject.label)}
-							<li class="flex flex-wrap items-center gap-3">
-								<HoursBlocks hours={subject.hours} />
-								<span>
-									<strong class="font-heading font-bold">{subject.label}</strong>
-									<span class="text-muted-foreground">
-										{m.hours_per_week({ hours: formatHours(subject.hours) })}
-									</span>
-								</span>
-							</li>
-						{/each}
-					</ul>
+					<SubjectHoursList subjects={offer.subjects} />
 					<p>
 						{offer.price === null
 							? m.offer_accept_summary_no_price({

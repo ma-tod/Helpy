@@ -6,7 +6,7 @@
 	import Alert from '#lib/components/alert.svelte';
 	import BackLink from '#lib/components/back-link.svelte';
 	import Field from '#lib/components/field.svelte';
-	import HoursBlocks from '#lib/components/hours-blocks.svelte';
+	import SubjectHoursList from '#lib/components/subject-hours-list.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import StatusBadge from '#lib/components/status-badge.svelte';
 	import Timeline from '#lib/components/timeline.svelte';
@@ -14,7 +14,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
-	import { firstName, formatDate, formatHours, formatPrice } from '#lib/format.js';
+	import { firstName, formatDate, formatPrice } from '#lib/format.js';
 	import { INFO_MAX, errorText } from '#lib/forms.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { PageProps } from './$types';
@@ -51,7 +51,7 @@
 
 <div class="flex flex-col gap-7">
 	<div class="flex flex-col gap-3">
-		<BackLink href={resolve('/(app)/(parent)/partnerships')} label={m.nav_partnerships()} />
+		<BackLink href={resolve('/(app)/partnerships')} label={m.nav_partnerships()} />
 		<PageHeader {title} {actions} />
 	</div>
 
@@ -67,19 +67,7 @@
 								: m.partnership_ended_on({ date: formatDate(p.endedAt ?? p.createdAt) })}
 						</span>
 					</div>
-					<ul class="flex flex-col gap-2.5">
-						{#each p.subjects as subject (subject.label)}
-							<li class="flex flex-wrap items-center gap-3">
-								<HoursBlocks hours={subject.hours} ended={!p.active} />
-								<span>
-									<strong class="font-heading font-bold">{subject.label}</strong>
-									<span class="text-muted-foreground">
-										{m.hours_per_week({ hours: formatHours(subject.hours) })}
-									</span>
-								</span>
-							</li>
-						{/each}
-					</ul>
+					<SubjectHoursList subjects={p.subjects} ended={!p.active} />
 					<dl
 						class="grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-4 border-t pt-5"
 					>

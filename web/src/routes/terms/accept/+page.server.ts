@@ -1,7 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { fail, superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
-import { tosSchema } from '#lib/schemas.js';
+import { tosSchema } from '#lib/account/schema.js';
 import { createApi } from '#lib/server/api/client.js';
 import type { Actions, PageServerLoad } from './$types';
 
