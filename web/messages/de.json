@@ -64,7 +64,6 @@
 	"error_email_invalid": "Das sieht nicht nach einer E-Mail-Adresse aus.",
 	"error_email_taken": "Mit dieser Adresse gibt es schon einen Account.",
 	"error_password_short": "Das ist zu kurz. Nimm mindestens 8 Zeichen.",
-	"error_bio_too_long": "Das ist zu lang. Nimm höchstens 300 Zeichen.",
 	"error_price_invalid": "Gib einen Preis wie 10 oder 10,50 ein.",
 	"error_tos_required": "Bitte stimme den Nutzungsbedingungen zu.",
 	"error_invalid": "Bitte prüfe dieses Feld.",
@@ -125,5 +124,81 @@
 	"terms_accept_title": "Kurz noch zustimmen",
 	"terms_accept_intro": "Deine Schule hat diesen Account für dich angelegt. Lies bitte die Nutzungsbedingungen, dann geht es weiter.",
 	"terms_accept_check": "Ich habe die Nutzungsbedingungen gelesen und stimme zu.",
-	"terms_accept_submit": "Zustimmen und weiter"
+	"terms_accept_submit": "Zustimmen und weiter",
+	"edit": "Bearbeiten",
+	"save": "Speichern",
+	"keep": "Behalten",
+	"students_intro": "Für wen suchst du Nachhilfe? Diese Profile siehst nur du und die Schule.",
+	"students_add": "Schüler anlegen",
+	"students_edit": "Schüler bearbeiten",
+	"students_email": "E-Mail",
+	"students_no_email": "Nicht angegeben",
+	"students_make_request": "Anfrage stellen",
+	"students_delete_label": "{name} löschen",
+	"students_open_request": "1 offene Anfrage: {subjects}",
+	"students_open_requests": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} offene Anfrage",
+				"countPlural=other": "{count} offene Anfragen"
+			}
+		}
+	],
+	"students_partnerships": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Partnerschaft",
+				"countPlural=other": "{count} Partnerschaften"
+			}
+		}
+	],
+	"students_nothing_open": "Noch keine offene Anfrage.",
+	"students_name_placeholder": "Vor- und Nachname",
+	"students_email_label": "E-Mail-Adresse (freiwillig)",
+	"students_link": "Mit meinem Account verknüpfen",
+	"students_link_hint": "Ausgeschaltet wird das Profil ohne Verbindung zu dir angelegt.",
+	"students_delete_title": "{name} löschen?",
+	"students_delete_text": "Das lässt sich nicht rückgängig machen.",
+	"students_delete_text_related": "Damit löschst du auch {items}. Das lässt sich nicht rückgängig machen.",
+	"students_requests": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Anfrage",
+				"countPlural=other": "{count} Anfragen"
+			}
+		}
+	],
+	"students_added": "{name} ist angelegt.",
+	"students_saved": "Deine Änderungen sind gespeichert.",
+	"students_deleted": "{name} ist gelöscht.",
+	"error_too_long": "Das ist zu lang. Nimm höchstens 300 Zeichen.",
+	"error_subject_twice": "Dieses Fach hast du zweimal gewählt.",
+	"remove": "Entfernen",
+	"field_subject": "Fach",
+	"field_hours_per_week": "Stunden pro Woche",
+	"hours_less": "Weniger Stunden",
+	"hours_more": "Mehr Stunden",
+	"add_subject": "Fach hinzufügen",
+	"request_new_title": "Anfrage stellen",
+	"request_for_whom": "Für wen?",
+	"request_subjects": "Welche Fächer?",
+	"request_info_title": "Was sollen Nachhilfegebende wissen?",
+	"request_info": "Infotext",
+	"request_info_hint": "Alle Nachhilfegebenden lesen das. Schreib deshalb keine Namen hinein. {count} von {max} Zeichen",
+	"request_submit": "Anfrage abschicken",
+	"request_next_title": "So geht es weiter",
+	"request_next_1": "Deine Schule prüft die Anfrage",
+	"request_next_1_text": "Erst danach ist sie für andere sichtbar.",
+	"request_next_2": "Nachhilfegebende machen Angebote",
+	"request_next_3": "Deine Schule leitet dir passende weiter",
+	"request_next_4": "Du entscheidest",
+	"request_sent": "Deine Anfrage ist jetzt bei der Schule.",
+	"request_no_students": "Leg zuerst einen Schüler an, dann kannst du für ihn eine Anfrage stellen.",
+	"form_changed": "In der Zwischenzeit hat sich etwas geändert. Bitte prüf deine Auswahl und schick sie noch einmal ab."
 }

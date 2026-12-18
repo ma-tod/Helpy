@@ -7,6 +7,11 @@ export function initials(name: string): string {
 	return picked.map((word) => word[0].toUpperCase()).join('');
 }
 
+/** "Maths and English" / "Mathe und Englisch" in the current language. */
+export function formatList(items: string[], locale: string = getLocale()): string {
+	return new Intl.ListFormat(locale, { type: 'conjunction' }).format(items);
+}
+
 /** Hours in the current language, e.g. 1.5 -> "1,5" in German. */
 export function formatHours(hours: number, locale: string = getLocale()): string {
 	return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(hours);

@@ -1,5 +1,15 @@
 import { z } from 'zod';
-import { BIO_MAX, GENDERS, PASSWORD_MIN, YEARS, type FieldError, type Gender } from '#lib/forms.js';
+import {
+	BIO_MAX,
+	GENDERS,
+	HOURS_MAX,
+	HOURS_MIN,
+	INFO_MAX,
+	PASSWORD_MIN,
+	YEARS,
+	type FieldError,
+	type Gender
+} from '#lib/forms.js';
 
 // Form schemas for Superforms. Every message is a `FieldError` key, translated in the page.
 
@@ -13,6 +23,15 @@ const email = z
 	.check(z.email(message('email_invalid')));
 
 const tos = z.boolean().refine((agreed) => agreed, message('tos_required'));
+
+const name = z.string().trim().min(1, message('required')).max(255, message('invalid'));
+
+// A string, not an enum: an enum would preselect its first value.
+const gender = z.string().refine((g) => GENDERS.includes(g as Gender), message('required'));
+
+/** Optional in the schema so an empty select stays empty; `requiredYear` checks it. */
+const year = z.number(message('required')).int(message('required')).optional();
+const requiredYear = year.refine((y) => y !== undefined && YEARS.includes(y), message('required'));
 
 export const loginSchema = z.object({
 	email: z.string().trim().min(1, message('required')),
@@ -40,12 +59,12 @@ export function registerSchema({ allowTeacher, allowPrice }: RegisterOptions) {
 	return z
 		.object({
 			privileges: z.enum(REGISTER_ROLES, message('required')),
-			name: z.string().trim().min(1, message('required')),
-			gender: z.string().refine((g) => GENDERS.includes(g as Gender), message('required')),
+			name,
+			gender,
 			email,
 			password: z.string().min(PASSWORD_MIN, message('password_short')),
-			public_bio: z.string().trim().max(BIO_MAX, message('bio_too_long')),
-			year: z.number(message('required')).int(message('required')).optional(),
+			public_bio: z.string().trim().max(BIO_MAX, message('too_long')),
+			year,
 			// Kept as text, so "10,50" works and comes back as typed.
 			price: z.string().trim(),
 			subjects: z.array(z.string()),
@@ -67,3 +86,54 @@ export function registerSchema({ allowTeacher, allowPrice }: RegisterOptions) {
 }
 
 export type RegisterData = z.output<ReturnType<typeof registerSchema>>;
+
+/** Adding (empty `id`) or editing a student. `link_to_me` only counts for teachers, and only when adding. */
+export const studentSchema = z.object({
+	id: z.string(),
+	name,
+	gender,
+	year: requiredYear,
+	email: z
+		.string()
+		.trim()
+		.refine((value) => !value || z.email().safeParse(value).success, message('email_invalid')),
+	link_to_me: z.boolean()
+});
+
+export type StudentData = z.output<typeof studentSchema>;
+
+/**
+ * Asking for tutoring. Subjects and their hours come as two lists of the same length (one entry per row of
+ * the form).
+ */
+export const requestSchema = z
+	.object({
+		student_id: z.string().min(1, message('required')),
+		subject_ids: z.array(z.string()).min(1, message('required')),
+		hours: z.array(
+			z
+				.number(message('invalid'))
+				.int(message('invalid'))
+				.min(HOURS_MIN, message('invalid'))
+				.max(HOURS_MAX, message('invalid'))
+		),
+		public_info: z.string().trim().max(INFO_MAX, message('too_long'))
+	})
+	.superRefine(
+		({ subject_ids, hours }, ctx) => {
+			if (hours.length !== subject_ids.length) {
+				ctx.addIssue({ code: 'custom', path: ['hours'], message: 'invalid' });
+			}
+			subject_ids.forEach((id, i) => {
+				const problem: FieldError | null = !id
+					? 'required'
+					: subject_ids.indexOf(id) < i
+						? 'subject_twice'
+						: null;
+				if (problem) ctx.addIssue({ code: 'custom', path: ['subject_ids', i], message: problem });
+			});
+		},
+		{ when: () => true }
+	);
+
+export type RequestData = z.output<typeof requestSchema>;

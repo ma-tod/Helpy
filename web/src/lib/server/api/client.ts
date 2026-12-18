@@ -5,6 +5,10 @@ import type { components, paths } from './schema';
 export type Account = components['schemas']['AccountOut'];
 export type Tokens = components['schemas']['TokenOut'];
 export type PublicSettings = components['schemas']['PublicSettingsOut'];
+export type Student = components['schemas']['StudentOut'];
+export type Request = components['schemas']['RequestOut'];
+export type Partnership = components['schemas']['PartnershipOut'];
+export type Subject = components['schemas']['SubjectOut'];
 export type RegisterBody =
 	paths['/api/v1/accounts/register']['post']['requestBody']['content']['application/json'];
 

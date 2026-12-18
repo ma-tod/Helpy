@@ -94,7 +94,7 @@ describe('registration form', () => {
 			gender: ['required'],
 			email: ['email_invalid'],
 			password: ['password_short'],
-			public_bio: ['bio_too_long'],
+			public_bio: ['too_long'],
 			year: ['required'],
 			price: ['price_invalid'],
 			tos: ['tos_required']

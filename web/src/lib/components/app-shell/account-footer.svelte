@@ -2,8 +2,8 @@
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import { resolve } from '$app/paths';
 	import type { Path } from '$app/types';
+	import Avatar from '#lib/components/avatar.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { initials } from '#lib/format.js';
 	import { profileHref, roleLabel, type Role } from '#lib/navigation.js';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -15,12 +15,7 @@
 		href={resolve(profileHref[role] as Path)}
 		class="flex min-w-0 flex-1 items-center gap-3 rounded-lg leading-snug text-foreground no-underline hover:text-foreground"
 	>
-		<span
-			aria-hidden="true"
-			class="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft font-heading text-[15px] font-bold text-primary-text"
-		>
-			{initials(name)}
-		</span>
+		<Avatar {name} />
 		<span class="min-w-0">
 			<strong class="block truncate">{name}</strong>
 			<span class="text-[15px] text-muted-foreground">{roleLabel[role]()}</span>

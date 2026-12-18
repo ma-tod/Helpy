@@ -6,7 +6,8 @@ export type FieldError =
 	| 'email_invalid'
 	| 'email_taken'
 	| 'password_short'
-	| 'bio_too_long'
+	| 'too_long'
+	| 'subject_twice'
 	| 'price_invalid'
 	| 'tos_required'
 	| 'invalid';
@@ -16,7 +17,8 @@ export const fieldErrors: Record<FieldError, () => string> = {
 	email_invalid: m.error_email_invalid,
 	email_taken: m.error_email_taken,
 	password_short: m.error_password_short,
-	bio_too_long: m.error_bio_too_long,
+	too_long: m.error_too_long,
+	subject_twice: m.error_subject_twice,
 	price_invalid: m.error_price_invalid,
 	tos_required: m.error_tos_required,
 	invalid: m.error_invalid
@@ -31,6 +33,11 @@ export function errorText(errors: string[] | undefined): string | null {
 
 export const PASSWORD_MIN = 8;
 export const BIO_MAX = 300;
+/** Public info text of a request. */
+export const INFO_MAX = 300;
+/** Hours per week a form offers for one subject (whole hours; the API also takes fractions). */
+export const HOURS_MIN = 1;
+export const HOURS_MAX = 10;
 
 /** School years a tutor can pick. */
 export const YEARS = [5, 6, 7, 8, 9, 10, 11, 12, 13];

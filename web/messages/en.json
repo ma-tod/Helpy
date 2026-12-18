@@ -64,7 +64,6 @@
 	"error_email_invalid": "This doesn't look like an email address.",
 	"error_email_taken": "There already is an account with this address.",
 	"error_password_short": "That's too short. Use at least 8 characters.",
-	"error_bio_too_long": "That's too long. Use at most 300 characters.",
 	"error_price_invalid": "Enter a price like 10 or 10.50.",
 	"error_tos_required": "Please accept the terms of use.",
 	"error_invalid": "Please check this field.",
@@ -125,5 +124,81 @@
 	"terms_accept_title": "Just agree quickly",
 	"terms_accept_intro": "Your school created this account for you. Please read the terms of use, then you can go on.",
 	"terms_accept_check": "I have read the terms of use and agree.",
-	"terms_accept_submit": "Agree and continue"
+	"terms_accept_submit": "Agree and continue",
+	"edit": "Edit",
+	"save": "Save",
+	"keep": "Keep",
+	"students_intro": "Who are you looking for tutoring for? Only you and the school can see these profiles.",
+	"students_add": "Add student",
+	"students_edit": "Edit student",
+	"students_email": "Email",
+	"students_no_email": "Not given",
+	"students_make_request": "Ask for tutoring",
+	"students_delete_label": "Delete {name}",
+	"students_open_request": "1 open request: {subjects}",
+	"students_open_requests": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} open request",
+				"countPlural=other": "{count} open requests"
+			}
+		}
+	],
+	"students_partnerships": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} partnership",
+				"countPlural=other": "{count} partnerships"
+			}
+		}
+	],
+	"students_nothing_open": "No open request yet.",
+	"students_name_placeholder": "First and last name",
+	"students_email_label": "Email address (optional)",
+	"students_link": "Link to my account",
+	"students_link_hint": "If off, the profile is created without a connection to you.",
+	"students_delete_title": "Delete {name}?",
+	"students_delete_text": "This can't be undone.",
+	"students_delete_text_related": "This also deletes {items}. This can't be undone.",
+	"students_requests": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} request",
+				"countPlural=other": "{count} requests"
+			}
+		}
+	],
+	"students_added": "{name} was added.",
+	"students_saved": "Your changes are saved.",
+	"students_deleted": "{name} was deleted.",
+	"error_too_long": "That's too long. Use at most 300 characters.",
+	"error_subject_twice": "You picked this subject twice.",
+	"remove": "Remove",
+	"field_subject": "Subject",
+	"field_hours_per_week": "Hours per week",
+	"hours_less": "Fewer hours",
+	"hours_more": "More hours",
+	"add_subject": "Add subject",
+	"request_new_title": "Ask for tutoring",
+	"request_for_whom": "Who is it for?",
+	"request_subjects": "Which subjects?",
+	"request_info_title": "What should tutors know?",
+	"request_info": "Info text",
+	"request_info_hint": "All tutors read this, so don't put any names in it. {count} of {max} characters",
+	"request_submit": "Send request",
+	"request_next_title": "What happens next",
+	"request_next_1": "Your school checks the request",
+	"request_next_1_text": "Only then can others see it.",
+	"request_next_2": "Tutors make offers",
+	"request_next_3": "Your school forwards suitable ones to you",
+	"request_next_4": "You decide",
+	"request_sent": "Your request is with the school now.",
+	"request_no_students": "Add a student first, then you can ask for tutoring for them.",
+	"form_changed": "Something changed in the meantime. Please check your choices and send again."
 }

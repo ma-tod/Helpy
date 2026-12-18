@@ -1,5 +1,7 @@
 import type { Account } from '#lib/server/api/client.js';
 
+const PARENT_ROLES: string[] = ['user', 'teacher'];
+
 /** Where to send someone who isn't allowed on a page, or null if they may stay. */
 export function guard(routeId: string | null, account: Account | null, url: URL): string | null {
 	if (routeId === null) return null;
@@ -8,6 +10,10 @@ export function guard(routeId: string | null, account: Account | null, url: URL)
 		if (!account) return `/login?redirectTo=${encodeURIComponent(url.pathname + url.search)}`;
 		if (!account.tos_agreed) return '/terms/accept';
 		if (routeId.startsWith('/(app)/admin') && account.privileges !== 'admin') return '/';
+		// Screens of people looking for tutoring (students, requests, offers for me).
+		if (routeId.startsWith('/(app)/(parent)') && !PARENT_ROLES.includes(account.privileges)) {
+			return '/';
+		}
 		return null;
 	}
 	if (routeId.startsWith('/(auth)')) {
