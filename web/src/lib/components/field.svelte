@@ -34,14 +34,15 @@
 
 <div class="flex min-w-0 flex-col gap-1.5">
 	<Label for={id}>{label}</Label>
-	{#if hint}
-		<p id="{id}-hint" class="text-[15px] text-muted-foreground">{hint}</p>
-	{/if}
 	{@render children({
 		id,
 		'aria-invalid': error ? true : undefined,
 		'aria-describedby': describedBy
 	})}
+	<!-- Below the control as in the design, so controls side by side stay level. -->
+	{#if hint}
+		<p id="{id}-hint" class="text-[15px] text-pretty text-muted-foreground">{hint}</p>
+	{/if}
 	{#if error}
 		<p
 			id="{id}-error"
