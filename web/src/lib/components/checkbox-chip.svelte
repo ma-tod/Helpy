@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import CheckInput from '#lib/components/check-input.svelte';
 
 	/** Checkbox as a selectable chip, e.g. for subjects. */
 	let {
@@ -21,8 +21,8 @@
 
 <label
 	for={id}
-	class="inline-flex min-h-[46px] cursor-pointer items-center gap-2.5 rounded-lg border-[1.5px] border-control-border bg-card py-1.5 pr-4 pl-3 font-semibold has-disabled:cursor-not-allowed has-disabled:opacity-60 has-data-checked:border-primary has-data-checked:bg-primary-soft"
+	class="inline-flex min-h-[46px] cursor-pointer items-center gap-2.5 rounded-lg border-[1.5px] border-control-border bg-card py-1.5 pr-4 pl-3 font-semibold has-checked:border-primary has-checked:bg-primary-soft has-disabled:cursor-not-allowed has-disabled:opacity-60"
 >
-	<Checkbox {id} {name} {value} {disabled} bind:checked class="size-[22px] rounded-[7px]" />
+	<CheckInput {id} {name} {value} {disabled} bind:checked size="sm" />
 	<span>{label}</span>
 </label>
