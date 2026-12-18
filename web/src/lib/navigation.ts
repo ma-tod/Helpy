@@ -64,7 +64,7 @@ export const profileHref: Record<Role, string> = {
 	user: '/profile',
 	teacher: '/profile',
 	member: '/profile',
-	admin: '/admin/profile'
+	admin: '/profile'
 };
 
 export const roleLabel: Record<Role, () => string> = {

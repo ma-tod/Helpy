@@ -151,3 +151,15 @@ export type RequestEditData = z.output<typeof requestEditSchema>;
 export const endPartnershipSchema = z.object({
 	end_reason: z.string().trim().min(1, message('required')).max(INFO_MAX, message('too_long'))
 });
+
+/** Own details on the profile page; year, subjects and price of tutors come with their screens. */
+export const profileSchema = z.object({
+	name,
+	gender,
+	public_bio: z.string().trim().max(BIO_MAX, message('too_long'))
+});
+
+export const passwordSchema = z.object({
+	old_password: z.string().min(1, message('required')),
+	new_password: z.string().min(PASSWORD_MIN, message('password_short'))
+});
