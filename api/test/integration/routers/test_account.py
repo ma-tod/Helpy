@@ -75,6 +75,48 @@ async def test_register_member_is_pending_even_with_school_domain(client):
     assert response.json()["subjects"] == [str(subject.id)]
 
 
+async def test_register_member_application_is_stored_for_admins_only(client):
+    response = await client.post(
+        "/accounts/register", json=_register_body(Privileges.MEMBER, application="I'm in 10b, Ms Smith knows me.")
+    )
+    assert response.status_code == 201, response.text
+    assert "application" not in response.json()  # not even the applicant sees it again
+
+    member = await Account.find_one(Account.email == "new@school.de", with_children=True)
+    assert member.application == "I'm in 10b, Ms Smith knows me."
+    admin_view = await client.get(f"/accounts/{member.id}", headers=_auth(await _admin()))
+    assert admin_view.json()["application"] == "I'm in 10b, Ms Smith knows me."
+    own_view = await client.get("/accounts/me", headers=_auth(member))
+    assert "application" not in own_view.json()
+
+
+async def test_register_member_application_is_optional_and_limited(client):
+    response = await client.post("/accounts/register", json=_register_body(Privileges.MEMBER))
+    assert response.status_code == 201, response.text
+    member = await Account.find_one(Account.email == "new@school.de", with_children=True)
+    assert member.application == ""
+
+    too_long = _register_body(Privileges.MEMBER, email="other@school.de", application="x" * 1001)
+    assert (await client.post("/accounts/register", json=too_long)).status_code == 422
+
+
+async def test_register_application_only_for_members(client):
+    await _set_flags(outside_account_email_domains=["school.de"])
+
+    response = await client.post("/accounts/register", json=_register_body(Privileges.USER, application="hello"))
+    assert response.status_code == 201, response.text
+    user = await Account.find_one(Account.email == "new@school.de", with_children=True)
+    assert user.application == ""
+
+
+async def test_create_account_by_admin_has_no_application(client):
+    body = _register_body(Privileges.MEMBER, application="ignored")
+    del body["tos_agreed"]
+    response = await client.post("/accounts", json=body, headers=_auth(await _admin()))
+    assert response.status_code == 201, response.text
+    assert response.json()["application"] == ""
+
+
 async def test_register_teacher_forbidden_when_teacher_accounts_disabled(client):
     await _set_flags(allow_teacher_accounts=False)
 
@@ -163,6 +205,18 @@ async def test_update_me_changes_own_fields(client):
     assert response.json()["year"] == 11
 
 
+async def test_update_me_sets_info_for_the_school(client):
+    user = await make_account(Privileges.USER)
+
+    response = await client.patch("/accounts/me", json={"admin_info": "Please email, don't call."}, headers=_auth(user))
+    assert response.status_code == 200, response.text
+    assert response.json()["admin_info"] == "Please email, don't call."
+    assert (await Account.get(user.id, with_children=True)).admin_info == "Please email, don't call."
+
+    too_long = await client.patch("/accounts/me", json={"admin_info": "x" * 301}, headers=_auth(user))
+    assert too_long.status_code == 422
+
+
 async def test_update_me_rejects_fields_not_on_account_type(client):
     user = await make_account(Privileges.USER)
 
@@ -222,7 +276,7 @@ async def test_get_other_account_hides_private_fields(client):
     response = await client.get(f"/accounts/{member.id}", headers=_auth(viewer))
     assert response.status_code == 200
     body = response.json()
-    for hidden in ("email", "price", "last_online", "admin_notes", "admin_info"):
+    for hidden in ("email", "price", "last_online", "admin_notes", "admin_info", "application"):
         assert hidden not in body
     assert body["year"] == member.year
 

@@ -68,7 +68,8 @@ class TeacherRegister(TeacherCreate, _TosAgreed):
 
 
 class MemberRegister(MemberCreate, _TosAgreed):
-    pass
+    # Members always wait for approval; this is what they tell the admin who decides. Empty = nothing given.
+    application: str = Field(default="", max_length=1000)
 
 
 # Admin-side creation: any account type, ToS not required (the person hasn't agreed to anything yet).
@@ -89,6 +90,7 @@ class AccountSelfUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     gender: Gender | None = None
     public_bio: str | None = Field(default=None, max_length=300)
+    admin_info: str | None = Field(default=None, max_length=300)
     year: int | None = None
     subjects: list[PydanticObjectId] | None = None
     price: float | None = Field(default=None, ge=0)
@@ -101,7 +103,6 @@ class AccountAdminUpdate(AccountSelfUpdate):
     """
 
     admin_notes: str | None = Field(default=None, max_length=300)
-    admin_info: str | None = Field(default=None, max_length=300)
     approval_status: ApprovalStatus | None = None
 
 
@@ -125,6 +126,7 @@ class AccountOut(BaseModel):
     public_bio: str
     admin_notes: str = restricted(Privileges.ADMIN)
     admin_info: str = restricted(Privileges.ADMIN, self_visible=True)
+    application: str = restricted(Privileges.ADMIN)
     last_online: datetime = restricted(Privileges.ADMIN, self_visible=True)
     tos_agreed: bool
     created_at: datetime
@@ -147,6 +149,7 @@ class AccountOut(BaseModel):
             public_bio=account.public_bio,
             admin_notes=account.admin_notes,
             admin_info=account.admin_info,
+            application=account.application,
             last_online=account.last_online,
             tos_agreed=account.tos_agreed,
             created_at=account.created_at,

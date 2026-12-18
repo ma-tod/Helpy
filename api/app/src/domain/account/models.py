@@ -23,7 +23,14 @@ class Account(Document):
     )
     public_bio: str = Field(max_length=300, description="visible for everyone")
     admin_notes: str = Field(max_length=300, description="only visible by the admins")
-    admin_info: str = Field(max_length=300, description="only visible by the admins and the user itself")
+    admin_info: str = Field(
+        max_length=300, description="what the account holder tells the school; only they and the admins see it"
+    )
+    application: str = Field(
+        default="",
+        max_length=1000,
+        description="optional text a member sends with the registration, for the admin who approves it; admin-only",
+    )
     last_online: datetime = Field(default_factory=utc_now)
     tos_agreed: bool = Field(default=False)
     deleted: bool = Field(default=False)
