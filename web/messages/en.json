@@ -200,5 +200,9 @@
 	"request_next_4": "You decide",
 	"request_sent": "Your request is with the school now.",
 	"request_no_students": "Add a student first, then you can ask for tutoring for them.",
-	"form_changed": "Something changed in the meantime. Please check your choices and send again."
+	"form_changed": "Something changed in the meantime. Please check your choices and send again.",
+	"request_hours_open": "{hours} h still open",
+	"request_all_taken": "all hours taken",
+	"requests_empty_title": "No requests yet. Make the first one!",
+	"requests_empty_text": "Pick who needs help and in which subjects. Your school takes care of the rest for now."
 }

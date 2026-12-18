@@ -54,7 +54,6 @@ export const actions: Actions = {
 			if (response.status === 404) return message(form, 'changed', { status: 409 });
 			error(502, `API answered ${response.status} when creating a request`);
 		}
-		// "My requests" comes in the next step; until then back to the students.
-		redirect(303, '/students');
+		redirect(303, '/requests');
 	}
 };

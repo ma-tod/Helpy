@@ -49,7 +49,7 @@
 
 <div class="flex flex-col gap-7">
 	<div class="flex flex-col gap-3">
-		<BackLink href={resolve('/(app)/(parent)/students')} label={m.nav_my_students()} />
+		<BackLink href={resolve('/(app)/(parent)/requests')} label={m.nav_my_requests()} />
 		<PageHeader title={m.request_new_title()} />
 	</div>
 
@@ -145,7 +145,7 @@
 					<Button type="submit" disabled={$submitting}>
 						{$submitting ? m.sending() : m.request_submit()}
 					</Button>
-					<Button variant="ghost" href={resolve('/(app)/(parent)/students')}>{m.cancel()}</Button>
+					<Button variant="ghost" href={resolve('/(app)/(parent)/requests')}>{m.cancel()}</Button>
 				</div>
 			</form>
 

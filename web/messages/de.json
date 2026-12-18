@@ -200,5 +200,9 @@
 	"request_next_4": "Du entscheidest",
 	"request_sent": "Deine Anfrage ist jetzt bei der Schule.",
 	"request_no_students": "Leg zuerst einen Schüler an, dann kannst du für ihn eine Anfrage stellen.",
-	"form_changed": "In der Zwischenzeit hat sich etwas geändert. Bitte prüf deine Auswahl und schick sie noch einmal ab."
+	"form_changed": "In der Zwischenzeit hat sich etwas geändert. Bitte prüf deine Auswahl und schick sie noch einmal ab.",
+	"request_hours_open": "{hours} Std. noch offen",
+	"request_all_taken": "alle Stunden vergeben",
+	"requests_empty_title": "Noch keine Anfragen. Leg die erste an!",
+	"requests_empty_text": "Wähle aus, wer Hilfe braucht und in welchen Fächern. Den Rest übernimmt erst mal deine Schule."
 }
