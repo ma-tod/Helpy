@@ -52,7 +52,8 @@ class RequestUpdate(BaseModel):
 
 class RequestOut(BaseModel):
     id: PydanticObjectId
-    student_id: PydanticObjectId
+    # Owner and admins only: it would let members tell which requests are for the same child.
+    student_id: PydanticObjectId = restricted(Privileges.ADMIN, self_visible=True)
     subjects: list[RequestedSubjectOut]
     visibility_status: RequestVisibility = restricted(Privileges.ADMIN)
     public_info: str
@@ -84,7 +85,8 @@ class RequestOut(BaseModel):
     @staticmethod
     def serialize(request: Request, viewer: Account) -> dict:
         out = RequestOut._build(request, is_own=request.is_owner(viewer))
-        return out.model_dump(mode="json", exclude=hidden_fields(RequestOut, viewer=viewer.privileges))
+        hidden = hidden_fields(RequestOut, viewer=viewer.privileges, is_self=request.is_owner(viewer))
+        return out.model_dump(mode="json", exclude=hidden)
 
     @staticmethod
     def snapshot(request: Request) -> dict:

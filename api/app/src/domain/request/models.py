@@ -5,6 +5,7 @@ from pydantic import Field
 
 from app.src.domain.account.models import Account
 from app.src.domain.common import link_id, utc_now
+from app.src.domain.data.privileges import Privileges
 from app.src.domain.data.visibility_status import RequestVisibility
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import RequestedSubject
@@ -33,12 +34,18 @@ class Request(Document):
         return link_id(self.created_by) == account.id
 
     def can_be_viewed_by(self, account: Account) -> bool:
-        """Admins and the owner always; everyone else only while the request is public and still open."""
         return (
             account.isAdmin
             or self.is_owner(account)
-            or (self.visibility_status == RequestVisibility.PUBLIC and self.is_open())
+            or (
+                account.privileges == Privileges.MEMBER
+                and self.visibility_status == RequestVisibility.PUBLIC
+                and self.is_open()
+            )
         )
+
+    def history_visible_to(self, account: Account) -> bool:
+        return account.isAdmin or self.is_owner(account)
 
     def is_open(self) -> bool:
         return not self.deleted and not self.closed

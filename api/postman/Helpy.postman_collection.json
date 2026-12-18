@@ -275,7 +275,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"\",\n  \"gender\": \"male\",\n  \"public_bio\": \"\",\n  \"year\": 1,\n  \"subjects\": [\n    \"{{subject_id}}\"\n  ],\n  \"price\": 1\n}",
+              "raw": "{\n  \"name\": \"\",\n  \"gender\": \"male\",\n  \"public_bio\": \"\",\n  \"admin_info\": \"\",\n  \"year\": 1,\n  \"subjects\": [\n    \"{{subject_id}}\"\n  ],\n  \"price\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"

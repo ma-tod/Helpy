@@ -210,7 +210,11 @@ async def test_parties_and_admin_can_end(client):
         assert response.status_code == 200, response.text
         body = response.json()
         assert body["status"] == PartnershipStatus.ENDED
-        assert body["ended_by"] == str(ender.id)
+        # Who ended/created it (account ids) is for admins only.
+        if ender.isAdmin:
+            assert body["ended_by"] == str(ender.id)
+        else:
+            assert "ended_by" not in body and "created_by" not in body
         assert body["end_reason"] == "done"
         assert body["ended_at"] is not None
 

@@ -111,10 +111,16 @@ async def test_list_requests_scopes_visibility_for_non_admin(client):
     public_request.visibility_status = RequestVisibility.PUBLIC
     await public_request.save()
 
+    # Parents only see their own; members see the public ones (to make offers).
     response = await client.get("/requests", headers=_auth(account_a))
     assert response.status_code == 200
     ids = {r["id"] for r in response.json()["requests"]}
-    assert ids == {hidden_by_a["id"], public_by_b["id"]}
+    assert ids == {hidden_by_a["id"]}
+
+    member = await make_account(Privileges.MEMBER, email="m@example.com")
+    listed = (await client.get("/requests", headers=_auth(member))).json()["requests"]
+    assert [r["id"] for r in listed] == [public_by_b["id"]]
+    assert "student_id" not in listed[0]
 
 
 async def test_list_requests_admin_sees_everything(client):
@@ -138,7 +144,7 @@ async def test_get_request_404_for_missing(client):
     assert response.status_code == 404
 
 
-async def test_get_request_403_for_hidden_non_owner(client):
+async def test_get_request_404_for_hidden_non_owner(client):
     admin = await _admin()
     owner = await make_account(Privileges.USER, email="owner@example.com")
     stranger = await make_account(Privileges.USER, email="stranger@example.com")
@@ -146,8 +152,9 @@ async def test_get_request_403_for_hidden_non_owner(client):
 
     created = await _create_request(client, owner, subject)
 
+    # Same as for a missing request: strangers don't learn it exists.
     response = await client.get(f"/requests/{created['id']}", headers=_auth(stranger))
-    assert response.status_code == 403
+    assert response.status_code == 404
 
 
 async def test_update_request_owner_can_update(client):
@@ -171,6 +178,12 @@ async def test_update_request_forbidden_for_non_owner_non_admin(client):
     response = await client.patch(
         f"/requests/{created['id']}", json={"public_info": "hijacked"}, headers=_auth(stranger)
     )
+    assert response.status_code == 404
+
+    # A member may see it once it's public, but not change it.
+    await _store(created["id"], visibility_status=RequestVisibility.PUBLIC)
+    member = await make_account(Privileges.MEMBER, email="member@example.com")
+    response = await client.patch(f"/requests/{created['id']}", json={"public_info": "hijacked"}, headers=_auth(member))
     assert response.status_code == 403
 
 
@@ -268,7 +281,11 @@ async def test_delete_request_forbidden_for_non_owner_non_admin(client):
     created = await _create_request(client, owner, subject)
 
     response = await client.delete(f"/requests/{created['id']}", headers=_auth(stranger))
-    assert response.status_code == 403
+    assert response.status_code == 404
+
+    await _store(created["id"], visibility_status=RequestVisibility.PUBLIC)
+    member = await make_account(Privileges.MEMBER, email="member@example.com")
+    assert (await client.delete(f"/requests/{created['id']}", headers=_auth(member))).status_code == 403
 
 
 # --- own requests ---------------------------------------------------------------------------------
@@ -290,8 +307,13 @@ async def test_is_own_tells_own_from_public_requests(client):
     assert own["is_own"] is True
 
     listed = (await client.get("/requests", headers=_auth(owner))).json()["requests"]
-    assert {r["id"]: r["is_own"] for r in listed} == {own["id"]: True, foreign["id"]: False}
-    assert all("created_by" not in r for r in listed)
+    assert {r["id"]: r["is_own"] for r in listed} == {own["id"]: True}
+    assert listed[0]["student_id"] == own["student_id"]
+
+    member = await make_account(Privileges.MEMBER)
+    seen_by_member = (await client.get("/requests", headers=_auth(member))).json()["requests"]
+    assert {r["id"]: r["is_own"] for r in seen_by_member} == {foreign["id"]: False}
+    assert all("created_by" not in r and "student_id" not in r for r in seen_by_member)
 
     only_own = (await client.get("/requests?own=true", headers=_auth(owner))).json()["requests"]
     assert [r["id"] for r in only_own] == [own["id"]]
@@ -322,7 +344,7 @@ async def test_closed_request_stays_visible_to_owner_and_admin_only(client):
         assert (await client.get(f"/requests/{created['id']}", headers=_auth(viewer))).status_code == 200
 
     assert (await client.get("/requests", headers=_auth(stranger))).json()["requests"] == []
-    assert (await client.get(f"/requests/{created['id']}", headers=_auth(stranger))).status_code == 403
+    assert (await client.get(f"/requests/{created['id']}", headers=_auth(stranger))).status_code == 404
 
 
 async def test_closed_request_only_accepts_admin_notes(client):

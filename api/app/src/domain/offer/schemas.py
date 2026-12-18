@@ -41,10 +41,18 @@ class OfferUpdate(BaseModel):
     additional_info: str | None = Field(default=None, max_length=300)
 
 
+class OfferMemberOut(BaseModel):
+    """What everyone who may see the offer learns about the member who made it."""
+
+    name: str
+    public_bio: str
+
+
 class OfferOut(BaseModel):
     id: PydanticObjectId
     request_id: PydanticObjectId
     member_id: PydanticObjectId
+    member: OfferMemberOut | None = Field(default=None)
     subjects: list[OfferedSubjectOut]
     total_hours: float
     # self_visible here means "party to the offer": the member who made it and the request owner it was forwarded to.
@@ -55,11 +63,12 @@ class OfferOut(BaseModel):
     responded_at: datetime | None
 
     @staticmethod
-    def _build(offer: Offer) -> "OfferOut":
+    def _build(offer: Offer, member: Account | None = None) -> "OfferOut":
         return OfferOut(
             id=offer.id,
             request_id=link_id(offer.request),
             member_id=link_id(offer.member),
+            member=OfferMemberOut(name=member.name, public_bio=member.public_bio) if member is not None else None,
             subjects=[OfferedSubjectOut(subject_id=link_id(s.subject), hours=s.hours) for s in offer.subjects],
             total_hours=offer.total_hours,
             price=offer.price,
@@ -70,8 +79,10 @@ class OfferOut(BaseModel):
         )
 
     @staticmethod
-    def serialize(offer: Offer, request: Request, viewer: Account) -> dict:
-        return OfferOut._build(offer).model_dump(mode="json", exclude=OfferOut.hidden_for(offer, request, viewer))
+    def serialize(offer: Offer, request: Request, viewer: Account, member: Account | None) -> dict:
+        return OfferOut._build(offer, member).model_dump(
+            mode="json", exclude=OfferOut.hidden_for(offer, request, viewer)
+        )
 
     @staticmethod
     def hidden_for(offer: Offer, request: Request, viewer: Account) -> set[str]:
@@ -79,7 +90,8 @@ class OfferOut(BaseModel):
 
     @staticmethod
     def snapshot(offer: Offer) -> dict:
-        return OfferOut._build(offer).model_dump(mode="json")
+        # For the event log's before/after: the member's profile isn't part of the offer.
+        return OfferOut._build(offer).model_dump(mode="json", exclude={"member"})
 
 
 class OfferListOut(BaseModel):

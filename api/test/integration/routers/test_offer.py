@@ -170,12 +170,17 @@ async def test_request_owner_sees_only_forwarded_offers_with_price(client):
     owner = await make_account(Privileges.USER)
     request = await _request(owner, (math, 4))
     pending = await _offer(client, await make_account(Privileges.MEMBER), request, (math, 2), price=10)
-    forwarded = await _offer(client, await make_account(Privileges.MEMBER), request, (math, 2), price=12)
+    member = await make_account(Privileges.MEMBER, name="Jonas", public_bio="Maths in 12b")
+    forwarded = await _offer(client, member, request, (math, 2), price=12)
     await client.post(f"/offers/{forwarded['id']}/forward", headers=_auth(await _admin()))
 
     listed = await client.get("/offers", headers=_auth(owner))
     assert [o["id"] for o in listed.json()["offers"]] == [forwarded["id"]]
     assert listed.json()["offers"][0]["price"] == 12
+    # Who offers comes with the offer - the owner can't read the member's account.
+    assert listed.json()["offers"][0]["member"] == {"name": "Jonas", "public_bio": "Maths in 12b"}
+    single = await client.get(f"/offers/{forwarded['id']}", headers=_auth(owner))
+    assert single.json()["member"]["name"] == "Jonas"
     assert (await client.get(f"/offers/{pending['id']}", headers=_auth(owner))).status_code == 404
 
 

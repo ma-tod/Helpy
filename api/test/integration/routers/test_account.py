@@ -269,16 +269,18 @@ async def test_list_accounts_forbidden_for_non_admin(client):
     assert response.status_code == 403
 
 
-async def test_get_other_account_hides_private_fields(client):
-    viewer = await make_account(Privileges.USER)
+async def test_get_other_account_404_for_non_admin(client):
+    # Ids are guessable, so others get the same answer as for a missing account.
     member = await make_account(Privileges.MEMBER, price=10.0, admin_info="info")
 
-    response = await client.get(f"/accounts/{member.id}", headers=_auth(viewer))
-    assert response.status_code == 200
-    body = response.json()
-    for hidden in ("email", "price", "last_online", "admin_notes", "admin_info", "application"):
-        assert hidden not in body
-    assert body["year"] == member.year
+    for viewer in (await make_account(Privileges.USER), await make_account(Privileges.MEMBER)):
+        response = await client.get(f"/accounts/{member.id}", headers=_auth(viewer))
+        assert response.status_code == 404
+
+    own = await client.get(f"/accounts/{member.id}", headers=_auth(member))
+    assert own.status_code == 200
+    assert own.json()["admin_info"] == "info"
+    assert "admin_notes" not in own.json()
 
 
 async def test_get_other_account_shows_everything_to_admin(client):
