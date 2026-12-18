@@ -19,8 +19,10 @@
 	} = $props();
 </script>
 
+<!-- type="button": inside a form (delete confirmations) it must close the dialog, not submit. -->
 <AlertDialogPrimitive.Cancel
 	bind:ref
+	type="button"
 	data-slot="alert-dialog-cancel"
 	class={cn(buttonVariants({ variant, size }), '', className)}
 	{...restProps}

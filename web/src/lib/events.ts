@@ -1,0 +1,105 @@
+import { formatHours } from '#lib/format.js';
+import { m } from '#lib/paraglide/messages.js';
+
+/** An event as the API returns it (`GET /<things>/{id}/events`). */
+export interface ApiEvent {
+	id: string;
+	type: string;
+	at: string;
+	actor_id?: string | null;
+	data: Record<string, unknown>;
+}
+
+export type TimelineIcon = 'created' | 'changed' | 'placed' | 'closed' | 'seen';
+
+export interface TimelineChange {
+	label: string;
+	before: string;
+	after: string;
+}
+
+/** One line in the history, ready to show. */
+export interface TimelineEntry {
+	id: string;
+	icon: TimelineIcon;
+	title: string;
+	at: string;
+	byYou: boolean;
+	changes: TimelineChange[];
+}
+
+interface Change<T> {
+	before: T;
+	after: T;
+}
+type SubjectHours = { subject_id: string; hours: number }[];
+
+/** "Maths: 1 h -> 2 h", one line per subject whose hours changed; a missing subject is "not included". */
+function subjectChanges(
+	{ before, after }: Change<SubjectHours>,
+	subjectLabel: (id: string) => string
+): TimelineChange[] {
+	const hoursIn = (list: SubjectHours, id: string) => list.find((s) => s.subject_id === id)?.hours;
+	const show = (hours?: number) =>
+		hours === undefined ? m.timeline_not_included() : m.hours_short({ hours: formatHours(hours) });
+	const ids = [...new Set([...before, ...after].map((s) => s.subject_id))];
+	return ids
+		.filter((id) => hoursIn(before, id) !== hoursIn(after, id))
+		.map((id) => ({
+			label: subjectLabel(id),
+			before: show(hoursIn(before, id)),
+			after: show(hoursIn(after, id))
+		}));
+}
+
+/** A request's history, newest first. Only the fields a parent can see are described. */
+export function requestTimeline(
+	events: ApiEvent[],
+	{ subjectLabel, me }: { subjectLabel: (id: string) => string; me: string }
+): TimelineEntry[] {
+	const entries = events.map((event): TimelineEntry | null => {
+		const base = { id: event.id, at: event.at, byYou: !!me && event.actor_id === me };
+		const causedByOffer = !!event.data.caused_by;
+		switch (event.type) {
+			case 'request.created':
+				return { ...base, icon: 'created', title: m.event_request_created(), changes: [] };
+			case 'request.updated': {
+				const changes = (event.data.changes ?? {}) as Record<string, Change<unknown>>;
+				const lines: TimelineChange[] = [];
+				if (changes.subjects) {
+					lines.push(...subjectChanges(changes.subjects as Change<SubjectHours>, subjectLabel));
+				}
+				if (changes.public_info) {
+					const { before, after } = changes.public_info as Change<string>;
+					lines.push({
+						label: m.request_info(),
+						before: before || m.timeline_empty_value(),
+						after: after || m.timeline_empty_value()
+					});
+				}
+				const onlyInfo = Object.keys(changes).length === 1 && !!changes.public_info;
+				return {
+					...base,
+					icon: causedByOffer ? 'placed' : 'changed',
+					title: causedByOffer
+						? m.event_request_partly_placed()
+						: onlyInfo
+							? m.event_request_info_changed()
+							: m.event_request_updated(),
+					changes: lines
+				};
+			}
+			case 'request.closed':
+				return event.data.successful
+					? { ...base, icon: 'placed', title: m.event_request_placed(), changes: [] }
+					: { ...base, icon: 'closed', title: m.event_request_closed(), changes: [] };
+			case 'request.seen_by_admin':
+				return { ...base, byYou: false, icon: 'seen', title: m.event_request_seen(), changes: [] };
+			default:
+				return null;
+		}
+	});
+	return entries
+		.filter((e): e is TimelineEntry => e !== null)
+		.sort((a, b) => b.at.localeCompare(a.at));
+}

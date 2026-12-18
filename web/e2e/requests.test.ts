@@ -65,3 +65,69 @@ test('no requests yet: friendly empty list', async ({ page }) => {
 	await page.getByRole('link', { name: 'Ask for tutoring' }).click();
 	await expect(page).toHaveURL('/requests/new');
 });
+
+test('parent views, edits and deletes a request', async ({ page }) => {
+	const { email, token } = await newParent();
+	await api('POST', '/students', { name: 'Emil Krüger', gender: 'male', year: 7 }, token);
+	await logIn(page, email);
+
+	await page.goto('/requests/new');
+	await page.getByLabel('Subject').selectOption({ label: 'Maths' });
+	await page.getByRole('button', { name: 'Send request' }).click();
+	await expect(page).toHaveURL('/requests');
+
+	await page.getByRole('link', { name: 'View: Emil Krüger' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Request for Emil');
+	await expect(page.getByText('Maths 1 h per week')).toBeVisible();
+	await expect(page.getByText('Request created')).toBeVisible();
+
+	// Edit: more hours, a second subject, an info text.
+	await page.getByRole('link', { name: 'Edit' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Edit request');
+	await page.getByRole('button', { name: 'More hours' }).click();
+	await page.getByRole('button', { name: 'Add subject' }).click();
+	await page.getByLabel('Subject').nth(1).selectOption({ label: 'German' });
+	await page.getByLabel('Info text').fill('Fractions are still hard.');
+	await page.getByRole('button', { name: 'Save' }).click();
+
+	await expect(page.getByText('Changes saved.')).toBeVisible();
+	await expect(page.getByText('Maths 2 h per week')).toBeVisible();
+	await expect(page.getByText('German 1 h per week')).toBeVisible();
+	const history = page.locator('ol').filter({ hasText: 'Request changed' });
+	await expect(history).toContainText('Maths: 1 h');
+	await expect(history).toContainText('German: not included');
+	await expect(history).toContainText('Info text: empty');
+
+	// Delete: keep first, then really delete.
+	const dialog = page.getByRole('alertdialog');
+	await page.getByRole('button', { name: 'Delete' }).click();
+	await expect(dialog).toContainText('Delete this request?');
+	await dialog.getByRole('button', { name: 'Keep' }).click();
+	await expect(dialog).toBeHidden();
+	await page.getByRole('button', { name: 'Delete' }).click();
+	await dialog.getByRole('button', { name: 'Delete' }).click();
+	await expect(page).toHaveURL('/requests');
+	await expect(page.getByText('Request deleted.')).toBeVisible();
+	await expect(page.getByText('No requests yet. Make the first one!')).toBeVisible();
+});
+
+test("someone else's request is not found", async ({ page }) => {
+	const other = await newParent();
+	const student = await api<{ id: string }>(
+		'POST',
+		'/students',
+		{ name: 'Emil Krüger', gender: 'male', year: 7 },
+		other.token
+	);
+	const subjects = await api<{ id: string; label: string }[]>('GET', '/subjects');
+	const request = await api<{ id: string }>(
+		'POST',
+		'/requests',
+		{ student_id: student.id, subjects: [{ subject_id: subjects[0].id, hours: 1 }] },
+		other.token
+	);
+	const { email } = await newParent();
+	await logIn(page, email);
+	const response = await page.goto(`/requests/${request.id}`);
+	expect(response?.status()).toBe(404);
+});

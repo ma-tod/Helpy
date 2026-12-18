@@ -1,7 +1,9 @@
 <script lang="ts">
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import { resolve } from '$app/paths';
 	import HoursBlocks from '#lib/components/hours-blocks.svelte';
 	import StatusBadge from '#lib/components/status-badge.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { formatHours } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -10,6 +12,7 @@
 		request
 	}: {
 		request: {
+			id: string;
 			student: { name: string; year?: number };
 			subjects: { label: string; hours: number }[];
 			public_info: string;
@@ -63,5 +66,15 @@
 		{#if request.public_info}
 			<p class="text-pretty">{request.public_info}</p>
 		{/if}
+		<div class="mt-auto flex flex-wrap items-center gap-2">
+			<Button
+				variant="outline"
+				size="sm"
+				href={resolve('/(app)/(parent)/requests/[id]', { id: request.id })}
+				aria-label="{m.view()}: {request.student.name}"
+			>
+				{m.view()}
+			</Button>
+		</div>
 	</Card.Content>
 </Card.Root>

@@ -24,3 +24,17 @@ export function hourBlocks(hours: number): ('full' | 'half')[] {
 	if (halves % 2) blocks.push('half');
 	return blocks;
 }
+
+export const TIME_ZONE = 'Europe/Berlin';
+
+/** "09.12.2026, 08:15" / "12/09/2026, 08:15" in the current language. */
+export function formatDateTime(iso: string, locale: string = getLocale()): string {
+	return new Intl.DateTimeFormat(locale, {
+		day: '2-digit',
+		month: '2-digit',
+		year: 'numeric',
+		hour: '2-digit',
+		minute: '2-digit',
+		timeZone: TIME_ZONE
+	}).format(new Date(iso));
+}

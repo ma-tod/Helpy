@@ -39,6 +39,10 @@ test('parent adds, edits and deletes a student', async ({ page }) => {
 	await card.getByRole('button', { name: 'Delete Emil Krüger' }).click();
 	const confirm = page.getByRole('alertdialog');
 	await expect(confirm).toContainText("This can't be undone.");
+	await confirm.getByRole('button', { name: 'Keep' }).click();
+	await expect(confirm).toBeHidden();
+	await expect(card).toBeVisible();
+	await card.getByRole('button', { name: 'Delete Emil Krüger' }).click();
 	await confirm.getByRole('button', { name: 'Delete Emil' }).click();
 	await expect(page.getByText('Emil Krüger was deleted.')).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Emil Krüger' })).toBeHidden();
