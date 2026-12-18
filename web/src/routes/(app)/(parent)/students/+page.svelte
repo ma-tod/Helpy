@@ -13,6 +13,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
 	import { GENDERS, YEARS, errorText, genderLabels } from '#lib/forms.js';
+	import { firstName } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { deleteText } from '#lib/students.js';
 	import StudentCard from './student-card.svelte';
@@ -51,7 +52,6 @@
 	// The student asked about in the delete dialog.
 	let toDelete = $state<Student | null>(null);
 	let deleting = $state(false);
-	const firstName = (name: string) => name.trim().split(/\s+/)[0];
 </script>
 
 <svelte:head><title>{m.nav_my_students()} · {m.app_name()}</title></svelte:head>

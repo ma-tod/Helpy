@@ -18,6 +18,9 @@
 			public_info: string;
 			closed: boolean;
 			successful: boolean;
+			/** Offers waiting for the parent's decision. */
+			offers: number;
+			partnershipId: string | null;
 		};
 	} = $props();
 </script>
@@ -75,6 +78,20 @@
 			>
 				{m.view()}
 			</Button>
+			{#if request.partnershipId}
+				<Button
+					variant="ghost"
+					size="sm"
+					href={resolve('/(app)/(parent)/partnerships/[id]', { id: request.partnershipId })}
+				>
+					{m.request_to_partnership()}
+				</Button>
+			{/if}
+			{#if request.offers}
+				<Button size="sm" href={resolve('/(app)/(parent)/offers')}>
+					{m.request_offers_count({ count: request.offers })}
+				</Button>
+			{/if}
 		</div>
 	</Card.Content>
 </Card.Root>

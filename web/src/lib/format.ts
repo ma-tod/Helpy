@@ -38,3 +38,27 @@ export function formatDateTime(iso: string, locale: string = getLocale()): strin
 		timeZone: TIME_ZONE
 	}).format(new Date(iso));
 }
+
+/** "Emil" from "Emil Krüger". */
+export function firstName(name: string): string {
+	return name.trim().split(/\s+/)[0] ?? name;
+}
+
+/** "10 €" / "€10.50" in the current language. */
+export function formatPrice(price: number, locale: string = getLocale()): string {
+	return new Intl.NumberFormat(locale, {
+		style: 'currency',
+		currency: 'EUR',
+		minimumFractionDigits: Number.isInteger(price) ? 0 : 2
+	}).format(price);
+}
+
+/** "03.11.2026" / "11/03/2026" in the current language. */
+export function formatDate(iso: string, locale: string = getLocale()): string {
+	return new Intl.DateTimeFormat(locale, {
+		day: '2-digit',
+		month: '2-digit',
+		year: 'numeric',
+		timeZone: TIME_ZONE
+	}).format(new Date(iso));
+}

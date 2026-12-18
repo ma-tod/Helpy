@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { requestTimeline, type ApiEvent } from './events';
+import { partnershipTimeline, requestTimeline, type ApiEvent } from './events';
 import { setLocale } from '#lib/paraglide/runtime.js';
 
 beforeAll(() => setLocale('en', { reload: false }));
@@ -69,7 +69,9 @@ describe('requestTimeline', () => {
 				}),
 				event('request.closed', '2026-12-11T10:00:00Z', { successful: true }),
 				event('request.seen_by_admin', '2026-12-09T10:00:00Z', {}, 'admin'),
-				event('request.something_new', '2026-12-12T10:00:00Z')
+				event('request.something_new', '2026-12-12T10:00:00Z'),
+				// admin-only field, dropped by the API: nothing left to show
+				event('request.updated', '2026-12-09T11:00:00Z', { changes: {} })
 			],
 			options
 		);
@@ -78,5 +80,32 @@ describe('requestTimeline', () => {
 			['placed', 'Some hours were placed'],
 			['seen', 'Seen by your school']
 		]);
+	});
+});
+
+describe('partnershipTimeline', () => {
+	it('shows start, subject changes and the end with its reason', () => {
+		const entries = partnershipTimeline(
+			[
+				event('partnership.created', '2026-11-03T16:25:00Z', { origin: 'offer' }, 'me'),
+				event('partnership.subjects_changed', '2026-11-10T10:00:00Z', {
+					changes: {
+						subjects: {
+							before: [{ subject_id: 'm', hours: 2 }],
+							after: [{ subject_id: 'm', hours: 1 }]
+						}
+					}
+				}),
+				event('partnership.ended', '2026-12-01T10:00:00Z', { end_reason: 'Exams are over.' }, 'me')
+			],
+			options
+		);
+		expect(entries.map((e) => [e.icon, e.title, e.byYou])).toEqual([
+			['ended', 'Partnership ended', true],
+			['changed', 'Subjects changed', false],
+			['partnership', 'Partnership started', true]
+		]);
+		expect(entries[0].note).toBe('Exams are over.');
+		expect(entries[1].changes).toEqual([{ label: 'Maths', before: '2 h', after: '1 h' }]);
 	});
 });

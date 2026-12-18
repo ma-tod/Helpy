@@ -10,7 +10,8 @@ export interface ApiEvent {
 	data: Record<string, unknown>;
 }
 
-export type TimelineIcon = 'created' | 'changed' | 'placed' | 'closed' | 'seen';
+export type TimelineIcon =
+	'created' | 'changed' | 'placed' | 'closed' | 'seen' | 'partnership' | 'ended';
 
 export interface TimelineChange {
 	label: string;
@@ -26,6 +27,8 @@ export interface TimelineEntry {
 	at: string;
 	byYou: boolean;
 	changes: TimelineChange[];
+	/** Free text that belongs to the event, e.g. why a partnership ended. */
+	note?: string;
 }
 
 interface Change<T> {
@@ -77,6 +80,8 @@ export function requestTimeline(
 						after: after || m.timeline_empty_value()
 					});
 				}
+				// Only fields the parent can't see changed (e.g. the school published it): nothing to show.
+				if (lines.length === 0 && !causedByOffer) return null;
 				const onlyInfo = Object.keys(changes).length === 1 && !!changes.public_info;
 				return {
 					...base,
@@ -95,6 +100,42 @@ export function requestTimeline(
 					: { ...base, icon: 'closed', title: m.event_request_closed(), changes: [] };
 			case 'request.seen_by_admin':
 				return { ...base, byYou: false, icon: 'seen', title: m.event_request_seen(), changes: [] };
+			default:
+				return null;
+		}
+	});
+	return entries
+		.filter((e): e is TimelineEntry => e !== null)
+		.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** A partnership's history, newest first. */
+export function partnershipTimeline(
+	events: ApiEvent[],
+	{ subjectLabel, me }: { subjectLabel: (id: string) => string; me: string }
+): TimelineEntry[] {
+	const entries = events.map((event): TimelineEntry | null => {
+		const base = { id: event.id, at: event.at, byYou: !!me && event.actor_id === me };
+		switch (event.type) {
+			case 'partnership.created':
+				return { ...base, icon: 'partnership', title: m.event_partnership_created(), changes: [] };
+			case 'partnership.subjects_changed': {
+				const changes = (event.data.changes ?? {}) as Record<string, Change<unknown>>;
+				const lines = changes.subjects
+					? subjectChanges(changes.subjects as Change<SubjectHours>, subjectLabel)
+					: [];
+				return { ...base, icon: 'changed', title: m.event_partnership_subjects(), changes: lines };
+			}
+			case 'partnership.ended': {
+				const reason = event.data.end_reason;
+				return {
+					...base,
+					icon: 'ended',
+					title: m.event_partnership_ended(),
+					changes: [],
+					note: typeof reason === 'string' ? reason : undefined
+				};
+			}
 			default:
 				return null;
 		}

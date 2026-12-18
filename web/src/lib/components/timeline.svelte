@@ -1,7 +1,9 @@
 <script lang="ts">
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import CircleStopIcon from '@lucide/svelte/icons/circle-stop';
 	import EyeIcon from '@lucide/svelte/icons/eye';
+	import HandshakeIcon from '@lucide/svelte/icons/handshake';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import PlusIcon from '@lucide/svelte/icons/plus';
@@ -19,7 +21,9 @@
 		changed: PencilIcon,
 		placed: CheckIcon,
 		closed: LockIcon,
-		seen: EyeIcon
+		seen: EyeIcon,
+		partnership: HandshakeIcon,
+		ended: CircleStopIcon
 	};
 </script>
 
@@ -51,6 +55,11 @@
 								<time datetime={entry.at}>{formatDateTime(entry.at)}</time>
 								{#if entry.byYou}· {m.timeline_you()}{/if}
 							</span>
+							{#if entry.note}
+								<p class="mt-1 rounded-xl bg-muted px-3.5 py-2.5 text-[15px] text-pretty">
+									{entry.note}
+								</p>
+							{/if}
 							{#if entry.changes.length}
 								<ul
 									class="mt-1 flex flex-col gap-1.5 rounded-xl bg-muted px-3.5 py-2.5 text-[15px]"

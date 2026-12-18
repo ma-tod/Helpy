@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { api, SCHOOL_DOMAIN, uniqueEmail } from './api';
+import { adminToken, api, SCHOOL_DOMAIN, uniqueEmail } from './api';
 
 export const PASSWORD = 'e2e-password-123';
 
@@ -28,4 +28,83 @@ export async function newParent(name = 'Sabine Krüger') {
 		password: PASSWORD
 	});
 	return { email, token: access_token };
+}
+
+/** A tutor created by an admin (approved), with the terms accepted, and their access token. */
+export async function newMember(name: string, public_bio = '') {
+	const email = uniqueEmail('member');
+	await api(
+		'POST',
+		'/accounts',
+		{ privileges: 'member', name, email, password: PASSWORD, gender: 'male', year: 11, public_bio },
+		await adminToken()
+	);
+	const { access_token } = await api<{ access_token: string }>('POST', '/auth/login', {
+		email,
+		password: PASSWORD
+	});
+	await api('POST', '/accounts/me/tos', undefined, access_token);
+	return { email, token: access_token };
+}
+
+export async function subjectId(label: string) {
+	const subjects = await api<{ id: string; label: string }[]>('GET', '/subjects');
+	return subjects.find((s) => s.label === label)!.id;
+}
+
+/** A student with a published request, as the parent would have made it. */
+export async function publicRequest(
+	parentToken: string,
+	subjects: { label: string; hours: number }[],
+	student = 'Emil Krüger'
+) {
+	const { id: student_id } = await api<{ id: string }>(
+		'POST',
+		'/students',
+		{ name: student, gender: 'male', year: 7 },
+		parentToken
+	);
+	const request = await api<{ id: string }>(
+		'POST',
+		'/requests',
+		{
+			student_id,
+			subjects: await Promise.all(
+				subjects.map(async (s) => ({ subject_id: await subjectId(s.label), hours: s.hours }))
+			)
+		},
+		parentToken
+	);
+	await api(
+		'PATCH',
+		`/requests/${request.id}`,
+		{ visibility_status: 'public' },
+		await adminToken()
+	);
+	return request.id;
+}
+
+/** An offer by the member on the request, passed on to the parent by the school. */
+export async function forwardedOffer(
+	memberToken: string,
+	requestId: string,
+	subjects: { label: string; hours: number }[],
+	price: number,
+	additional_info = ''
+) {
+	const offer = await api<{ id: string }>(
+		'POST',
+		'/offers',
+		{
+			request_id: requestId,
+			subjects: await Promise.all(
+				subjects.map(async (s) => ({ subject_id: await subjectId(s.label), hours: s.hours }))
+			),
+			price,
+			additional_info
+		},
+		memberToken
+	);
+	await api('POST', `/offers/${offer.id}/forward`, undefined, await adminToken());
+	return offer.id;
 }

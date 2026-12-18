@@ -1,6 +1,7 @@
 import type { Account } from '#lib/server/api/client.js';
 
-const PARENT_ROLES: string[] = ['user', 'teacher'];
+/** Accounts that look for tutoring: they see the (parent) pages. */
+export const PARENT_ROLES: string[] = ['user', 'teacher'];
 
 /** Where to send someone who isn't allowed on a page, or null if they may stay. */
 export function guard(routeId: string | null, account: Account | null, url: URL): string | null {

@@ -229,5 +229,81 @@
 	"event_request_partly_placed": "Ein Teil der Stunden ist vermittelt",
 	"event_request_placed": "Alle Stunden vermittelt",
 	"event_request_closed": "Anfrage geschlossen",
-	"event_request_seen": "Von deiner Schule angesehen"
+	"event_request_seen": "Von deiner Schule angesehen",
+	"accept": "Annehmen",
+	"decline": "Ablehnen",
+	"back": "Zurück",
+	"offer_for": "Für",
+	"offer_price": "Preis",
+	"price_per_hour": "{price} pro Stunde",
+	"offer_message": "Nachricht zum Angebot",
+	"offers_intro": "Deine Schule hat diese Angebote geprüft und an dich weitergeleitet. Du entscheidest.",
+	"offers_empty_title": "Gerade keine Angebote für dich",
+	"offers_empty_text": "Sobald deine Schule ein Angebot zu einer deiner Anfragen weiterleitet, erscheint es hier.",
+	"offer_accept_label": "Angebot von {name} annehmen",
+	"offer_decline_label": "Angebot von {name} ablehnen",
+	"offer_accept_title": "Angebot von {name} annehmen?",
+	"offer_accept_intro": "Damit startet eure Partnerschaft:",
+	"offer_accept_summary": "{member} hilft {student} für {price} pro Stunde.",
+	"offer_accept_summary_no_price": "{member} hilft {student}.",
+	"offer_accept_after": "Danach siehst du die E-Mail-Adresse von {name} und ihr könnt den ersten Termin ausmachen.",
+	"offer_accept_confirm": "Ja, annehmen",
+	"offer_decline_title": "Angebot von {name} ablehnen?",
+	"offer_decline_text": "Das Angebot verschwindet dann aus dieser Liste. Das lässt sich nicht rückgängig machen.",
+	"offer_decline_confirm": "Ja, ablehnen",
+	"offer_accepted": "Partnerschaft mit {name} gestartet.",
+	"offer_declined": "Angebot abgelehnt.",
+	"offer_changed": "Dieses Angebot passt nicht mehr zu deiner Anfrage. Vielleicht hat schon jemand anderes die Stunden übernommen.",
+	"request_offers_waiting": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "1 Angebot wartet auf dich",
+				"countPlural=other": "{count} Angebote warten auf dich"
+			}
+		}
+	],
+	"request_offers_from": "Von {names}.",
+	"request_offers_view": "Angebote ansehen",
+	"request_offers_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "1 Angebot",
+				"countPlural=other": "{count} Angebote"
+			}
+		}
+	],
+	"partnership_title": "{student} und {member}",
+	"partnership_tutors": "{name} gibt Nachhilfe",
+	"partnership_since": "Seit {date}",
+	"partnership_ended_on": "Beendet am {date}",
+	"partnership_price": "Vereinbarter Preis",
+	"partnership_origin": "Entstanden aus",
+	"origin_offer": "einem Angebot",
+	"origin_direct": "deiner Schule",
+	"origin_draft": "einer Meldung der Nachhilfe",
+	"partnership_start": "Beginn",
+	"partnership_end_date": "Ende",
+	"partnership_end_reason_shown": "Warum beendet",
+	"partnership_contact": "Kontakt",
+	"partnership_tutor": "Gibt Nachhilfe",
+	"partnership_email": "E-Mail {name}",
+	"partnership_contact_hint": "Schreibt euch direkt, um Termine auszumachen.",
+	"partnership_end": "Partnerschaft beenden",
+	"partnership_end_title": "Partnerschaft beenden?",
+	"partnership_end_text": "Das lässt sich nicht rückgängig machen. Deine Schule und {member} sehen den Grund.",
+	"partnership_end_reason": "Grund",
+	"partnership_end_reason_hint": "{count} von {max} Zeichen",
+	"partnership_ended": "Partnerschaft beendet.",
+	"partnerships_empty_title": "Noch keine Partnerschaften",
+	"partnerships_empty_text": "Sobald du ein Angebot annimmst, erscheint die Partnerschaft hier.",
+	"partnerships_ended_empty_title": "Keine beendeten Partnerschaften",
+	"partnerships_ended_empty_text": "Beendete Partnerschaften bleiben hier stehen.",
+	"request_to_partnership": "Zur Partnerschaft",
+	"event_partnership_created": "Partnerschaft begonnen",
+	"event_partnership_subjects": "Fächer geändert",
+	"event_partnership_ended": "Partnerschaft beendet"
 }

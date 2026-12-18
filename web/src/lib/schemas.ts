@@ -147,3 +147,7 @@ export const requestEditSchema = z
 
 export type RequestData = z.output<typeof requestSchema>;
 export type RequestEditData = z.output<typeof requestEditSchema>;
+
+export const endPartnershipSchema = z.object({
+	end_reason: z.string().trim().min(1, message('required')).max(INFO_MAX, message('too_long'))
+});

@@ -1,6 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { requestTimeline } from '#lib/events.js';
 import { createApi } from '#lib/server/api/client.js';
+import { loadForwardedOffers } from '#lib/server/offers.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ fetch, locals, params }) => {
@@ -18,6 +19,7 @@ export const load: PageServerLoad = async ({ fetch, locals, params }) => {
 		error(502, 'API could not load the request');
 	}
 
+	const offers = request.data.closed ? [] : await loadForwardedOffers(api, params.id);
 	const labels = new Map(subjects.data.map((s) => [s.id, s.label]));
 	const subjectLabel = (id: string) => labels.get(id) ?? '?';
 	const student = students.data.students.find((s) => s.id === request.data.student_id);
@@ -33,6 +35,7 @@ export const load: PageServerLoad = async ({ fetch, locals, params }) => {
 			closed: request.data.closed,
 			successful: request.data.successful === true
 		},
+		offersFrom: offers.map((o) => o.member.name),
 		timeline: requestTimeline(events.data.events, {
 			subjectLabel,
 			me: locals.account?.id ?? ''

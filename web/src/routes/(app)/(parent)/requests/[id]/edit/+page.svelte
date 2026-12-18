@@ -6,6 +6,7 @@
 	import BackLink from '#lib/components/back-link.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { firstName } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import RequestFields from '../../request-fields.svelte';
 	import type { PageProps } from './$types';
@@ -27,7 +28,7 @@
 
 <div class="flex max-w-[720px] flex-col gap-7">
 	<div class="flex flex-col gap-3">
-		<BackLink href={back} label={m.request_title({ name: data.studentName.split(' ')[0] })} />
+		<BackLink href={back} label={m.request_title({ name: firstName(data.studentName) })} />
 		<PageHeader title={m.request_edit_title()} intro={data.studentName} />
 	</div>
 

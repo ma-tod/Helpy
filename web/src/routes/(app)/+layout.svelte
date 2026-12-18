@@ -5,6 +5,6 @@
 	let { data, children }: LayoutProps = $props();
 </script>
 
-<AppShell role={data.account.privileges} name={data.account.name}>
+<AppShell role={data.account.privileges} name={data.account.name} counts={data.counts}>
 	{@render children()}
 </AppShell>

@@ -9,6 +9,8 @@ export type Student = components['schemas']['StudentOut'];
 export type Request = components['schemas']['RequestOut'];
 export type Partnership = components['schemas']['PartnershipOut'];
 export type Subject = components['schemas']['SubjectOut'];
+export type Offer = components['schemas']['OfferOut'];
+export type Api = ReturnType<typeof createApi>;
 export type RegisterBody =
 	paths['/api/v1/accounts/register']['post']['requestBody']['content']['application/json'];
 

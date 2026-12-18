@@ -229,5 +229,81 @@
 	"event_request_partly_placed": "Some hours were placed",
 	"event_request_placed": "All hours placed",
 	"event_request_closed": "Request closed",
-	"event_request_seen": "Seen by your school"
+	"event_request_seen": "Seen by your school",
+	"accept": "Accept",
+	"decline": "Decline",
+	"back": "Back",
+	"offer_for": "For",
+	"offer_price": "Price",
+	"price_per_hour": "{price} per hour",
+	"offer_message": "Message about the offer",
+	"offers_intro": "Your school checked these offers and passed them on to you. You decide.",
+	"offers_empty_title": "No offers for you right now",
+	"offers_empty_text": "As soon as your school passes on an offer for one of your requests, it shows up here.",
+	"offer_accept_label": "Accept the offer from {name}",
+	"offer_decline_label": "Decline the offer from {name}",
+	"offer_accept_title": "Accept the offer from {name}?",
+	"offer_accept_intro": "This starts your partnership:",
+	"offer_accept_summary": "{member} helps {student} for {price} per hour.",
+	"offer_accept_summary_no_price": "{member} helps {student}.",
+	"offer_accept_after": "After that you see the email address of {name} and you can arrange the first lesson together.",
+	"offer_accept_confirm": "Yes, accept",
+	"offer_decline_title": "Decline the offer from {name}?",
+	"offer_decline_text": "The offer then disappears from this list. This can't be undone.",
+	"offer_decline_confirm": "Yes, decline",
+	"offer_accepted": "Partnership with {name} started.",
+	"offer_declined": "Offer declined.",
+	"offer_changed": "This offer no longer fits your request. Maybe someone else already took the hours.",
+	"request_offers_waiting": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "1 offer is waiting for you",
+				"countPlural=other": "{count} offers are waiting for you"
+			}
+		}
+	],
+	"request_offers_from": "From {names}.",
+	"request_offers_view": "View offers",
+	"request_offers_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "1 offer",
+				"countPlural=other": "{count} offers"
+			}
+		}
+	],
+	"partnership_title": "{student} and {member}",
+	"partnership_tutors": "{name} tutors",
+	"partnership_since": "Since {date}",
+	"partnership_ended_on": "Ended on {date}",
+	"partnership_price": "Agreed price",
+	"partnership_origin": "Came from",
+	"origin_offer": "an offer",
+	"origin_direct": "your school",
+	"origin_draft": "a report by the tutor",
+	"partnership_start": "Start",
+	"partnership_end_date": "End",
+	"partnership_end_reason_shown": "Why it ended",
+	"partnership_contact": "Contact",
+	"partnership_tutor": "Tutor",
+	"partnership_email": "Email {name}",
+	"partnership_contact_hint": "Write to each other directly to arrange lessons.",
+	"partnership_end": "End partnership",
+	"partnership_end_title": "End this partnership?",
+	"partnership_end_text": "This can't be undone. Your school and {member} see the reason.",
+	"partnership_end_reason": "Reason",
+	"partnership_end_reason_hint": "{count} of {max} characters",
+	"partnership_ended": "Partnership ended.",
+	"partnerships_empty_title": "No partnerships yet",
+	"partnerships_empty_text": "As soon as you accept an offer, the partnership shows up here.",
+	"partnerships_ended_empty_title": "No ended partnerships",
+	"partnerships_ended_empty_text": "Partnerships that have ended are kept here.",
+	"request_to_partnership": "To the partnership",
+	"event_partnership_created": "Partnership started",
+	"event_partnership_subjects": "Subjects changed",
+	"event_partnership_ended": "Partnership ended"
 }
