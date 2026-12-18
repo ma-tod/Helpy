@@ -19,11 +19,15 @@ export const load: PageServerLoad = async ({ locals }) => {
 			approved: account.approval_status === 'approved',
 			email: account.email ?? '',
 			createdAt: account.created_at,
-			lastOnline: account.last_online ?? null,
-			schoolInfo: account.admin_info ?? ''
+			lastOnline: account.last_online ?? null
 		},
 		profileForm: await superValidate(
-			{ name: account.name, gender: account.gender, public_bio: account.public_bio },
+			{
+				name: account.name,
+				gender: account.gender,
+				public_bio: account.public_bio,
+				admin_info: account.admin_info ?? ''
+			},
 			profile,
 			{ id: 'profile', errors: false }
 		),
@@ -36,10 +40,11 @@ export const actions: Actions = {
 		const form = await superValidate(request, profile, { id: 'profile' });
 		if (!form.valid) return fail(400, { profileForm: form });
 
-		const { name, gender, public_bio } = form.data;
+		const { name, gender, public_bio, admin_info } = form.data;
+		const isAdmin = locals.account!.privileges === 'admin';
 		const { data, response } = await createApi(fetch, locals.token).PATCH('/api/v1/accounts/me', {
-			// The schema only lets known genders through.
-			body: { name, gender: gender as Gender, public_bio }
+			// The schema only lets known genders through. Admins are the school: no field, nothing to send.
+			body: { name, gender: gender as Gender, public_bio, ...(isAdmin ? {} : { admin_info }) }
 		});
 		if (!data) error(502, `API answered ${response.status} when saving the profile`);
 		return message(form, 'saved');

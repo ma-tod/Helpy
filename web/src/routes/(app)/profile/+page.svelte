@@ -11,7 +11,14 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { formatDate, formatDateTime } from '#lib/format.js';
-	import { BIO_MAX, GENDERS, PASSWORD_MIN, errorText, genderLabels } from '#lib/forms.js';
+	import {
+		BIO_MAX,
+		GENDERS,
+		PASSWORD_MIN,
+		SCHOOL_INFO_MAX,
+		errorText,
+		genderLabels
+	} from '#lib/forms.js';
 	import { roleLabel } from '#lib/navigation.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { PageProps } from './$types';
@@ -94,6 +101,28 @@
 								{/snippet}
 							</Field>
 						</div>
+						{#if account.privileges !== 'admin'}
+							<div class="desktop:col-span-2">
+								<Field
+									id="admin_info"
+									label={m.profile_school_info()}
+									hint={m.profile_school_info_hint({
+										count: $profile.admin_info.length,
+										max: SCHOOL_INFO_MAX
+									})}
+									error={errorText($profileErrors.admin_info)}
+								>
+									{#snippet children(props)}
+										<Textarea
+											{...props}
+											name="admin_info"
+											maxlength={SCHOOL_INFO_MAX}
+											bind:value={$profile.admin_info}
+										/>
+									{/snippet}
+								</Field>
+							</div>
+						{/if}
 						<div class="desktop:col-span-2">
 							<Button type="submit" disabled={$savingProfile} class="max-desktop:w-full">
 								{$savingProfile ? m.sending() : m.save_changes()}
@@ -201,16 +230,6 @@
 					</dl>
 				</Card.Content>
 			</Card.Root>
-
-			{#if account.schoolInfo}
-				<Card.Root size="sm">
-					<Card.Header><Card.Title>{m.profile_school_info()}</Card.Title></Card.Header>
-					<Card.Content class="gap-4">
-						<p class="text-pretty whitespace-pre-line">{account.schoolInfo}</p>
-						<p class="text-[15px] text-muted-foreground">{m.profile_school_info_hint()}</p>
-					</Card.Content>
-				</Card.Root>
-			{/if}
 		</div>
 	</div>
 </div>

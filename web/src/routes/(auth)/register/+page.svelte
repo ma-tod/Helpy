@@ -14,6 +14,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import {
+		APPLICATION_MAX,
 		BIO_MAX,
 		GENDERS,
 		PASSWORD_MIN,
@@ -205,6 +206,27 @@
 								{/each}
 							</div>
 						</fieldset>
+						{#if role === 'member'}
+							<Field
+								id="application"
+								label={m.field_application()}
+								hint={m.register_application_hint({
+									count: $form.application.length,
+									max: APPLICATION_MAX
+								})}
+								error={errorText($errors.application)}
+							>
+								{#snippet children(props)}
+									<Textarea
+										{...props}
+										name="application"
+										rows={5}
+										maxlength={APPLICATION_MAX}
+										bind:value={$form.application}
+									/>
+								{/snippet}
+							</Field>
+						{/if}
 					</Card.Content>
 				</Card.Root>
 			{/if}

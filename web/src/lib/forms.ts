@@ -35,6 +35,10 @@ export function errorText(errors: string[] | undefined): string | null {
 
 export const PASSWORD_MIN = 8;
 export const BIO_MAX = 300;
+/** What a tutor tells the school when registering (optional). */
+export const APPLICATION_MAX = 1000;
+/** What an account holder tells the school on the profile page (only they and the admins see it). */
+export const SCHOOL_INFO_MAX = 300;
 /** Public info text of a request. */
 export const INFO_MAX = 300;
 /** Hours per week a form offers for one subject (whole hours; the API also takes fractions). */

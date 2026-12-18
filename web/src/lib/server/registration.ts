@@ -19,6 +19,7 @@ export function toRegisterBody(data: RegisterData, options: RegisterOptions): Re
 			privileges: 'member',
 			year: data.year as number,
 			subjects: data.subjects,
+			application: data.application,
 			price: options.allowPrice ? (parsePrice(data.price) ?? 0) : 0
 		};
 	}

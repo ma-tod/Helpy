@@ -32,18 +32,6 @@ export async function loadForwardedOffers(api: Api, requestId?: string): Promise
 		error(502, 'API could not load the offers');
 	}
 
-	// Member names and bios: everyone may read them.
-	const memberIds = [...new Set(offers.data.offers.map((o) => o.member_id))];
-	const members = new Map(
-		await Promise.all(
-			memberIds.map(async (id) => {
-				const { data } = await api.GET('/api/v1/accounts/{account_id}', {
-					params: { path: { account_id: id } }
-				});
-				return [id, { name: data?.name ?? '?', bio: data?.public_bio ?? '' }] as const;
-			})
-		)
-	);
 	const studentOf = new Map(requests.data.requests.map((r) => [r.id, r.student_id]));
 	const studentNames = new Map(students.data.students.map((s) => [s.id, s.name]));
 	const labels = new Map(subjects.data.map((s) => [s.id, s.label]));
@@ -53,7 +41,7 @@ export async function loadForwardedOffers(api: Api, requestId?: string): Promise
 		.map((offer) => ({
 			id: offer.id,
 			requestId: offer.request_id,
-			member: members.get(offer.member_id) ?? { name: '?', bio: '' },
+			member: { name: offer.member?.name ?? '?', bio: offer.member?.public_bio ?? '' },
 			student: studentNames.get(studentOf.get(offer.request_id) ?? '') ?? '?',
 			subjects: offer.subjects.map((s) => ({
 				label: labels.get(s.subject_id) ?? '?',

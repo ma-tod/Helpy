@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import {
+	APPLICATION_MAX,
 	BIO_MAX,
 	GENDERS,
 	HOURS_MAX,
 	HOURS_MIN,
 	INFO_MAX,
 	PASSWORD_MIN,
+	SCHOOL_INFO_MAX,
 	YEARS,
 	type FieldError,
 	type Gender
@@ -64,6 +66,8 @@ export function registerSchema({ allowTeacher, allowPrice }: RegisterOptions) {
 			email,
 			password: z.string().min(PASSWORD_MIN, message('password_short')),
 			public_bio: z.string().trim().max(BIO_MAX, message('too_long')),
+			// Tutors only; ignored for other roles.
+			application: z.string().trim(),
 			year,
 			// Kept as text, so "10,50" works and comes back as typed.
 			price: z.string().trim(),
@@ -77,6 +81,7 @@ export function registerSchema({ allowTeacher, allowPrice }: RegisterOptions) {
 				// Only possible if the school turned teachers off while the form was open.
 				if (data.privileges === 'teacher' && !allowTeacher) issue('privileges', 'required');
 				if (data.privileges !== 'member') return;
+				if (data.application.length > APPLICATION_MAX) issue('application', 'too_long');
 				if (data.year === undefined || !YEARS.includes(data.year)) issue('year', 'required');
 				if (allowPrice && parsePrice(data.price) === null) issue('price', 'price_invalid');
 			},
@@ -156,7 +161,9 @@ export const endPartnershipSchema = z.object({
 export const profileSchema = z.object({
 	name,
 	gender,
-	public_bio: z.string().trim().max(BIO_MAX, message('too_long'))
+	public_bio: z.string().trim().max(BIO_MAX, message('too_long')),
+	// Not shown to admins (they are the school); the page then just sends it back unchanged.
+	admin_info: z.string().trim().max(SCHOOL_INFO_MAX, message('too_long'))
 });
 
 export const passwordSchema = z.object({

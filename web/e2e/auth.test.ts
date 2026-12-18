@@ -54,11 +54,24 @@ test('tutor waits for approval and cannot log in yet', async ({ page }) => {
 	await page.getByLabel('School year').selectOption('11');
 	await page.getByLabel('Price per hour (optional)').fill('10,50');
 	await page.getByText('Maths').click();
+	await page.getByLabel('Your application (optional)').fill('I am in 11b and good at maths.');
 	await page.getByLabel('I agree to the terms of use.').check();
 	await page.getByRole('button', { name: 'Create account' }).click();
 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Almost done');
 	await expect(page.getByText(email)).toBeVisible();
+
+	// The application reaches the school (admins only).
+	const token = await adminToken();
+	const { accounts } = await api<{ accounts: { email: string; application: string }[] }>(
+		'GET',
+		'/accounts?approval_status=pending',
+		undefined,
+		token
+	);
+	expect(accounts.find((a) => a.email === email)?.application).toBe(
+		'I am in 11b and good at maths.'
+	);
 
 	await page.getByRole('link', { name: 'Go to login' }).click();
 	await logIn(page, email);

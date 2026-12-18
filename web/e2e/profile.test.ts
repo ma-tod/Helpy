@@ -12,11 +12,15 @@ test('parent edits the profile and changes the password', async ({ page }) => {
 	// Details: the new name shows up in the menu too.
 	await page.getByLabel('Name').fill('Sabine Krüger-Lang');
 	await page.getByLabel('Short description (optional)').fill('Mother of two.');
+	await page.getByLabel('Info for the school (optional)').fill('Please email, not phone.');
 	await page.getByRole('button', { name: 'Save changes' }).click();
 	await expect(page.getByText('Changes saved.')).toBeVisible();
 	await expect(page.getByRole('link', { name: /Sabine Krüger-Lang/ })).toBeVisible();
 	await page.reload();
 	await expect(page.getByLabel('Short description (optional)')).toHaveValue('Mother of two.');
+	await expect(page.getByLabel('Info for the school (optional)')).toHaveValue(
+		'Please email, not phone.'
+	);
 
 	// Password: the old one is checked, the new one needs 8 characters.
 	await page.getByLabel('Old password').fill('wrong-password');

@@ -34,7 +34,8 @@ describe('registration form', () => {
 			privileges: 'member',
 			year: '11',
 			price: '10,50',
-			subjects: ['a', 'b']
+			subjects: ['a', 'b'],
+			application: ' I am in 11b. '
 		});
 		expect(form.valid).toBe(true);
 		expect(toRegisterBody(form.data, options)).toMatchObject({
@@ -43,6 +44,7 @@ describe('registration form', () => {
 			year: 11,
 			price: 10.5,
 			subjects: ['a', 'b'],
+			application: 'I am in 11b.',
 			tos_agreed: true
 		});
 	});
@@ -55,7 +57,13 @@ describe('registration form', () => {
 	});
 
 	test('parent only sends the common fields', async () => {
-		const form = await validate({ ...valid, privileges: 'user', year: '11', subjects: 'a' });
+		const form = await validate({
+			...valid,
+			privileges: 'user',
+			year: '11',
+			subjects: 'a',
+			application: 'x'.repeat(1001)
+		});
 		expect(form.valid).toBe(true);
 		expect(toRegisterBody(form.data, options)).toEqual({
 			privileges: 'user',
@@ -86,7 +94,8 @@ describe('registration form', () => {
 			password: 'short',
 			public_bio: 'x'.repeat(301),
 			year: '4',
-			price: '-1'
+			price: '-1',
+			application: 'x'.repeat(1001)
 		});
 		expect(form.valid).toBe(false);
 		expect(form.errors).toEqual({
@@ -95,6 +104,7 @@ describe('registration form', () => {
 			email: ['email_invalid'],
 			password: ['password_short'],
 			public_bio: ['too_long'],
+			application: ['too_long'],
 			year: ['required'],
 			price: ['price_invalid'],
 			tos: ['tos_required']
