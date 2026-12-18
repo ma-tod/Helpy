@@ -1,8 +1,11 @@
-import type { Handle } from '@sveltejs/kit/hooks';
+import { redirect } from '@sveltejs/kit';
+import { sequence, type Handle } from '@sveltejs/kit/hooks';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
+import { guard } from '#lib/server/guard.js';
+import { loadSession } from '#lib/server/session.js';
 
-export const handle: Handle = ({ event, resolve }) =>
+const handleParaglide: Handle = ({ event, resolve }) =>
 	paraglideMiddleware(event.request, ({ request, locale }) =>
 		resolve(
 			{ ...event, request },
@@ -14,3 +17,16 @@ export const handle: Handle = ({ event, resolve }) =>
 			}
 		)
 	);
+
+/** Loads the account from the session cookies and keeps people off pages they may not see. */
+const handleSession: Handle = async ({ event, resolve }) => {
+	const session = await loadSession(event.cookies, event.fetch);
+	event.locals.account = session?.account ?? null;
+	event.locals.token = session?.token ?? null;
+
+	const target = guard(event.route.id, event.locals.account, event.url);
+	if (target) redirect(303, target);
+	return resolve(event);
+};
+
+export const handle = sequence(handleParaglide, handleSession);

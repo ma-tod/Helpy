@@ -138,12 +138,27 @@ async def test_seen_by_admin_only_on_first_get_per_admin(client):
     ]
 
 
-async def test_timeline_of_foreign_hidden_request_is_forbidden(client):
+async def test_timeline_of_foreign_hidden_request_is_not_found(client):
     math = await _subject()
     request = await _create_request(client, await make_account(Privileges.USER), (math, 2))
 
     response = await client.get(f"/requests/{request['id']}/events", headers=_auth(await make_account()))
-    assert response.status_code == 403
+    assert response.status_code == 404
+
+
+async def test_timeline_of_public_request_only_for_owner_and_admins(client):
+    # It holds every earlier version of the info text - members only see the current request.
+    math = await _subject()
+    owner = await make_account(Privileges.USER)
+    request = await _create_request(client, owner, (math, 2))
+    await client.patch(
+        f"/requests/{request['id']}", json={"visibility_status": "public"}, headers=_auth(await _admin())
+    )
+    member = await make_account(Privileges.MEMBER)
+
+    assert (await client.get(f"/requests/{request['id']}", headers=_auth(member))).status_code == 200
+    assert (await client.get(f"/requests/{request['id']}/events", headers=_auth(member))).status_code == 404
+    assert (await client.get(f"/requests/{request['id']}/events", headers=_auth(owner))).status_code == 200
 
 
 # --- feature flags --------------------------------------------------------------------------------

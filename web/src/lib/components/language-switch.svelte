@@ -9,8 +9,9 @@
 <div role="group" aria-label={m.language_switch()} class="flex gap-1">
 	{#each locales as locale (locale)}
 		<Button
-			variant={locale === getLocale() ? 'secondary' : 'ghost'}
+			variant="ghost"
 			size="sm"
+			class={locale === getLocale() ? 'bg-secondary' : ''}
 			aria-pressed={locale === getLocale()}
 			onclick={() => void setLocale(locale)}
 		>

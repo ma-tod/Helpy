@@ -14,6 +14,7 @@ pnpm dev          # http://localhost:5173
 | `pnpm check`     | Type check                                                                  |
 | `pnpm lint`      | Prettier and ESLint (`pnpm format` fixes the formatting)                    |
 | `pnpm test`      | Unit tests                                                                  |
+| `pnpm test:e2e`  | Browser tests with Playwright, see below                                    |
 | `pnpm build`     | Production build in `build/`                                                |
 | `pnpm api:types` | Regenerates the API types, run it after API changes (API has to be running) |
 
@@ -22,3 +23,12 @@ pnpm dev          # http://localhost:5173
 - **UI components**: `src/lib/components/ui` comes from shadcn-svelte, add more with
   `pnpm dlx shadcn-svelte@latest add <name>`.
 - **Configuration**: `API_URL`, see `.env.example`.
+- **Login**: the SvelteKit server keeps the API tokens in httpOnly cookies and loads the account in
+  `src/hooks.server.ts`, which also decides who may see which pages (`src/lib/server/guard.ts`).
+
+## Browser tests
+
+`pnpm test:e2e` builds the website and starts it together with the API (port 8100, database
+`helpy_e2e`). Needs a running MongoDB (`DATABASE_URL` from the root
+`.env`) and once `pnpm exec playwright install chromium`. If the API's Python isn't `python` on the
+`PATH`, point `PYTHON` to it, e.g. `PYTHON=../.venv/Scripts/python.exe` on Windows.

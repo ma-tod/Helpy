@@ -680,6 +680,8 @@ export interface components {
             gender?: components["schemas"]["Gender"] | null;
             /** Public Bio */
             public_bio?: string | null;
+            /** Admin Info */
+            admin_info?: string | null;
             /** Year */
             year?: number | null;
             /** Subjects */
@@ -688,8 +690,6 @@ export interface components {
             price?: number | null;
             /** Admin Notes */
             admin_notes?: string | null;
-            /** Admin Info */
-            admin_info?: string | null;
             approval_status?: components["schemas"]["ApprovalStatus"] | null;
         };
         /** AccountListOut */
@@ -719,6 +719,8 @@ export interface components {
             admin_notes: string;
             /** Admin Info */
             admin_info: string;
+            /** Application */
+            application: string;
             /**
              * Last Online
              * Format: date-time
@@ -753,6 +755,8 @@ export interface components {
             gender?: components["schemas"]["Gender"] | null;
             /** Public Bio */
             public_bio?: string | null;
+            /** Admin Info */
+            admin_info?: string | null;
             /** Year */
             year?: number | null;
             /** Subjects */
@@ -1048,12 +1052,18 @@ export interface components {
              * @default 0
              */
             price: number;
+            /**
+             * Application
+             * @default
+             */
+            application: string;
         };
         /** OfferAcceptOut */
         OfferAcceptOut: {
             id: components["schemas"]["PydanticObjectId"];
             request_id: components["schemas"]["PydanticObjectId"];
             member_id: components["schemas"]["PydanticObjectId"];
+            member?: components["schemas"]["OfferMemberOut"] | null;
             /** Subjects */
             subjects: components["schemas"]["OfferedSubjectOut"][];
             /** Total Hours */
@@ -1093,11 +1103,22 @@ export interface components {
             /** Offers */
             offers: components["schemas"]["OfferOut"][];
         };
+        /**
+         * OfferMemberOut
+         * @description What everyone who may see the offer learns about the member who made it.
+         */
+        OfferMemberOut: {
+            /** Name */
+            name: string;
+            /** Public Bio */
+            public_bio: string;
+        };
         /** OfferOut */
         OfferOut: {
             id: components["schemas"]["PydanticObjectId"];
             request_id: components["schemas"]["PydanticObjectId"];
             member_id: components["schemas"]["PydanticObjectId"];
+            member?: components["schemas"]["OfferMemberOut"] | null;
             /** Subjects */
             subjects: components["schemas"]["OfferedSubjectOut"][];
             /** Total Hours */
@@ -1209,10 +1230,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            created_by: components["schemas"]["PydanticObjectId"];
+            created_by?: components["schemas"]["PydanticObjectId"] | null;
             /** Ended At */
             ended_at: string | null;
-            ended_by: components["schemas"]["PydanticObjectId"] | null;
+            ended_by?: components["schemas"]["PydanticObjectId"] | null;
             /** End Reason */
             end_reason: string | null;
         };

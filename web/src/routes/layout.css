@@ -23,6 +23,7 @@
 	--primary-hover: #e39414;
 	--primary-soft: #fdf1da;
 	--primary-text: #855000;
+	--primary-disabled: #f5d9a6;
 
 	--secondary: #e3e9f0;
 	--secondary-foreground: #1f2328;
@@ -32,9 +33,20 @@
 	--accent-foreground: #1f2328;
 	--info: #2a5c91;
 	--info-soft: #e4edf7;
+	--info-hover: #1b4067;
+
+	/* Controls */
+	--control-border: #b9c0ca;
+	--checkbox-border: #6f7784;
+	--ghost-hover: #e6e9ed;
+	--dark-hover: #3a4049;
+	--block-ended: #c3c9d1;
 
 	--destructive: #b23a2e;
 	--destructive-foreground: #ffffff;
+	--destructive-hover: #962e23;
+	--destructive-text: #9a2f24;
+	--destructive-border: #d9a9a3;
 
 	--border: #e3e6ea;
 	--input: #868e9b;
@@ -82,6 +94,7 @@
 	--color-primary-hover: var(--primary-hover);
 	--color-primary-soft: var(--primary-soft);
 	--color-primary-text: var(--primary-text);
+	--color-primary-disabled: var(--primary-disabled);
 	--color-secondary: var(--secondary);
 	--color-secondary-foreground: var(--secondary-foreground);
 	--color-muted: var(--muted);
@@ -90,8 +103,17 @@
 	--color-accent-foreground: var(--accent-foreground);
 	--color-info: var(--info);
 	--color-info-soft: var(--info-soft);
+	--color-info-hover: var(--info-hover);
+	--color-control-border: var(--control-border);
+	--color-checkbox-border: var(--checkbox-border);
+	--color-ghost-hover: var(--ghost-hover);
+	--color-dark-hover: var(--dark-hover);
+	--color-block-ended: var(--block-ended);
 	--color-destructive: var(--destructive);
 	--color-destructive-foreground: var(--destructive-foreground);
+	--color-destructive-hover: var(--destructive-hover);
+	--color-destructive-text: var(--destructive-text);
+	--color-destructive-border: var(--destructive-border);
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
@@ -115,15 +137,30 @@
 	--color-status-ended-foreground: var(--status-ended-foreground);
 }
 
+/* Layout switches from the mobile header + menu sheet to the sidebar above 860px. */
+@theme {
+	--breakpoint-desktop: 53.8125rem;
+}
+
 @layer base {
 	* {
-		@apply border-border outline-ring/50;
+		@apply border-border;
+	}
+	:focus-visible {
+		outline: 3px solid var(--ring);
+		outline-offset: 2px;
 	}
 	html {
 		@apply font-sans;
 	}
 	body {
-		@apply bg-background text-foreground;
+		@apply bg-background text-base/normal text-foreground;
+	}
+	a {
+		color: var(--info);
+	}
+	a:hover {
+		color: var(--info-hover);
 	}
 }
 

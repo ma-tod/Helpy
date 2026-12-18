@@ -67,11 +67,18 @@ def test_can_be_viewed_by_admin_regardless_of_ownership(client):
     assert request.can_be_viewed_by(admin) is True
 
 
-def test_can_be_viewed_by_stranger_when_public(client):
+def test_can_be_viewed_by_member_when_public(client):
     owner = _account(_OWNER_ID)
-    other = _account(_OTHER_ID)
+    member = _account(_OTHER_ID, Privileges.MEMBER)
     request = _request(owner, visibility=RequestVisibility.PUBLIC)
-    assert request.can_be_viewed_by(other) is True
+    assert request.can_be_viewed_by(member) is True
+
+
+def test_public_request_stays_hidden_from_other_parents(client):
+    owner = _account(_OWNER_ID)
+    other_parent = _account(_OTHER_ID)
+    request = _request(owner, visibility=RequestVisibility.PUBLIC)
+    assert request.can_be_viewed_by(other_parent) is False
 
 
 def test_cannot_be_viewed_by_stranger_when_hidden(client):

@@ -7,8 +7,10 @@ from app.src.domain.account.models import Account
 from app.src.domain.common import link_id
 from app.src.domain.data.partnership_origin import PartnershipOrigin
 from app.src.domain.data.partnership_status import PartnershipStatus
+from app.src.domain.data.privileges import Privileges
 from app.src.domain.partnership.models import Partnership
 from app.src.domain.student.models import Student
+from app.src.domain.visibility import hidden_fields, restricted
 
 
 class PartnershipSubjectIn(BaseModel):
@@ -71,9 +73,10 @@ class PartnershipOut(BaseModel):
     lesson_minutes: int
     status: PartnershipStatus
     created_at: datetime
-    created_by: PydanticObjectId
+    # Admin-only: would reveal which admin acted (account ids are guessable).
+    created_by: PydanticObjectId | None = restricted(Privileges.ADMIN, default=None)
     ended_at: datetime | None
-    ended_by: PydanticObjectId | None
+    ended_by: PydanticObjectId | None = restricted(Privileges.ADMIN, default=None)
     end_reason: str | None
 
     @staticmethod
@@ -107,10 +110,10 @@ class PartnershipOut(BaseModel):
             ended_by=link_id(partnership.ended_by) if partnership.ended_by is not None else None,
             end_reason=partnership.end_reason,
         )
-        exclude = None
+        exclude: dict = {name: True for name in hidden_fields(PartnershipOut, viewer=viewer.privileges)}
         if not (viewer.isAdmin or contacts_visible):
-            exclude = {"student": {"email"}, "student_owner": {"email"}}
-        return out.model_dump(mode="json", exclude=exclude)
+            exclude |= {"student": {"email"}, "student_owner": {"email"}}
+        return out.model_dump(mode="json", exclude=exclude or None)
 
 
 class PartnershipListOut(BaseModel):

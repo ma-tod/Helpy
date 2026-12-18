@@ -7,17 +7,17 @@
 		class: className,
 		children,
 		...restProps
-	}: WithElementRef<HTMLAttributes<HTMLDivElement>> = $props();
+	}: WithElementRef<HTMLAttributes<HTMLHeadingElement>> = $props();
 </script>
 
-<div
+<h2
 	bind:this={ref}
 	data-slot="card-title"
 	class={cn(
-		'font-heading text-base leading-normal font-medium group-data-[size=sm]/card:text-sm',
+		'font-heading text-[19px] leading-snug font-bold desktop:text-[22px] desktop:group-data-[size=sm]/card:text-xl',
 		className
 	)}
 	{...restProps}
 >
 	{@render children?.()}
-</div>
+</h2>

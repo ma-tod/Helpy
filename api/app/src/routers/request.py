@@ -15,6 +15,7 @@ from starlette.status import (
 
 from app.src.domain.account.models import Account
 from app.src.domain.data.event_type import EventItemType, EventType
+from app.src.domain.data.privileges import Privileges
 from app.src.domain.data.visibility_status import RequestVisibility
 from app.src.domain.event.schemas import EventListOut
 from app.src.domain.request.models import Request
@@ -34,7 +35,6 @@ from resources.strings import (
     NOT_ALLOWED_TO_DELETE_REQUEST,
     NOT_ALLOWED_TO_EDIT_ADMIN_FIELDS,
     NOT_ALLOWED_TO_EDIT_REQUEST,
-    NOT_ALLOWED_TO_VIEW_REQUEST,
     REQUEST_CHANGED_CONCURRENTLY,
     REQUEST_NOT_FOUND,
     REQUEST_NOT_OPEN,
@@ -49,7 +49,7 @@ async def _get_visible_or_404(request_id: PydanticObjectId, account: Account) ->
     if request is None or request.deleted:
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=REQUEST_NOT_FOUND)
     if not request.can_be_viewed_by(account):
-        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_VIEW_REQUEST)
+        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=REQUEST_NOT_FOUND)
     return request
 
 
@@ -83,13 +83,16 @@ async def list_requests(own: bool = False, account: Account = Depends(get_accoun
     filters: list[Any] = [Request.deleted == False]
     if own:
         filters.append({"created_by.$id": account.id})
-    elif not account.isAdmin:
+    elif account.privileges == Privileges.MEMBER:
         filters.append(
             Or(
                 {"created_by.$id": account.id},
                 And(Request.visibility_status == RequestVisibility.PUBLIC, Request.closed == False),
             )
         )
+    elif not account.isAdmin:
+        # Parents/teachers only see their own (see Request.can_be_viewed_by).
+        filters.append({"created_by.$id": account.id})
 
     requests = await Request.find(*filters).to_list()
     results = [RequestOut.serialize(request, account) for request in requests]
@@ -114,7 +117,9 @@ async def get_request(request_id: PydanticObjectId, account: Account = Depends(g
 )
 async def get_request_events(request_id: PydanticObjectId, account: Account = Depends(get_account)) -> dict[str, Any]:
     request = await _get_visible_or_404(request_id, account)
-    hidden = hidden_fields(RequestOut, viewer=account.privileges)
+    if not request.history_visible_to(account):
+        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=REQUEST_NOT_FOUND)
+    hidden = hidden_fields(RequestOut, viewer=account.privileges, is_self=request.is_owner(account))
     return await timeline(EventItemType.REQUEST, request.id, account, hidden)
 
 
@@ -125,9 +130,8 @@ async def update_request(
     request_id: PydanticObjectId, payload: RequestUpdate, account: Account = Depends(get_account)
 ) -> dict[str, Any]:
     request = await Request.get(request_id)
-    if request is None or request.deleted:
+    if request is None or request.deleted or not request.can_be_viewed_by(account):
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=REQUEST_NOT_FOUND)
-
     if not account.isAdmin and not request.is_owner(account):
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_EDIT_REQUEST)
 
@@ -165,7 +169,7 @@ async def update_request(
 @router.delete("/{request_id}", status_code=HTTP_204_NO_CONTENT)
 async def delete_request(request_id: PydanticObjectId, account: Account = Depends(get_account)) -> None:
     request = await Request.get(request_id)
-    if request is None or request.deleted:
+    if request is None or request.deleted or not request.can_be_viewed_by(account):
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=REQUEST_NOT_FOUND)
     if not account.isAdmin and not request.is_owner(account):
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_DELETE_REQUEST)

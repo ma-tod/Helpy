@@ -1,5 +1,6 @@
 <script lang="ts">
 	import favicon from '#lib/assets/favicon.svg';
+	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import './layout.css';
 	import type { LayoutProps } from './$types';
@@ -13,3 +14,4 @@
 </svelte:head>
 
 {@render children()}
+<Toaster />

@@ -8,18 +8,21 @@
 		children,
 		size = 'default',
 		...restProps
-	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & { size?: 'default' | 'sm' } = $props();
+	}: WithElementRef<HTMLAttributes<HTMLElement>> & {
+		/** `sm` for the cards on overview pages (24px instead of 32px padding). */
+		size?: 'default' | 'sm';
+	} = $props();
 </script>
 
-<div
+<section
 	bind:this={ref}
 	data-slot="card"
 	data-size={size}
 	class={cn(
-		'group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground shadow-xs ring-1 ring-foreground/10 [--card-spacing:--spacing(6)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(4)] *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl',
+		'group/card flex min-w-0 flex-col gap-4 rounded-2xl border bg-card py-(--card-spacing) text-card-foreground [--card-spacing:18px] desktop:gap-5 desktop:rounded-xl desktop:[--card-spacing:--spacing(8)] desktop:data-[size=sm]:[--card-spacing:--spacing(6)]',
 		className
 	)}
 	{...restProps}
 >
 	{@render children?.()}
-</div>
+</section>

@@ -180,6 +180,8 @@ async def list_accounts(
 
 @router.get("/{account_id}", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _ACCOUNT_RESPONSE})
 async def get_account_by_id(account_id: PydanticObjectId, viewer: Account = Depends(get_account)) -> dict[str, Any]:
+    if not viewer.isAdmin and viewer.id != account_id:
+        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=ACCOUNT_NOT_FOUND)
     account = await _get_or_404(account_id, viewer)
     return AccountOut.serialize(account, viewer=viewer)
 

@@ -58,6 +58,16 @@ router = APIRouter(prefix="/offers", tags=["offers"])
 _OFFER_RESPONSE = {"model": OfferOut}
 
 
+async def _members_by_id(offers: list[Offer]) -> dict:
+    ids = list({link_id(o.member) for o in offers})
+    return {a.id: a for a in await Account.find({"_id": {"$in": ids}}, with_children=True).to_list()}
+
+
+async def _serialize(offer: Offer, request: Request, viewer: Account) -> dict:
+    members = await _members_by_id([offer])
+    return OfferOut.serialize(offer, request, viewer=viewer, member=members.get(link_id(offer.member)))
+
+
 async def _get_visible_or_404(offer_id: PydanticObjectId, account: Account) -> tuple[Offer, Request]:
     offer = await Offer.get(offer_id)
     request = await Request.get(link_id(offer.request)) if offer is not None and not offer.deleted else None
@@ -154,7 +164,7 @@ async def create_offer(payload: OfferCreate, account: Account = Depends(get_acco
         additional_info=payload.additional_info,
     ).insert()
     await record_event(EventType.OFFER_CREATED, offer.id, account)
-    return OfferOut.serialize(offer, request, viewer=account)
+    return await _serialize(offer, request, account)
 
 
 @router.get("", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": OfferListOut}})
@@ -182,7 +192,13 @@ async def list_offers(
     requests = {
         r.id: r for r in await Request.find({"_id": {"$in": list({link_id(o.request) for o in offers})}}).to_list()
     }
-    return {"offers": [OfferOut.serialize(o, requests[link_id(o.request)], viewer=account) for o in offers]}
+    members = await _members_by_id(offers)
+    return {
+        "offers": [
+            OfferOut.serialize(o, requests[link_id(o.request)], viewer=account, member=members.get(link_id(o.member)))
+            for o in offers
+        ]
+    }
 
 
 @router.get("/{offer_id}", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _OFFER_RESPONSE})
@@ -190,7 +206,7 @@ async def get_offer(offer_id: PydanticObjectId, account: Account = Depends(get_a
     offer, request = await _get_visible_or_404(offer_id, account)
     if account.isAdmin:
         await record_seen_by_admin(EventType.OFFER_SEEN_BY_ADMIN, offer.id, account)
-    return OfferOut.serialize(offer, request, viewer=account)
+    return await _serialize(offer, request, account)
 
 
 @router.get(
@@ -221,7 +237,7 @@ async def update_offer(
 
     await offer.save()
     await record_changes(EventType.OFFER_UPDATED, offer.id, account, before, OfferOut.snapshot(offer))
-    return OfferOut.serialize(offer, request, viewer=account)
+    return await _serialize(offer, request, account)
 
 
 @router.post(
@@ -237,7 +253,7 @@ async def withdraw_offer(offer_id: PydanticObjectId, account: Account = Depends(
     offer.responded_at = utc_now()
     await offer.save()
     await record_event(EventType.OFFER_WITHDRAWN, offer.id, account)
-    return OfferOut.serialize(offer, request, viewer=account)
+    return await _serialize(offer, request, account)
 
 
 @router.post(
@@ -270,7 +286,7 @@ async def resubmit_offer(offer_id: PydanticObjectId, account: Account = Depends(
     # Only what it was shrunk to - the status change is what the event itself says.
     changes = {k: v for k, v in diff(before, OfferOut.snapshot(offer)).items() if k not in {"status", "responded_at"}}
     await record_event(EventType.OFFER_RESUBMITTED, offer.id, account, {"changes": changes} if changes else None)
-    return OfferOut.serialize(offer, request, viewer=account)
+    return await _serialize(offer, request, account)
 
 
 @router.post(
@@ -289,7 +305,7 @@ async def forward_offer(offer_id: PydanticObjectId, admin: Account = Depends(get
     offer.status = OfferStatus.FORWARDED
     await offer.save()
     await record_event(EventType.OFFER_FORWARDED, offer.id, admin)
-    return OfferOut.serialize(offer, request, viewer=admin)
+    return await _serialize(offer, request, admin)
 
 
 @router.post(
@@ -312,7 +328,7 @@ async def accept(offer_id: PydanticObjectId, account: Account = Depends(get_acco
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=OFFER_NO_LONGER_FITS.format(reason=err)) from err
     except RevisionIdWasChanged as err:
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=REQUEST_CHANGED_CONCURRENTLY) from err
-    return {**OfferOut.serialize(offer, request, viewer=account), "partnership_id": str(partnership.id)}
+    return {**await _serialize(offer, request, account), "partnership_id": str(partnership.id)}
 
 
 @router.post(
@@ -328,4 +344,4 @@ async def decline(offer_id: PydanticObjectId, account: Account = Depends(get_acc
     offer.responded_at = utc_now()
     await offer.save()
     await record_event(EventType.OFFER_DECLINED, offer.id, account)
-    return OfferOut.serialize(offer, request, viewer=account)
+    return await _serialize(offer, request, account)
