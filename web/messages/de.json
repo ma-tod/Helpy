@@ -330,5 +330,41 @@
 	"overview_since": "seit {date}",
 	"overview_no_open_requests": "Gerade keine offenen Anfragen.",
 	"overview_no_students": "Noch keine Schüler. Leg einen an, um Nachhilfe anzufragen.",
-	"overview_no_partnerships": "Noch keine aktiven Partnerschaften."
+	"overview_no_partnerships": "Noch keine aktiven Partnerschaften.",
+	"find_title": "Anfragen finden",
+	"find_intro": "Hier suchen andere Hilfe. Wer dahintersteckt, erfährst du erst, wenn dein Angebot angenommen ist.",
+	"find_filter_label": "Nach Fach filtern",
+	"find_all": "Alle",
+	"find_hours_open": "{hours} Std. offen",
+	"find_make_offer": "Angebot machen",
+	"find_offered": "Du hast ein Angebot gemacht",
+	"find_view_offer": "Dein Angebot ansehen",
+	"find_empty_title": "Gerade keine Anfragen",
+	"find_empty_text": "Sobald jemand Nachhilfe sucht, erscheint die Anfrage hier.",
+	"find_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "1 Anfrage",
+				"countPlural=other": "{count} Anfragen"
+			}
+		}
+	],
+	"offer_form_title": "Angebot machen",
+	"offer_form_what": "Was übernimmst du?",
+	"offer_form_open": "{hours} Std. pro Woche offen",
+	"offer_form_hours": "Stunden pro Woche für {subject}",
+	"offer_form_less": "Eine Stunde weniger",
+	"offer_form_more": "Eine Stunde mehr",
+	"offer_form_price_message": "Preis und Nachricht",
+	"offer_form_message_title": "Nachricht",
+	"offer_form_message": "Nachricht (freiwillig)",
+	"offer_form_message_hint": "Das lesen die Schule und die Person, die Hilfe sucht. {count} von {max} Zeichen",
+	"offer_form_submit": "Angebot abschicken",
+	"offer_form_sent": "Angebot abgeschickt. Deine Schule prüft es jetzt.",
+	"offer_the_request": "Die Anfrage",
+	"offer_next_1": "Die Schule prüft dein Angebot",
+	"offer_next_2": "Sie leitet es weiter",
+	"offer_next_3": "Die anfragende Person entscheidet"
 }

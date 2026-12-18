@@ -170,3 +170,22 @@ export const passwordSchema = z.object({
 	old_password: z.string().min(1, message('required')),
 	new_password: z.string().min(PASSWORD_MIN, message('password_short'))
 });
+
+export const offerSchema = z.object({
+	row_ids: z.array(z.string()),
+	subject_ids: z.array(z.string()).min(1, message('required')),
+	hours: z.array(
+		z
+			.number(message('invalid'))
+			.int(message('invalid'))
+			.min(HOURS_MIN, message('invalid'))
+			.max(HOURS_MAX, message('invalid'))
+	),
+	price: z
+		.string()
+		.trim()
+		.refine((value) => parsePrice(value) !== null, message('price_invalid')),
+	additional_info: z.string().trim().max(INFO_MAX, message('too_long'))
+});
+
+export type OfferData = z.output<typeof offerSchema>;

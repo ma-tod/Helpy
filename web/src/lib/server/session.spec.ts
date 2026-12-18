@@ -44,6 +44,11 @@ describe('guard', () => {
 		expect(guard('/(app)/(parent)/students', account('admin'), url)).toBe('/');
 		expect(guard('/(app)/(parent)/students', account('teacher'), url)).toBeNull();
 	});
+	test('tutor screens only for members', () => {
+		expect(guard('/(app)/(member)/find-requests', account('user'), url)).toBe('/');
+		expect(guard('/(app)/(member)/find-requests', account('admin'), url)).toBe('/');
+		expect(guard('/(app)/(member)/find-requests', account('member'), url)).toBeNull();
+	});
 	test('login and registration only when logged out', () => {
 		expect(guard('/(auth)/login', account('user'), url)).toBe('/');
 		expect(guard('/(auth)/login', null, url)).toBeNull();

@@ -330,5 +330,41 @@
 	"overview_since": "since {date}",
 	"overview_no_open_requests": "No open requests right now.",
 	"overview_no_students": "No students yet. Add one to ask for tutoring.",
-	"overview_no_partnerships": "No active partnerships yet."
+	"overview_no_partnerships": "No active partnerships yet.",
+	"find_title": "Find requests",
+	"find_intro": "Others are looking for help here. You'll only learn who it is once your offer is accepted.",
+	"find_filter_label": "Filter by subject",
+	"find_all": "All",
+	"find_hours_open": "{hours} h open",
+	"find_make_offer": "Make an offer",
+	"find_offered": "You made an offer",
+	"find_view_offer": "View your offer",
+	"find_empty_title": "No requests right now",
+	"find_empty_text": "As soon as someone asks for tutoring, it shows up here.",
+	"find_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "1 request",
+				"countPlural=other": "{count} requests"
+			}
+		}
+	],
+	"offer_form_title": "Make an offer",
+	"offer_form_what": "What do you take on?",
+	"offer_form_open": "{hours} h per week open",
+	"offer_form_hours": "Hours per week for {subject}",
+	"offer_form_less": "One hour less",
+	"offer_form_more": "One hour more",
+	"offer_form_price_message": "Price and message",
+	"offer_form_message_title": "Message",
+	"offer_form_message": "Message (optional)",
+	"offer_form_message_hint": "The school and the person looking for help read this. {count} of {max} characters",
+	"offer_form_submit": "Send offer",
+	"offer_form_sent": "Offer sent. Your school checks it now.",
+	"offer_the_request": "The request",
+	"offer_next_1": "Your school checks your offer",
+	"offer_next_2": "It forwards it",
+	"offer_next_3": "The person looking for help decides"
 }

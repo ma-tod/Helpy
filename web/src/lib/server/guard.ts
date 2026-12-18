@@ -15,6 +15,8 @@ export function guard(routeId: string | null, account: Account | null, url: URL)
 		if (routeId.startsWith('/(app)/(parent)') && !PARENT_ROLES.includes(account.privileges)) {
 			return '/';
 		}
+		// Screens of tutors (find requests, my offers, reports).
+		if (routeId.startsWith('/(app)/(member)') && account.privileges !== 'member') return '/';
 		return null;
 	}
 	if (routeId.startsWith('/(auth)')) {

@@ -56,7 +56,8 @@ export async function subjectId(label: string) {
 export async function publicRequest(
 	parentToken: string,
 	subjects: { label: string; hours: number }[],
-	student = 'Emil Krüger'
+	student = 'Emil Krüger',
+	public_info = ''
 ) {
 	const { id: student_id } = await api<{ id: string }>(
 		'POST',
@@ -71,7 +72,8 @@ export async function publicRequest(
 			student_id,
 			subjects: await Promise.all(
 				subjects.map(async (s) => ({ subject_id: await subjectId(s.label), hours: s.hours }))
-			)
+			),
+			public_info
 		},
 		parentToken
 	);
