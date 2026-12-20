@@ -1,4 +1,4 @@
-<script lang="ts">
+<script lang="ts" generics="T extends StudentData">
 	import { intProxy, type SuperForm } from 'sveltekit-superforms';
 	import Field from '#lib/components/field.svelte';
 	import NativeSelect from '#lib/components/native-select.svelte';
@@ -7,11 +7,12 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import type { StudentData } from './schema';
 
-	/** Name, gender, year and email of a student; for the dialogs that add or edit one. */
-	let { superform }: { superform: SuperForm<StudentData> } = $props();
+	/** Name, gender, year and email of a student; for every form that adds or edits one. */
+	let { superform }: { superform: SuperForm<T> } = $props();
 
 	// svelte-ignore state_referenced_locally
-	const { form, errors } = superform;
+	// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- ESLint sees the generic as any
+	const { form, errors } = superform as unknown as SuperForm<StudentData>;
 	const year = intProxy(form, 'year', { empty: 'undefined' });
 </script>
 

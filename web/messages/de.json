@@ -62,6 +62,7 @@
 	"year_option": "Klasse {year}",
 	"error_required": "Bitte ausfüllen.",
 	"error_email_invalid": "Das sieht nicht nach einer E-Mail-Adresse aus.",
+	"error_email_not_removable": "Eine E-Mail-Adresse lässt sich noch nicht entfernen, nur ändern.",
 	"error_email_taken": "Mit dieser Adresse gibt es schon einen Account.",
 	"error_password_short": "Das ist zu kurz. Nimm mindestens 8 Zeichen.",
 	"error_price_invalid": "Gib einen Preis wie 10 oder 10,50 ein.",

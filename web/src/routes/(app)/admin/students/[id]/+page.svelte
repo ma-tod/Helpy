@@ -1,9 +1,11 @@
 <script lang="ts">
+	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import { resolve } from '$app/paths';
 	import BackLink from '#lib/components/back-link.svelte';
 	import OverviewRow from '#lib/components/overview/overview-row.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import StatusBadge from '#lib/components/status-badge.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { formatDate } from '#lib/format.js';
 	import { genderLabels } from '#lib/forms.js';
@@ -25,6 +27,9 @@
 <svelte:head><title>{s.name} · {m.app_name()}</title></svelte:head>
 
 {#snippet actions()}
+	<Button variant="outline" href={resolve('/(app)/admin/students/[id]/edit', { id: s.id })}>
+		<PencilIcon />{m.edit()}
+	</Button>
 	<DeleteStudent name={s.name} summary={data.summary} />
 {/snippet}
 
