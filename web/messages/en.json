@@ -659,5 +659,13 @@
 	"partnerships_none_here": "No partnerships here.",
 	"partnerships_origin_offer": "Offer",
 	"partnerships_origin_direct": "Added by the school",
-	"partnerships_origin_draft": "Report"
+	"partnerships_origin_draft": "Report",
+	"partnership_no_email": "No email given",
+	"partnership_student_owner": "Added the student",
+	"partnership_end_text_admin": "This can't be undone. Everyone involved sees the reason.",
+	"partnership_end_text_request": "The hours don't go back to the request; if tutoring is still needed, create a new one.",
+	"partnership_delete_title": "Delete this partnership?",
+	"partnership_delete_text": "Only for entries made by mistake: nobody sees the partnership anymore. This can't be undone.",
+	"partnership_delete_text_active": "If the tutoring is over, end it instead.",
+	"partnership_deleted": "Partnership deleted."
 }

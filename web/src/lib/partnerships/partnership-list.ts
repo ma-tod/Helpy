@@ -1,3 +1,4 @@
+import { m } from '#lib/paraglide/messages.js';
 import type { Partnership } from '#lib/server/api/client.js';
 
 export const PARTNERSHIP_TABS = ['active', 'ended'] as const;
@@ -20,6 +21,13 @@ export function toPartnershipRow(p: Partnership, subjectLabel: (id: string) => s
 	};
 }
 export type PartnershipRow = ReturnType<typeof toPartnershipRow>;
+
+/** Where a partnership came from, in an admin's words. */
+export const adminOrigins: Record<PartnershipRow['origin'], () => string> = {
+	offer: m.partnerships_origin_offer,
+	direct: m.partnerships_origin_direct,
+	draft: m.partnerships_origin_draft
+};
 
 /**
  * The admin's list: partnerships whose student, owner or tutor contains `search`, narrowed to the tab. `counts` are

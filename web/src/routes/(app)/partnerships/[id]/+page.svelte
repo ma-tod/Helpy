@@ -1,22 +1,14 @@
 <script lang="ts">
-	import CircleStopIcon from '@lucide/svelte/icons/circle-stop';
-	import { toast } from 'svelte-sonner';
-	import { superForm } from 'sveltekit-superforms';
 	import { resolve } from '$app/paths';
-	import Alert from '#lib/components/alert.svelte';
 	import BackLink from '#lib/components/back-link.svelte';
-	import Field from '#lib/components/field.svelte';
 	import SubjectHoursList from '#lib/components/subject-hours-list.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import StatusBadge from '#lib/components/status-badge.svelte';
 	import Timeline from '#lib/components/timeline.svelte';
-	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { firstName, formatDate, formatPrice } from '#lib/format.js';
-	import { INFO_MAX, errorText } from '#lib/forms.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import EndPartnership from '#lib/partnerships/end-partnership.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -26,26 +18,19 @@
 		m.partnership_title({ student: firstName(p.student.name), member: firstName(p.member.name) })
 	);
 	const origins = { offer: m.origin_offer, direct: m.origin_direct, draft: m.origin_draft };
-
-	let ending = $state(false);
-	// svelte-ignore state_referenced_locally
-	const { form, errors, message, submitting, enhance } = superForm(data.form, {
-		onResult({ result }) {
-			if (result.type === 'redirect') {
-				ending = false;
-				toast.success(m.partnership_ended());
-			}
-		}
-	});
 </script>
 
 <svelte:head><title>{title} · {m.app_name()}</title></svelte:head>
 
 {#snippet actions()}
 	{#if p.active}
-		<Button variant="destructive-outline" onclick={() => (ending = true)}>
-			<CircleStopIcon />{m.partnership_end()}
-		</Button>
+		<EndPartnership data={data.form}>
+			{#snippet text()}
+				{data.asTutor
+					? m.partnership_end_text_tutor({ student: firstName(p.student.name) })
+					: m.partnership_end_text({ member: firstName(p.member.name) })}
+			{/snippet}
+		</EndPartnership>
 	{/if}
 {/snippet}
 
@@ -170,42 +155,3 @@
 		<Timeline entries={data.timeline} />
 	</div>
 </div>
-
-<AlertDialog.Root bind:open={ending}>
-	<AlertDialog.Content>
-		<AlertDialog.Header>
-			<AlertDialog.Title>{m.partnership_end_title()}</AlertDialog.Title>
-			<AlertDialog.Description>
-				{data.asTutor
-					? m.partnership_end_text_tutor({ student: firstName(p.student.name) })
-					: m.partnership_end_text({ member: firstName(p.member.name) })}
-			</AlertDialog.Description>
-		</AlertDialog.Header>
-		<form method="POST" action="?/end" novalidate class="flex flex-col gap-5" use:enhance>
-			{#if $message === 'changed'}
-				<Alert tone="error" title={m.form_changed()} />
-			{/if}
-			<Field
-				id="end-reason"
-				label={m.partnership_end_reason()}
-				hint={m.partnership_end_reason_hint({ count: $form.end_reason.length, max: INFO_MAX })}
-				error={errorText($errors.end_reason)}
-			>
-				{#snippet children(props)}
-					<Textarea
-						{...props}
-						name="end_reason"
-						maxlength={INFO_MAX}
-						bind:value={$form.end_reason}
-					/>
-				{/snippet}
-			</Field>
-			<AlertDialog.Footer>
-				<AlertDialog.Cancel>{m.back()}</AlertDialog.Cancel>
-				<Button type="submit" variant="destructive" disabled={$submitting}>
-					<CircleStopIcon />{m.partnership_end()}
-				</Button>
-			</AlertDialog.Footer>
-		</form>
-	</AlertDialog.Content>
-</AlertDialog.Root>

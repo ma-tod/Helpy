@@ -148,4 +148,16 @@ describe('partnershipTimeline', () => {
 		expect(entries[0].note).toBe('Exams are over.');
 		expect(entries[1].changes).toEqual([{ label: 'Maths', before: '2 h', after: '1 h' }]);
 	});
+
+	it('names who did it for admins', () => {
+		const [ended, created] = partnershipTimeline(
+			[
+				event('partnership.created', '2026-11-03T16:25:00Z', {}, 'me'),
+				event('partnership.ended', '2026-12-01T10:00:00Z', { end_reason: 'Over.' }, 'p')
+			],
+			{ ...options, names: new Map([['p', 'Sabine']]) }
+		);
+		expect(ended.by).toBe('Sabine');
+		expect(created.byYou).toBe(true);
+	});
 });

@@ -4,10 +4,12 @@
 	import ListFilter from '#lib/components/list-filter.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import SubjectHoursList from '#lib/components/subject-hours-list.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { formatDate } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import {
 		PARTNERSHIP_TABS,
+		adminOrigins,
 		partnershipList,
 		type PartnershipRow,
 		type PartnershipStatus
@@ -19,11 +21,6 @@
 	const tabLabel: Record<PartnershipStatus, (inputs: { count: number }) => string> = {
 		active: m.partnerships_tab_active,
 		ended: m.partnerships_tab_ended
-	};
-	const origins: Record<PartnershipRow['origin'], () => string> = {
-		offer: m.partnerships_origin_offer,
-		direct: m.partnerships_origin_direct,
-		draft: m.partnerships_origin_draft
 	};
 
 	let search = $state(page.url.searchParams.get('q') ?? '');
@@ -40,6 +37,20 @@
 	<span class="block break-words text-muted-foreground">
 		{m.year_option({ year: partnership.year })} · {partnership.owner}
 	</span>
+{/snippet}
+
+{#snippet open(partnership: PartnershipRow)}
+	<Button
+		variant="outline"
+		size="sm"
+		href={resolve('/(app)/admin/partnerships/[id]', { id: partnership.id })}
+		aria-label="{m.account_open()}: {m.partnership_title({
+			student: partnership.student,
+			member: partnership.member
+		})}"
+	>
+		{m.account_open()}
+	</Button>
 {/snippet}
 
 {#snippet subjects(partnership: PartnershipRow)}
@@ -81,6 +92,7 @@
 						{#if tab === 'ended'}
 							<th scope="col" class="px-4 py-3.5 font-semibold">{m.partnership_end_date()}</th>
 						{/if}
+						<th scope="col"><span class="sr-only">{m.account_open()}</span></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -89,11 +101,12 @@
 							<th scope="row" class="px-4 py-3 font-normal">{@render student(partnership)}</th>
 							<td class="px-4 py-3 break-words">{partnership.member}</td>
 							<td class="px-4 py-3">{@render subjects(partnership)}</td>
-							<td class="px-4 py-3">{origins[partnership.origin]()}</td>
+							<td class="px-4 py-3">{adminOrigins[partnership.origin]()}</td>
 							<td class="px-4 py-3 whitespace-nowrap">{formatDate(partnership.createdAt)}</td>
 							{#if partnership.endedAt}
 								<td class="px-4 py-3 whitespace-nowrap">{formatDate(partnership.endedAt)}</td>
 							{/if}
+							<td class="py-3 pr-4 text-right">{@render open(partnership)}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -109,7 +122,7 @@
 						<dt class="text-muted-foreground">{m.partnership_tutor()}</dt>
 						<dd class="min-w-0 break-words">{partnership.member}</dd>
 						<dt class="text-muted-foreground">{m.partnership_origin()}</dt>
-						<dd>{origins[partnership.origin]()}</dd>
+						<dd>{adminOrigins[partnership.origin]()}</dd>
 						<dt class="text-muted-foreground">{m.partnership_start()}</dt>
 						<dd>{formatDate(partnership.createdAt)}</dd>
 						{#if partnership.endedAt}
@@ -117,6 +130,7 @@
 							<dd>{formatDate(partnership.endedAt)}</dd>
 						{/if}
 					</dl>
+					<div class="mt-4">{@render open(partnership)}</div>
 				</li>
 			{/each}
 		</ul>

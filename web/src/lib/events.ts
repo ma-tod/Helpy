@@ -70,6 +70,12 @@ function subjectChanges(
 		}));
 }
 
+/** Who did it, from every account's name by id; only admins have those. */
+function actorName(event: ApiEvent, names?: Map<string, string>): string | undefined {
+	if (!names || !event.actor_id) return undefined;
+	return names.get(event.actor_id) ?? m.requests_owner_deleted();
+}
+
 /**
  * A request's history, newest first. The API leaves out what a parent can't see (visibility, admin notes). Admins
  * pass `names`, every account's name by id, to see who did something.
@@ -87,10 +93,7 @@ export function requestTimeline(
 			id: event.id,
 			at: event.at,
 			byYou: !!me && event.actor_id === me,
-			by:
-				names && event.actor_id
-					? (names.get(event.actor_id) ?? m.requests_owner_deleted())
-					: undefined
+			by: actorName(event, names)
 		};
 		const causedByOffer = !!event.data.caused_by;
 		switch (event.type) {
@@ -294,13 +297,22 @@ export function reportTimeline(
 		.sort((a, b) => b.at.localeCompare(a.at));
 }
 
-/** A partnership's history, newest first. */
+/** A partnership's history, newest first. Admins pass `names` as for a request's history. */
 export function partnershipTimeline(
 	events: ApiEvent[],
-	{ subjectLabel, me }: { subjectLabel: (id: string) => string; me: string }
+	{
+		subjectLabel,
+		me,
+		names
+	}: { subjectLabel: (id: string) => string; me: string; names?: Map<string, string> }
 ): TimelineEntry[] {
 	const entries = events.map((event): TimelineEntry | null => {
-		const base = { id: event.id, at: event.at, byYou: !!me && event.actor_id === me };
+		const base = {
+			id: event.id,
+			at: event.at,
+			byYou: !!me && event.actor_id === me,
+			by: actorName(event, names)
+		};
 		switch (event.type) {
 			case 'partnership.created':
 				return { ...base, icon: 'partnership', title: m.event_partnership_created(), changes: [] };

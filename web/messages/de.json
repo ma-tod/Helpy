@@ -659,5 +659,13 @@
 	"partnerships_none_here": "Keine Partnerschaften hier.",
 	"partnerships_origin_offer": "Angebot",
 	"partnerships_origin_direct": "Von der Schule angelegt",
-	"partnerships_origin_draft": "Meldung"
+	"partnerships_origin_draft": "Meldung",
+	"partnership_no_email": "Keine E-Mail angegeben",
+	"partnership_student_owner": "Hat den Schüler angelegt",
+	"partnership_end_text_admin": "Das lässt sich nicht rückgängig machen. Alle Beteiligten sehen den Grund.",
+	"partnership_end_text_request": "Die Stunden kommen nicht zurück in die Anfrage. Wird noch Nachhilfe gebraucht, leg eine neue an.",
+	"partnership_delete_title": "Partnerschaft löschen?",
+	"partnership_delete_text": "Nur für Einträge, die aus Versehen entstanden sind: Danach sieht niemand mehr die Partnerschaft. Das lässt sich nicht rückgängig machen.",
+	"partnership_delete_text_active": "Ist die Nachhilfe vorbei, beende sie stattdessen.",
+	"partnership_deleted": "Partnerschaft gelöscht."
 }

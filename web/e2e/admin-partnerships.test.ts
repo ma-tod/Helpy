@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { e2eAdmin } from '../playwright.config';
 import { adminToken, api } from './api';
-import { logIn, newMember, newParent, subjectId } from './helpers';
+import { forwardedOffer, logIn, newMember, newParent, publicRequest, subjectId } from './helpers';
 
 /** A partnership made by the school, without request and offer. */
 async function partnership(parentToken: string, member_id: string, student: string) {
@@ -55,4 +55,83 @@ test('admin finds partnerships by status and search', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await expect(page.getByRole('listitem').filter({ hasText: `Paul ${run}` })).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('admin ends a partnership and deletes it', async ({ page }) => {
+	const run = Date.now();
+	const parent = await newParent(`Sabine ${run}`);
+	const tutor = await newMember(`Jonas ${run}`);
+	const hours = [{ label: 'Maths', hours: 2 }];
+	const request = await publicRequest(parent.token, hours, `Emil ${run}`);
+	const offer = await forwardedOffer(tutor.token, request, hours, 10);
+	await api('POST', `/offers/${offer}/accept`, undefined, parent.token);
+
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto(`/admin/partnerships?q=${run}`);
+	await page.getByRole('link', { name: `Open: Emil ${run} and Jonas ${run}` }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Emil and Jonas');
+	await expect(page.getByText('€10 per hour')).toBeVisible();
+	for (const { email } of [parent, tutor]) {
+		await expect(page.getByRole('link', { name: email })).toBeVisible();
+	}
+	await expect(page.getByRole('link', { name: `Jonas ${run}` })).toHaveAttribute(
+		'href',
+		/^\/admin\/tutors\//
+	);
+	await expect(page.getByRole('link', { name: 'Offer', exact: true })).toHaveAttribute(
+		'href',
+		`/admin/requests/${request}`
+	);
+	// The history says who accepted it.
+	await expect(page.getByText(`· Sabine ${run}`)).toBeVisible();
+
+	const dialog = page.getByRole('alertdialog');
+	await page.getByRole('button', { name: 'End partnership' }).click();
+	await expect(dialog).toContainText("The hours don't go back to the request");
+	await dialog.getByRole('button', { name: 'End partnership' }).click();
+	await expect(dialog.getByLabel('Reason')).toBeFocused();
+	await dialog.getByLabel('Reason').fill('Exams are over.');
+	await dialog.getByRole('button', { name: 'End partnership' }).click();
+	await expect(page.getByText('Partnership ended.')).toBeVisible();
+	await expect(dialog).toBeHidden();
+	await expect(page.getByText('Exams are over.').first()).toBeVisible();
+	await expect(page.getByRole('button', { name: 'End partnership' })).toHaveCount(0);
+
+	await page.getByRole('button', { name: 'Delete' }).click();
+	await expect(dialog).toContainText('Only for entries made by mistake');
+	await dialog.getByRole('button', { name: 'Delete' }).click();
+	await expect(page).toHaveURL('/admin/partnerships');
+	const { partnerships } = await api<{ partnerships: unknown[] }>(
+		'GET',
+		'/partnerships',
+		undefined,
+		parent.token
+	);
+	expect(partnerships).toEqual([]);
+});
+
+test('a partnership whose parent and request are gone still opens', async ({ page }) => {
+	const run = Date.now();
+	const admin = await adminToken();
+	const parent = await newParent(`Sabine ${run}`);
+	const tutor = await newMember(`Jonas ${run}`);
+	const hours = [{ label: 'Maths', hours: 1 }];
+	const request = await publicRequest(parent.token, hours, `Emil ${run}`);
+	const offer = await forwardedOffer(tutor.token, request, hours, 10);
+	const { partnership_id } = await api<{ partnership_id: string }>(
+		'POST',
+		`/offers/${offer}/accept`,
+		undefined,
+		parent.token
+	);
+	await api('DELETE', `/requests/${request}`, undefined, admin);
+	const { id } = await api<{ id: string }>('GET', '/accounts/me', undefined, parent.token);
+	await api('DELETE', `/accounts/${id}`, undefined, admin);
+
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto(`/admin/partnerships/${partnership_id}`);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Emil and Jonas');
+	await expect(page.getByText('Deleted account', { exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Offer', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('link', { name: `Sabine ${run}` })).toHaveCount(0);
 });
