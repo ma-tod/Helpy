@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { email, gender, message, name, parsePrice, tos, year } from '#lib/fields.js';
 import {
+	ADMIN_NOTES_MAX,
 	APPLICATION_MAX,
 	BIO_MAX,
 	PASSWORD_MIN,
@@ -91,6 +92,11 @@ export function profileSchema({ isTutor, allowPrice }: ProfileOptions) {
 			{ when: () => true }
 		);
 }
+
+/** The admins' own notes on an account; empty clears them. */
+export const adminNotesSchema = z.object({
+	admin_notes: z.string().trim().max(ADMIN_NOTES_MAX, message('too_long'))
+});
 
 export const passwordSchema = z.object({
 	old_password: z.string().min(1, message('required')),

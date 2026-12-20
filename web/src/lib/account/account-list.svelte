@@ -12,6 +12,7 @@
 	import PageHeader from '#lib/components/page-header.svelte';
 	import StatusBadge from '#lib/components/status-badge.svelte';
 	import TabLinks from '#lib/components/tab-links.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { formatDateTime } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -100,6 +101,19 @@
 	<span class="break-all text-muted-foreground">{account.email}</span>
 {/snippet}
 
+{#snippet open(account: AccountRow)}
+	{@const waiting = account.approval === 'pending'}
+	{@const label = waiting ? m.account_check() : m.account_open()}
+	<Button
+		variant={waiting ? 'default' : 'outline'}
+		size="sm"
+		href="{base}/{account.id}"
+		aria-label="{label}: {account.name}"
+	>
+		{label}
+	</Button>
+{/snippet}
+
 <div class="flex flex-col gap-6 desktop:gap-7">
 	<PageHeader {title} />
 
@@ -141,6 +155,7 @@
 							<th scope="col" class="px-5 py-3.5 font-semibold">{column.label}</th>
 						{/each}
 						<th scope="col" class="px-5 py-3.5 font-semibold">{m.profile_last_online()}</th>
+						<th scope="col"><span class="sr-only">{m.account_open()}</span></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -162,6 +177,7 @@
 							<td class="px-5 py-3 whitespace-nowrap">
 								{account.lastOnline ? formatDateTime(account.lastOnline) : '–'}
 							</td>
+							<td class="py-3 pr-5 text-right">{@render open(account)}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -182,6 +198,7 @@
 							<dd>{formatDateTime(account.lastOnline)}</dd>
 						{/if}
 					</dl>
+					<div class="mt-4">{@render open(account)}</div>
 				</li>
 			{/each}
 		</ul>

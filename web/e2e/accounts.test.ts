@@ -144,3 +144,74 @@ test('a tutor with many subjects: the first three and how many more', async ({ p
 	await page.setViewportSize({ width: 390, height: 844 });
 	await expect(page.getByRole('definition').filter({ hasText: labels[4] })).toBeVisible();
 });
+
+test('admin declines a tutor, approves them after all and keeps notes', async ({ page }) => {
+	const run = Date.now();
+	const email = uniqueEmail('applicant');
+	const { id } = await api<{ id: string }>('POST', '/accounts/register', {
+		privileges: 'member',
+		name: `Tom ${run}`,
+		email,
+		password: PASSWORD,
+		gender: 'male',
+		year: 10,
+		subjects: [await subjectId('Maths')],
+		application: 'I like explaining things.',
+		tos_agreed: true
+	});
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto(`/admin/tutors?q=${run}`);
+	await page.getByRole('link', { name: `Check: Tom ${run}` }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Tom ${run}`);
+	await expect(page.getByText('I like explaining things.')).toBeVisible();
+	await expect(page.getByRole('definition').filter({ hasText: 'Maths' })).toBeVisible();
+
+	// Declining asks first.
+	const dialog = page.getByRole('alertdialog');
+	await page.getByRole('button', { name: 'Decline' }).click();
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
+	await expect(dialog).toBeHidden();
+	await expect(page.getByRole('heading', { name: 'May Tom join?' })).toBeVisible();
+	await page.getByRole('button', { name: 'Decline' }).click();
+	await dialog.getByRole('button', { name: 'Decline' }).click();
+	await expect(page.getByRole('heading', { name: 'Tom is declined' })).toBeVisible();
+
+	await page.getByLabel('Admin notes').fill('Recommended by Ms Vogel.');
+	await page.getByRole('button', { name: 'Save notes' }).click();
+	await expect(page.getByText('Changes saved.')).toBeVisible();
+
+	await page.getByRole('button', { name: 'Approve after all' }).click();
+	await expect(page.getByText('Tom is approved.')).toBeVisible();
+	await expect(page.getByRole('button', { name: /Approve|Decline/ })).toHaveCount(0);
+	await page.reload();
+	await expect(page.getByLabel('Admin notes')).toHaveValue('Recommended by Ms Vogel.');
+
+	// The other list's address leads to the right one; unknown accounts don't exist.
+	await page.goto(`/admin/accounts/${id}`);
+	await expect(page).toHaveURL(`/admin/tutors/${id}`);
+	for (const path of ['/admin/tutors/000000000000000000000000', `/admin/other/${id}`]) {
+		expect((await page.goto(path))!.status()).toBe(404);
+	}
+
+	// The tutor gets in now.
+	await page.context().clearCookies();
+	await logIn(page, email);
+});
+
+test('two admins: the later decision is refused', async ({ page }) => {
+	const { id } = await api<{ id: string }>('POST', '/accounts/register', {
+		privileges: 'teacher',
+		name: 'Petra Vogel',
+		email: uniqueEmail('teacher'),
+		password: PASSWORD,
+		gender: 'female',
+		tos_agreed: true
+	});
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto(`/admin/accounts/${id}`);
+	await expect(page.getByRole('heading', { name: 'May Petra join?' })).toBeVisible();
+	await api('PATCH', `/accounts/${id}`, { approval_status: 'approved' }, await adminToken());
+	await page.getByRole('button', { name: 'Decline' }).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Decline' }).click();
+	await expect(page.getByText('Someone else decided on this account.')).toBeVisible();
+});
