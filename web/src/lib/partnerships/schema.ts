@@ -6,6 +6,16 @@ export const endPartnershipSchema = z.object({
 	end_reason: z.string().trim().min(1, message('required')).max(INFO_MAX, message('too_long'))
 });
 
+/** A partnership the school makes itself, without request and offer. */
+export const partnershipSchema = z
+	.object({
+		student_id: z.string().min(1, message('required')),
+		member_id: z.string().min(1, message('required')),
+		subject_ids: z.array(z.string()).min(1, message('required')),
+		hours: hoursList
+	})
+	.superRefine(checkSubjectRows, { when: () => true });
+
 /** Admins change what is taught and keep their notes there; empty clears them. */
 export const partnershipEditSchema = z
 	.object({

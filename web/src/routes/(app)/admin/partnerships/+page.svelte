@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import ListFilter from '#lib/components/list-filter.svelte';
@@ -32,6 +33,10 @@
 
 <svelte:head><title>{m.nav_partnerships()} · {m.app_name()}</title></svelte:head>
 
+{#snippet actions()}
+	<Button href={resolve('/(app)/admin/partnerships/new')}><PlusIcon />{m.partnership_new()}</Button>
+{/snippet}
+
 {#snippet student(partnership: PartnershipRow)}
 	<strong class="block break-words">{partnership.student}</strong>
 	<span class="block break-words text-muted-foreground">
@@ -62,7 +67,7 @@
 {/snippet}
 
 <div class="flex flex-col gap-6 desktop:gap-7">
-	<PageHeader title={m.nav_partnerships()} />
+	<PageHeader title={m.nav_partnerships()} {actions} />
 
 	<ListFilter
 		base={resolve('/(app)/admin/partnerships')}

@@ -10,7 +10,7 @@
 	import { errorText } from '#lib/forms.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import RequestFields from '#lib/requests/request-fields.svelte';
-	import StudentPicker from './student-picker.svelte';
+	import StudentPicker from '#lib/students/student-picker.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

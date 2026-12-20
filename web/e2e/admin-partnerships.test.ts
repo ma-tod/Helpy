@@ -184,3 +184,76 @@ test('admin edits a partnership; once ended only the notes', async ({ page }) =>
 	await expect(page.getByText('Subjects changed')).toBeVisible();
 	await expect(page.getByText(/notes|goodbye/i)).toHaveCount(0);
 });
+
+test('admin creates a partnership without a request', async ({ page }) => {
+	const run = Date.now();
+	const admin = await adminToken();
+	const parent = await newParent(`Sabine ${run}`);
+	await api('POST', '/students', { name: `Lina ${run}`, gender: 'female', year: 7 }, parent.token);
+	const tutor = await newMember(`Jonas ${run}`);
+	await newMember(`Mira ${run}`);
+	const { id } = await api<{ id: string }>('GET', '/accounts/me', undefined, tutor.token);
+	await api('PATCH', `/accounts/${id}`, { subjects: [await subjectId('German')] }, admin);
+	const leaving = await newMember(`Lukas ${run}`);
+	const { id: leavingId } = await api<{ id: string }>(
+		'GET',
+		'/accounts/me',
+		undefined,
+		leaving.token
+	);
+
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto('/admin/partnerships');
+	await page.getByRole('link', { name: 'New partnership' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('New partnership');
+	await page.getByRole('button', { name: 'Create partnership' }).click();
+	const student = page.getByRole('button', { name: /^Student:/ });
+	const picker = page.getByRole('button', { name: /^Tutor:/ });
+	await expect(student).toBeFocused();
+	await expect(picker).toHaveAttribute('aria-invalid', 'true');
+
+	const dialog = page.getByRole('dialog');
+	await student.click();
+	await dialog.getByRole('searchbox').fill(`Lina ${run}`);
+	await dialog.getByRole('button', { name: `Lina ${run}` }).click();
+	await expect(student).toContainText(`Year 7 · Sabine ${run}`);
+	await picker.click();
+	// The search finds subjects too, not only names.
+	await dialog.getByRole('searchbox').fill('german');
+	await expect(dialog.getByRole('button', { name: `Jonas ${run}` })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: `Mira ${run}` })).toHaveCount(0);
+	await dialog.getByRole('button', { name: `Jonas ${run}` }).click();
+	await expect(picker).toContainText('Year 11 · German');
+	await page.getByLabel('Subject', { exact: true }).selectOption({ label: 'German' });
+	await page.getByRole('button', { name: 'More hours' }).click();
+	await page.getByRole('button', { name: 'Create partnership' }).click();
+
+	await expect(page.getByText('Partnership created.')).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lina and Jonas');
+	await expect(page.getByText('German 2 h per week')).toBeVisible();
+	await expect(page.getByText('Added by the school')).toBeVisible();
+	// Both sides see it.
+	for (const { token } of [parent, tutor]) {
+		const { partnerships } = await api<{ partnerships: unknown[] }>(
+			'GET',
+			'/partnerships',
+			undefined,
+			token
+		);
+		expect(partnerships).toHaveLength(1);
+	}
+
+	// A tutor deleted while the form is open.
+	await page.goto('/admin/partnerships/new');
+	await student.click();
+	await dialog.getByRole('searchbox').fill(`Lina ${run}`);
+	await dialog.getByRole('button', { name: `Lina ${run}` }).click();
+	await picker.click();
+	await dialog.getByRole('searchbox').fill(`Lukas ${run}`);
+	await dialog.getByRole('button', { name: `Lukas ${run}` }).click();
+	await page.getByLabel('Subject', { exact: true }).selectOption({ label: 'Maths' });
+	await api('DELETE', `/accounts/${leavingId}`, undefined, admin);
+	await page.getByRole('button', { name: 'Create partnership' }).click();
+	await expect(page.getByText('Something changed in the meantime.')).toBeVisible();
+	await expect(student).toContainText(`Lina ${run}`);
+});
