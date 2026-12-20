@@ -191,8 +191,7 @@ async def update_account(
     account_id: PydanticObjectId, payload: AccountAdminUpdate, admin: Account = Depends(get_admin_acc)
 ) -> dict[str, Any]:
     account = await _get_or_404(account_id, admin)
-    # Approval is a one-time decision: once approved/rejected it's final. To revoke access, delete the account.
-    if payload.approval_status is not None and account.approval_status != ApprovalStatus.PENDING:
+    if payload.approval_status is not None and not account.can_change_approval_to(payload.approval_status):
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=APPROVAL_ALREADY_DECIDED)
     await _apply_update(account, payload)
     return AccountOut.serialize(account, viewer=admin)

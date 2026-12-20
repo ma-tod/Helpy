@@ -3,6 +3,7 @@
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import CircleStopIcon from '@lucide/svelte/icons/circle-stop';
 	import EyeIcon from '@lucide/svelte/icons/eye';
+	import EyeOffIcon from '@lucide/svelte/icons/eye-off';
 	import HandshakeIcon from '@lucide/svelte/icons/handshake';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import ShrinkIcon from '@lucide/svelte/icons/shrink';
@@ -26,6 +27,8 @@
 		placed: CheckIcon,
 		closed: LockIcon,
 		seen: EyeIcon,
+		published: EyeIcon,
+		hidden: EyeOffIcon,
 		partnership: HandshakeIcon,
 		ended: CircleStopIcon,
 		forwarded: SendIcon,
@@ -61,7 +64,7 @@
 							<strong>{entry.title}</strong>
 							<span class="text-[15px] text-muted-foreground">
 								<time datetime={entry.at}>{formatDateTime(entry.at)}</time>
-								{#if entry.byYou}· {m.timeline_you()}{/if}
+								{#if entry.byYou}· {m.timeline_you()}{:else if entry.by}· {entry.by}{/if}
 							</span>
 							{#if entry.note}
 								<p class="mt-1 rounded-xl bg-muted px-3.5 py-2.5 text-[15px] text-pretty">

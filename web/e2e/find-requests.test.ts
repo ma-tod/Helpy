@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { api } from './api';
 import { logIn, newMember, newParent, publicRequest } from './helpers';
+import { expect, test } from './test';
 
 test('tutor finds a request and makes an offer', async ({ page }) => {
 	const parent = await newParent();

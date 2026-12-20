@@ -99,7 +99,7 @@ class AccountSelfUpdate(BaseModel):
 class AccountAdminUpdate(AccountSelfUpdate):
     """
     Everything an account may change on itself, plus the admin-managed fields. Admin-only.
-    approval_status is only accepted while the account is still pending (enforced by the router).
+    approval_status is only accepted while the account is pending, or to approve a rejected one (router checks).
     """
 
     admin_notes: str | None = Field(default=None, max_length=300)

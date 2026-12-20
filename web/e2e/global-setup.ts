@@ -1,6 +1,6 @@
 import { adminToken, api, SCHOOL_DOMAIN } from './api';
 
-/** Settings and subjects the tests rely on; safe to run again on the same database. */
+/** Settings and subjects the tests rely on, in the freshly emptied database. */
 export default async function globalSetup() {
 	const token = await adminToken();
 	// The seeded admin starts like any account created for someone: terms not accepted yet.
@@ -17,10 +17,7 @@ export default async function globalSetup() {
 		token
 	);
 
-	const subjects = await api<{ label: string }[]>('GET', '/subjects');
 	for (const label of ['Maths', 'German']) {
-		if (!subjects.some((s) => s.label === label)) {
-			await api('POST', '/subjects', { label }, token);
-		}
+		await api('POST', '/subjects', { label }, token);
 	}
 }

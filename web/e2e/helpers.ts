@@ -4,12 +4,13 @@ import { adminToken, api, SCHOOL_DOMAIN, uniqueEmail } from './api';
 export const PASSWORD = 'e2e-password-123';
 
 /** Logs in through the login page and waits for the overview. */
-export async function logIn(page: Page, email: string) {
+export async function logIn(page: Page, email: string, password = PASSWORD) {
 	await page.goto('/login');
 	await page.getByLabel('Email address').fill(email);
-	await page.getByLabel('Password').fill(PASSWORD);
+	await page.getByLabel('Password').fill(password);
 	await page.getByRole('button', { name: 'Log in' }).click();
-	await expect(page).toHaveURL('/');
+	// Admins go on to their own overview.
+	await expect(page).toHaveURL(/^[^/]+\/\/[^/]+\/(admin)?$/);
 }
 
 /** A parent account (school address, so approved right away) and its access token for test data. */

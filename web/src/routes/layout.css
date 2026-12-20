@@ -19,6 +19,9 @@
 	--popover-foreground: #1f2328;
 
 	--primary: #f3a423;
+	/* Chart series, in this order (checked for colour blindness): blue, then the yellow. */
+	--chart-1: #257de0;
+	--chart-2: #f3a423;
 	--primary-foreground: #1f2328;
 	--primary-hover: #e39414;
 	--primary-soft: #fdf1da;
@@ -108,6 +111,8 @@
 	--color-checkbox-border: var(--checkbox-border);
 	--color-ghost-hover: var(--ghost-hover);
 	--color-dark-hover: var(--dark-hover);
+	--color-chart-1: var(--chart-1);
+	--color-chart-2: var(--chart-2);
 	--color-block-ended: var(--block-ended);
 	--color-destructive: var(--destructive);
 	--color-destructive-foreground: var(--destructive-foreground);

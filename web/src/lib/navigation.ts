@@ -2,6 +2,7 @@ import { resolve } from '$app/paths';
 import BookOpenIcon from '@lucide/svelte/icons/book-open';
 import CircleUserRoundIcon from '@lucide/svelte/icons/circle-user-round';
 import ClipboardListIcon from '@lucide/svelte/icons/clipboard-list';
+import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
 import HandshakeIcon from '@lucide/svelte/icons/handshake';
 import InboxIcon from '@lucide/svelte/icons/inbox';
 import LayoutDashboardIcon from '@lucide/svelte/icons/layout-dashboard';
@@ -51,6 +52,7 @@ export const navigation: Record<Role, NavItem[]> = {
 	admin: [
 		{ href: '/admin', label: m.nav_overview, icon: LayoutDashboardIcon },
 		{ href: '/admin/accounts', label: m.nav_accounts, icon: CircleUserRoundIcon },
+		{ href: '/admin/tutors', label: m.nav_tutors, icon: GraduationCapIcon },
 		{ href: '/admin/students', label: m.nav_students, icon: UsersIcon },
 		{ href: '/admin/requests', label: m.nav_requests, icon: ClipboardListIcon },
 		{ href: '/admin/offers', label: m.nav_offers, icon: InboxIcon },

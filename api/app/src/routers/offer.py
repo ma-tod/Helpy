@@ -50,6 +50,7 @@ from resources.strings import (
     REQUEST_CHANGED_CONCURRENTLY,
     REQUEST_NOT_FOUND,
     REQUEST_NOT_OPEN,
+    REQUEST_OWNER_DELETED,
     SUBJECT_NOT_REQUESTED,
 )
 
@@ -301,6 +302,9 @@ async def forward_offer(offer_id: PydanticObjectId, admin: Account = Depends(get
     owner = await Account.get(link_id(request.created_by), with_children=True)
     if owner is None or owner.isAdmin:
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=REQUEST_BY_ADMIN_NOT_FORWARDABLE)
+    # Nobody could respond to it there.
+    if owner.deleted:
+        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=REQUEST_OWNER_DELETED)
 
     offer.status = OfferStatus.FORWARDED
     await offer.save()

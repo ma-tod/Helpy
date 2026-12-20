@@ -5,10 +5,15 @@ export type FieldError =
 	| 'required'
 	| 'email_invalid'
 	| 'email_taken'
+	| 'email_not_removable'
 	| 'password_short'
 	| 'password_wrong'
 	| 'too_long'
 	| 'subject_twice'
+	| 'subject_exists'
+	| 'subject_exists_off'
+	| 'domain_invalid'
+	| 'lesson_minutes'
 	| 'price_invalid'
 	| 'tos_required'
 	| 'invalid';
@@ -17,10 +22,15 @@ export const fieldErrors: Record<FieldError, () => string> = {
 	required: m.error_required,
 	email_invalid: m.error_email_invalid,
 	email_taken: m.error_email_taken,
+	email_not_removable: m.error_email_not_removable,
 	password_short: m.error_password_short,
 	password_wrong: m.error_password_wrong,
 	too_long: m.error_too_long,
 	subject_twice: m.error_subject_twice,
+	subject_exists: m.error_subject_exists,
+	subject_exists_off: m.error_subject_exists_off,
+	domain_invalid: m.error_domain_invalid,
+	lesson_minutes: m.error_lesson_minutes,
 	price_invalid: m.error_price_invalid,
 	tos_required: m.error_tos_required,
 	invalid: m.error_invalid
@@ -39,6 +49,8 @@ export const BIO_MAX = 300;
 export const APPLICATION_MAX = 1000;
 /** What an account holder tells the school on the profile page (only they and the admins see it). */
 export const SCHOOL_INFO_MAX = 300;
+/** The admins' own notes on an account. */
+export const ADMIN_NOTES_MAX = 300;
 /** Public info text of a request. */
 export const INFO_MAX = 300;
 /** Hours per week a form offers for one subject (whole hours; the API also takes fractions). */

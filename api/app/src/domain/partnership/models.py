@@ -54,6 +54,7 @@ class Partnership(Document):
     ended_at: datetime | None = Field(default=None)
     ended_by: Link[Account] | None = Field(default=None)
     end_reason: str | None = Field(default=None, max_length=300)
+    admin_notes: str = Field(default="", max_length=300)
     deleted: bool = Field(default=False)
     deleted_at: datetime | None = Field(default=None)
 

@@ -17,6 +17,8 @@ export type TimelineIcon =
 	| 'placed'
 	| 'closed'
 	| 'seen'
+	| 'published'
+	| 'hidden'
 	| 'partnership'
 	| 'ended'
 	| 'forwarded'
@@ -37,6 +39,8 @@ export interface TimelineEntry {
 	title: string;
 	at: string;
 	byYou: boolean;
+	/** Who did it, where the viewer may know (admins). */
+	by?: string;
 	changes: TimelineChange[];
 	/** Free text that belongs to the event, e.g. why a partnership ended. */
 	note?: string;
@@ -66,13 +70,31 @@ function subjectChanges(
 		}));
 }
 
-/** A request's history, newest first. Only the fields a parent can see are described. */
+/** Who did it, from every account's name by id; only admins have those. */
+function actorName(event: ApiEvent, names?: Map<string, string>): string | undefined {
+	if (!names || !event.actor_id) return undefined;
+	return names.get(event.actor_id) ?? m.requests_owner_deleted();
+}
+
+/**
+ * A request's history, newest first. The API leaves out what a parent can't see (visibility, admin notes). Admins
+ * pass `names`, every account's name by id, to see who did something.
+ */
 export function requestTimeline(
 	events: ApiEvent[],
-	{ subjectLabel, me }: { subjectLabel: (id: string) => string; me: string }
+	{
+		subjectLabel,
+		me,
+		names
+	}: { subjectLabel: (id: string) => string; me: string; names?: Map<string, string> }
 ): TimelineEntry[] {
 	const entries = events.map((event): TimelineEntry | null => {
-		const base = { id: event.id, at: event.at, byYou: !!me && event.actor_id === me };
+		const base = {
+			id: event.id,
+			at: event.at,
+			byYou: !!me && event.actor_id === me,
+			by: actorName(event, names)
+		};
 		const causedByOffer = !!event.data.caused_by;
 		switch (event.type) {
 			case 'request.created':
@@ -83,34 +105,53 @@ export function requestTimeline(
 				if (changes.subjects) {
 					lines.push(...subjectChanges(changes.subjects as Change<SubjectHours>, subjectLabel));
 				}
-				if (changes.public_info) {
-					const { before, after } = changes.public_info as Change<string>;
+				for (const [field, label] of [
+					['public_info', m.request_info()],
+					['admin_notes', m.account_notes()]
+				]) {
+					if (!changes[field]) continue;
+					const { before, after } = changes[field] as Change<string>;
 					lines.push({
-						label: m.request_info(),
+						label,
 						before: before || m.timeline_empty_value(),
 						after: after || m.timeline_empty_value()
 					});
 				}
+				const visibility = changes.visibility_status as Change<'hidden' | 'public'> | undefined;
+				if (visibility && lines.length === 0) {
+					return visibility.after === 'public'
+						? { ...base, icon: 'published', title: m.event_request_published(), changes: [] }
+						: { ...base, icon: 'hidden', title: m.event_request_hidden(), changes: [] };
+				}
 				// Only fields the parent can't see changed (e.g. the school published it): nothing to show.
 				if (lines.length === 0 && !causedByOffer) return null;
-				const onlyInfo = Object.keys(changes).length === 1 && !!changes.public_info;
+				const fields = Object.keys(changes);
+				const only = fields.length === 1 ? fields[0] : undefined;
 				return {
 					...base,
 					icon: causedByOffer ? 'placed' : 'changed',
 					title: causedByOffer
 						? m.event_request_partly_placed()
-						: onlyInfo
+						: only === 'public_info'
 							? m.event_request_info_changed()
-							: m.event_request_updated(),
+							: only === 'admin_notes'
+								? m.event_request_notes_changed()
+								: m.event_request_updated(),
 					changes: lines
 				};
 			}
 			case 'request.closed':
+				// By an accepted offer that took the last hours, or by hand.
+				if (causedByOffer) {
+					return { ...base, icon: 'placed', title: m.event_request_placed(), changes: [] };
+				}
 				return event.data.successful
-					? { ...base, icon: 'placed', title: m.event_request_placed(), changes: [] }
+					? { ...base, icon: 'placed', title: m.event_request_closed_placed(), changes: [] }
 					: { ...base, icon: 'closed', title: m.event_request_closed(), changes: [] };
 			case 'request.seen_by_admin':
-				return { ...base, byYou: false, icon: 'seen', title: m.event_request_seen(), changes: [] };
+				return names
+					? { ...base, icon: 'seen', title: m.event_request_seen_admin(), changes: [] }
+					: { ...base, byYou: false, icon: 'seen', title: m.event_request_seen(), changes: [] };
 			default:
 				return null;
 		}
@@ -256,13 +297,22 @@ export function reportTimeline(
 		.sort((a, b) => b.at.localeCompare(a.at));
 }
 
-/** A partnership's history, newest first. */
+/** A partnership's history, newest first. Admins pass `names` as for a request's history. */
 export function partnershipTimeline(
 	events: ApiEvent[],
-	{ subjectLabel, me }: { subjectLabel: (id: string) => string; me: string }
+	{
+		subjectLabel,
+		me,
+		names
+	}: { subjectLabel: (id: string) => string; me: string; names?: Map<string, string> }
 ): TimelineEntry[] {
 	const entries = events.map((event): TimelineEntry | null => {
-		const base = { id: event.id, at: event.at, byYou: !!me && event.actor_id === me };
+		const base = {
+			id: event.id,
+			at: event.at,
+			byYou: !!me && event.actor_id === me,
+			by: actorName(event, names)
+		};
 		switch (event.type) {
 			case 'partnership.created':
 				return { ...base, icon: 'partnership', title: m.event_partnership_created(), changes: [] };
@@ -272,6 +322,22 @@ export function partnershipTimeline(
 					? subjectChanges(changes.subjects as Change<SubjectHours>, subjectLabel)
 					: [];
 				return { ...base, icon: 'changed', title: m.event_partnership_subjects(), changes: lines };
+			}
+			// Admins only.
+			case 'partnership.notes_changed': {
+				const changes = (event.data.changes ?? {}) as Record<string, Change<string>>;
+				return {
+					...base,
+					icon: 'changed',
+					title: m.event_request_notes_changed(),
+					changes: [
+						{
+							label: m.account_notes(),
+							before: changes.admin_notes?.before || m.timeline_empty_value(),
+							after: changes.admin_notes?.after || m.timeline_empty_value()
+						}
+					]
+				};
 			}
 			case 'partnership.ended': {
 				const reason = event.data.end_reason;

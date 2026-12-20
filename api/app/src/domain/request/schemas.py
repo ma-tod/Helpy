@@ -50,6 +50,10 @@ class RequestUpdate(BaseModel):
     successful: bool | None = None
 
 
+class RequestClose(BaseModel):
+    successful: bool = Field()
+
+
 class RequestOut(BaseModel):
     id: PydanticObjectId
     # Owner and admins only: it would let members tell which requests are for the same child.

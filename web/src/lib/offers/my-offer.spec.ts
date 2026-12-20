@@ -42,6 +42,8 @@ describe('offerNotice', () => {
 		expect(offerNotice('declined', [event('offer.declined', { caused_by: {} })])).toEqual({
 			kind: 'declined_automatically'
 		});
+		const closed = event('offer.declined', { caused_by: { item_type: 'request', item_id: 'x' } });
+		expect(offerNotice('declined', [closed])).toEqual({ kind: 'request_closed' });
 		expect(offerNotice('declined', [event('offer.declined', {})])).toBeNull();
 	});
 });

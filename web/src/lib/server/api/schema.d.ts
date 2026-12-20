@@ -209,6 +209,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/requests/{request_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close
+         * @description Closes the request by hand, for good. Offers still in play are declined, partnerships go on.
+         */
+        post: operations["close_api_v1_requests__request_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/subjects": {
         parameters: {
             query?: never;
@@ -672,7 +692,7 @@ export interface components {
         /**
          * AccountAdminUpdate
          * @description Everything an account may change on itself, plus the admin-managed fields. Admin-only.
-         *     approval_status is only accepted while the account is still pending (enforced by the router).
+         *     approval_status is only accepted while the account is pending, or to approve a rejected one (router checks).
          */
         AccountAdminUpdate: {
             /** Name */
@@ -897,7 +917,7 @@ export interface components {
          * @description `<item type>.<what happened>`
          * @enum {string}
          */
-        EventType: "request.created" | "request.updated" | "request.closed" | "request.deleted" | "request.seen_by_admin" | "offer.created" | "offer.updated" | "offer.forwarded" | "offer.accepted" | "offer.declined" | "offer.withdrawn" | "offer.resubmitted" | "offer.shrunk" | "offer.deleted" | "offer.seen_by_admin" | "partnership.created" | "partnership.subjects_changed" | "partnership.ended" | "partnership.deleted" | "draft.created" | "draft.updated" | "draft.accepted" | "draft.declined" | "draft.withdrawn" | "draft.deleted";
+        EventType: "request.created" | "request.updated" | "request.closed" | "request.deleted" | "request.seen_by_admin" | "offer.created" | "offer.updated" | "offer.forwarded" | "offer.accepted" | "offer.declined" | "offer.withdrawn" | "offer.resubmitted" | "offer.shrunk" | "offer.deleted" | "offer.seen_by_admin" | "partnership.created" | "partnership.subjects_changed" | "partnership.notes_changed" | "partnership.ended" | "partnership.deleted" | "draft.created" | "draft.updated" | "draft.accepted" | "draft.declined" | "draft.withdrawn" | "draft.deleted";
         /** FeatureFlagsOut */
         FeatureFlagsOut: {
             /** Allow Member Hours */
@@ -1236,6 +1256,8 @@ export interface components {
             ended_by?: components["schemas"]["PydanticObjectId"] | null;
             /** End Reason */
             end_reason: string | null;
+            /** Admin Notes */
+            admin_notes: string;
         };
         /**
          * PartnershipStatus
@@ -1266,11 +1288,13 @@ export interface components {
         };
         /**
          * PartnershipUpdate
-         * @description Admin-only, while the partnership is active.
+         * @description Admin-only. `subjects` only while the partnership is active, `admin_notes` also once it ended.
          */
         PartnershipUpdate: {
             /** Subjects */
             subjects?: components["schemas"]["PartnershipSubjectIn"][] | null;
+            /** Admin Notes */
+            admin_notes?: string | null;
         };
         /** PasswordChange */
         PasswordChange: {
@@ -1302,6 +1326,11 @@ export interface components {
         };
         /** @example 5eb7cf5a86d9755df3a6c593 */
         PydanticObjectId: string;
+        /** RequestClose */
+        RequestClose: {
+            /** Successful */
+            successful: boolean;
+        };
         /** RequestCreate */
         RequestCreate: {
             student_id: components["schemas"]["PydanticObjectId"];
@@ -2133,6 +2162,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_api_v1_requests__request_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestClose"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestOut"];
                 };
             };
             /** @description Validation Error */

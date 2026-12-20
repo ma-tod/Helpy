@@ -1,14 +1,9 @@
-import { error, redirect } from '@sveltejs/kit';
-import { fail, message, superValidate } from 'sveltekit-superforms';
-import { zod4 } from 'sveltekit-superforms/adapters';
 import { partnershipTimeline } from '#lib/events.js';
-import { endPartnershipSchema } from '#lib/partnerships/schema.js';
+import { endPartnership, endPartnershipForm } from '#lib/partnerships/end.server.js';
 import { createApi } from '#lib/server/api/client.js';
 import { loadAll, subjectLabel } from '#lib/server/api/load.js';
 import { toPartnershipView } from '#lib/partnerships/partnership-view.js';
 import type { Actions, PageServerLoad } from './$types';
-
-const schema = zod4(endPartnershipSchema);
 
 export const load: PageServerLoad = async ({ fetch, locals, params }) => {
 	const api = createApi(fetch, locals.token);
@@ -32,26 +27,10 @@ export const load: PageServerLoad = async ({ fetch, locals, params }) => {
 			subjectLabel: label,
 			me: locals.account?.id ?? ''
 		}),
-		form: await superValidate(schema)
+		form: await endPartnershipForm()
 	};
 };
 
 export const actions: Actions = {
-	end: async ({ request, fetch, locals, params }) => {
-		const form = await superValidate(request, schema);
-		if (!form.valid) return fail(400, { form });
-
-		const { response } = await createApi(fetch, locals.token).POST(
-			'/api/v1/partnerships/{partnership_id}/end',
-			{ params: { path: { partnership_id: params.id } }, body: form.data }
-		);
-		if (!response.ok) {
-			// Ended in the meantime (by the tutor or the school).
-			if (response.status === 409 || response.status === 404) {
-				return message(form, 'changed', { status: 409 });
-			}
-			error(502, `API answered ${response.status} when ending a partnership`);
-		}
-		redirect(303, `/partnerships/${params.id}`);
-	}
+	end: (event) => endPartnership(event, event.params.id, `/partnerships/${event.params.id}`)
 };

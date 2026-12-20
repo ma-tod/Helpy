@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { superForm } from 'sveltekit-superforms';
+	import ProfileFields from '#lib/account/profile-fields.svelte';
 	import Avatar from '#lib/components/avatar.svelte';
-	import CheckboxChip from '#lib/components/checkbox-chip.svelte';
 	import Field from '#lib/components/field.svelte';
-	import NativeSelect from '#lib/components/native-select.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import StatusBadge from '#lib/components/status-badge.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -12,15 +11,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { formatDate, formatDateTime } from '#lib/format.js';
-	import {
-		BIO_MAX,
-		GENDERS,
-		PASSWORD_MIN,
-		SCHOOL_INFO_MAX,
-		YEARS,
-		errorText,
-		genderLabels
-	} from '#lib/forms.js';
+	import { PASSWORD_MIN, SCHOOL_INFO_MAX, errorText } from '#lib/forms.js';
 	import { roleLabel } from '#lib/navigation.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { PageProps } from './$types';
@@ -28,20 +19,20 @@
 	let { data }: PageProps = $props();
 
 	const account = $derived(data.account);
-	const options = $derived(data.options);
 
 	// svelte-ignore state_referenced_locally
-	const {
-		form: profile,
-		errors: profileErrors,
-		submitting: savingProfile,
-		enhance: profileEnhance
-	} = superForm(data.profileForm, {
+	const profileForm = superForm(data.profileForm, {
 		resetForm: false,
 		onUpdated({ form }) {
 			if (form.message === 'saved') toast.success(m.request_saved());
 		}
 	});
+	const {
+		form: profile,
+		errors: profileErrors,
+		submitting: savingProfile,
+		enhance: profileEnhance
+	} = profileForm;
 
 	// svelte-ignore state_referenced_locally
 	const {
@@ -73,82 +64,12 @@
 						class="grid gap-5 desktop:grid-cols-2"
 						use:profileEnhance
 					>
-						<Field id="name" label={m.field_name()} error={errorText($profileErrors.name)}>
-							{#snippet children(props)}
-								<Input {...props} name="name" autocomplete="name" bind:value={$profile.name} />
-							{/snippet}
-						</Field>
-						<Field id="gender" label={m.field_gender()} error={errorText($profileErrors.gender)}>
-							{#snippet children(props)}
-								<NativeSelect {...props} name="gender" bind:value={$profile.gender}>
-									{#each GENDERS as gender (gender)}
-										<option value={gender}>{genderLabels[gender]()}</option>
-									{/each}
-								</NativeSelect>
-							{/snippet}
-						</Field>
-						<div class="desktop:col-span-2">
-							<Field
-								id="public_bio"
-								label={m.field_bio()}
-								hint={m.register_bio_hint({ count: $profile.public_bio.length, max: BIO_MAX })}
-								error={errorText($profileErrors.public_bio)}
-							>
-								{#snippet children(props)}
-									<Textarea
-										{...props}
-										name="public_bio"
-										maxlength={BIO_MAX}
-										bind:value={$profile.public_bio}
-									/>
-								{/snippet}
-							</Field>
-						</div>
-						{#if options.isTutor}
-							<Field id="year" label={m.field_year()} error={errorText($profileErrors.year)}>
-								{#snippet children(props)}
-									<NativeSelect {...props} name="year" value={$profile.year?.toString() ?? ''}>
-										<option value="" disabled>{m.select_placeholder()}</option>
-										{#each YEARS as year (year)}
-											<option value={String(year)}>{m.year_option({ year })}</option>
-										{/each}
-									</NativeSelect>
-								{/snippet}
-							</Field>
-							{#if options.allowPrice}
-								<Field
-									id="price"
-									label={m.field_price()}
-									hint={m.register_price_hint()}
-									error={errorText($profileErrors.price)}
-								>
-									{#snippet children(props)}
-										<Input
-											{...props}
-											name="price"
-											inputmode="decimal"
-											bind:value={$profile.price}
-										/>
-									{/snippet}
-								</Field>
-							{/if}
-						{/if}
-						{#if options.subjects}
-							<fieldset class="desktop:col-span-2">
-								<legend class="mb-3 font-semibold">{m.profile_subjects()}</legend>
-								<div class="flex flex-wrap gap-2.5">
-									{#each options.subjects as subject (subject.id)}
-										<CheckboxChip
-											id="subject-{subject.id}"
-											name="subjects"
-											value={subject.id}
-											label={subject.label}
-											checked={$profile.subjects.includes(subject.id)}
-										/>
-									{/each}
-								</div>
-							</fieldset>
-						{/if}
+						<ProfileFields
+							superform={profileForm}
+							{...data.options}
+							subjectsLabel={m.profile_subjects()}
+							autocomplete="name"
+						/>
 						{#if account.privileges !== 'admin'}
 							<div class="desktop:col-span-2">
 								<Field

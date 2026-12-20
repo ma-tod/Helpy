@@ -40,6 +40,7 @@ export const statuses = {
 	// accounts and reports
 	awaiting_approval: { label: m.status_awaiting_approval, icon: ClockIcon, tone: 'open' },
 	approved: { label: m.status_approved, icon: CheckIcon, tone: 'success' },
+	rejected: { label: m.status_declined, icon: XIcon, tone: 'rejected' },
 	awaiting_review: { label: m.status_awaiting_review, icon: ClockIcon, tone: 'open' }
 } satisfies Record<string, Status>;
 

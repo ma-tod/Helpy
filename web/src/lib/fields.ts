@@ -10,8 +10,9 @@ export const message = (key: FieldError) => ({ error: key });
 export const email = z
 	.string()
 	.trim()
-	.min(1, { ...message('required'), abort: true })
-	.check(z.email(message('email_invalid')));
+	.min(1, message('required'))
+	// Not with `abort` on the check above: that would also skip the form's own rules (e.g. a tutor's year).
+	.refine((value) => !value || z.email().safeParse(value).success, message('email_invalid'));
 
 export const tos = z.boolean().refine((agreed) => agreed, message('tos_required'));
 

@@ -44,6 +44,15 @@ class Account(Document):
     def is_self(self, other: "Account") -> bool:
         return self.id == other.id
 
+    def can_change_approval_to(self, status: ApprovalStatus) -> bool:
+        """
+        A pending account can be decided on, and a rejected one still approved.
+        Approved is final - to revoke access, delete the account.
+        """
+        if self.approval_status == ApprovalStatus.REJECTED:
+            return status == ApprovalStatus.APPROVED
+        return self.approval_status == ApprovalStatus.PENDING
+
     async def is_last_admin(self) -> bool:
         """True if this is an admin and no other non-deleted admin exists - deleting it would lock everyone out."""
         if not self.isAdmin:

@@ -70,7 +70,11 @@
 								</p>
 							{:else}
 								<InfoIcon class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-								<p>{m.my_offer_declined_automatically()}</p>
+								<p>
+									{data.notice.kind === 'request_closed'
+										? m.my_offer_request_closed()
+										: m.my_offer_declined_automatically()}
+								</p>
 							{/if}
 						</div>
 					{/if}

@@ -11,7 +11,7 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { errorText } from '#lib/forms.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import RequestFields from '../request-fields.svelte';
+	import RequestFields from '#lib/requests/request-fields.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

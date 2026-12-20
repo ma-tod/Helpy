@@ -29,6 +29,6 @@ pnpm dev          # http://localhost:5173
 ## Browser tests
 
 `pnpm test:e2e` builds the website and starts it together with the API (port 8100, database
-`helpy_e2e`). Needs a running MongoDB (`DATABASE_URL` from the root
+`helpy_e2e`, emptied before every run). Needs a running MongoDB (`DATABASE_URL` from the root
 `.env`) and once `pnpm exec playwright install chromium`. If the API's Python isn't `python` on the
 `PATH`, point `PYTHON` to it, e.g. `PYTHON=../.venv/Scripts/python.exe` on Windows.

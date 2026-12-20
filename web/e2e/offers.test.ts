@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
 import { forwardedOffer, logIn, newMember, newParent, publicRequest } from './helpers';
+import { expect, test } from './test';
 
 test('parent accepts one offer and declines another', async ({ page }) => {
 	const parent = await newParent();

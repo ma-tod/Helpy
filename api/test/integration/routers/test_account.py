@@ -404,12 +404,22 @@ async def test_deleted_account_token_stops_working(client):
     assert (await client.get("/requests", headers=headers)).status_code == 401
 
 
-async def test_approval_decision_is_final(client):
+async def test_rejected_account_can_still_be_approved(client):
+    rejected = await make_account(Privileges.MEMBER, approval_status=ApprovalStatus.REJECTED)
+
+    response = await client.patch(
+        f"/accounts/{rejected.id}", json={"approval_status": "approved"}, headers=_auth(await _admin())
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["approval_status"] == ApprovalStatus.APPROVED
+
+
+async def test_approved_is_final_and_rejected_cannot_go_back_to_pending(client):
     admin = await _admin()
     approved = await make_account(Privileges.USER)
     rejected = await make_account(Privileges.MEMBER, approval_status=ApprovalStatus.REJECTED)
 
-    for account, target in ((approved, "rejected"), (approved, "pending"), (rejected, "approved")):
+    for account, target in ((approved, "rejected"), (approved, "pending"), (rejected, "pending")):
         response = await client.patch(f"/accounts/{account.id}", json={"approval_status": target}, headers=_auth(admin))
         assert response.status_code == 409, (account.approval_status, target)
 

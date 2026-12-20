@@ -425,3 +425,67 @@ async def test_accept_rejected_when_offer_no_longer_fits_request(client):
     response = await client.post(f"/offers/{offer['id']}/accept", headers=_auth(await _admin()))
     assert response.status_code == 409
     assert (await Offer.get(offer["id"])).status == OfferStatus.PENDING
+
+
+async def test_cannot_forward_offer_to_deleted_owner(client):
+    math = await _subject()
+    owner = await make_account(Privileges.USER)
+    request = await _request(owner, (math, 4))
+    offer = await _offer(client, await make_account(Privileges.MEMBER), request, (math, 2))
+    await owner.set({Account.deleted: True})
+    admin = _auth(await _admin())
+
+    assert (await client.post(f"/offers/{offer['id']}/forward", headers=admin)).status_code == 409
+    # The admin decides instead.
+    assert (await client.post(f"/offers/{offer['id']}/accept", headers=admin)).status_code == 200
+
+
+async def test_closing_a_request_declines_its_active_offers(client):
+    math = await _subject()
+    owner = await make_account(Privileges.USER)
+    request = await _request(owner, (math, 4))
+    other_request = await _request(owner, (math, 4))
+    admin = _auth(await _admin())
+    member = await make_account(Privileges.MEMBER)
+    pending = await _offer(client, member, request, (math, 2))
+    unrelated = await _offer(client, member, other_request, (math, 2))
+    forwarded = await _offer(client, await make_account(Privileges.MEMBER), request, (math, 2))
+    await client.post(f"/offers/{forwarded['id']}/forward", headers=admin)
+    withdrawn = await _offer(client, await make_account(Privileges.MEMBER), request, (math, 2))
+    await (await Offer.get(withdrawn["id"])).set({Offer.status: OfferStatus.WITHDRAWN})
+
+    response = await client.post(f"/requests/{request.id}/close", json={"successful": False}, headers=admin)
+    assert response.status_code == 200
+    assert response.json()["closed"] is True
+    assert response.json()["successful"] is False
+    # What was still looked for stays on record.
+    assert response.json()["subjects"] == [{"subject_id": str(math.id), "hours": 4}]
+
+    for offer, status in [
+        (pending, OfferStatus.DECLINED),
+        (forwarded, OfferStatus.DECLINED),
+        (withdrawn, OfferStatus.WITHDRAWN),
+        (unrelated, OfferStatus.PENDING),
+    ]:
+        assert (await Offer.get(offer["id"])).status == status
+
+    events = (await client.get(f"/offers/{pending['id']}/events", headers=_auth(member))).json()["events"]
+    assert events[-1]["type"] == "offer.declined"
+    assert events[-1]["data"]["caused_by"] == {"item_type": "request", "item_id": str(request.id)}
+    events = (await client.get(f"/requests/{request.id}/events", headers=_auth(owner))).json()["events"]
+    assert events[-1]["type"] == "request.closed"
+    assert events[-1]["data"] == {"successful": False}
+
+
+async def test_only_admins_close_requests_and_only_once(client):
+    math = await _subject()
+    owner = await make_account(Privileges.USER)
+    request = await _request(owner, (math, 4))
+    url = f"/requests/{request.id}/close"
+    admin = _auth(await _admin())
+
+    assert (await client.post(url, json={"successful": True}, headers=_auth(owner))).status_code == 403
+    assert (await client.post(url, json={}, headers=admin)).status_code == 422
+    assert (await client.post(url, json={"successful": True}, headers=admin)).status_code == 200
+    assert (await client.post(url, json={"successful": False}, headers=admin)).status_code == 409
+    assert (await Request.get(request.id)).successful is True
