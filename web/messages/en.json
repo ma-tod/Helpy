@@ -532,5 +532,6 @@
 	"account_delete_students": "Which student profiles should be deleted too?",
 	"account_delete_students_hint": "Ticked profiles take their requests and partnerships with them. The others stay.",
 	"account_deleted": "{name}'s account is deleted.",
-	"account_delete_failed": "Nothing was deleted, because something changed in the meantime. Please check again."
+	"account_delete_failed": "Nothing was deleted, because something changed in the meantime. Please check again.",
+	"my_offer_request_closed": "The school closed this request, so your offer was declined automatically."
 }

@@ -35,20 +35,23 @@ export type MyOffer = ReturnType<typeof toMyOffer>;
 /** Why the school or someone else's accepted offer changed it without the tutor doing anything. */
 export type OfferNotice =
 	| { kind: 'shrunk'; taken: number; before: number; after: number }
-	| { kind: 'declined_automatically' };
+	| { kind: 'declined_automatically' }
+	| { kind: 'request_closed' };
 
 type SubjectHours = { subject_id: string; hours: number }[];
 const total = (list: SubjectHours) => list.reduce((sum, s) => sum + s.hours, 0);
 
 /**
- * The notice for the offer's detail page, from its history: declined because someone else took all the hours, or
- * (while it is still active) made smaller because someone else took some of them.
+ * The notice for the offer's detail page, from its history: declined because someone else took all the hours or the
+ * school closed the request, or (while it is still active) made smaller because someone else took some of them.
  */
 export function offerNotice(status: Offer['status'], events: ApiEvent[]): OfferNotice | null {
 	const latest = (type: string) =>
 		events.filter((e) => e.type === type).sort((a, b) => b.at.localeCompare(a.at))[0];
 	if (status === 'declined') {
-		return latest('offer.declined')?.data.caused_by ? { kind: 'declined_automatically' } : null;
+		const cause = latest('offer.declined')?.data.caused_by as { item_type?: string } | undefined;
+		if (!cause) return null;
+		return { kind: cause.item_type === 'request' ? 'request_closed' : 'declined_automatically' };
 	}
 	if (!ACTIVE_OFFER.has(status)) return null;
 	const shrunk = latest('offer.shrunk');
