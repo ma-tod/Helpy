@@ -1,6 +1,6 @@
 import { createApi } from '#lib/server/api/client.js';
-import { PARENT_ROLES } from '#lib/server/guard.js';
-import { countForwardedOffers } from '#lib/server/offers.js';
+import { PARENT_ROLES } from '#lib/server/auth/guard.js';
+import { countForwardedOffers } from '#lib/offers/forwarded.server.js';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ fetch, locals, url }) => {

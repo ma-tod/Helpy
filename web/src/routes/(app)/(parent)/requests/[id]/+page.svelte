@@ -5,14 +5,14 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import BackLink from '#lib/components/back-link.svelte';
-	import HoursBlocks from '#lib/components/hours-blocks.svelte';
+	import SubjectHoursList from '#lib/components/subject-hours-list.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import StatusBadge from '#lib/components/status-badge.svelte';
 	import Timeline from '#lib/components/timeline.svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import { firstName, formatHours, formatList } from '#lib/format.js';
+	import { firstName, formatList } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { PageProps } from './$types';
 
@@ -94,19 +94,7 @@
 						<h2 class="font-heading text-xl font-bold">
 							{request.closed ? m.request_subjects_heading() : m.request_still_open()}
 						</h2>
-						<ul class="flex flex-col gap-2.5">
-							{#each request.subjects as subject (subject.label)}
-								<li class="flex flex-wrap items-center gap-3">
-									<HoursBlocks hours={subject.hours} ended={request.closed} />
-									<span>
-										<strong class="font-heading font-bold">{subject.label}</strong>
-										<span class="text-muted-foreground">
-											{m.hours_per_week({ hours: formatHours(subject.hours) })}
-										</span>
-									</span>
-								</li>
-							{/each}
-						</ul>
+						<SubjectHoursList subjects={request.subjects} ended={request.closed} />
 					</section>
 
 					{#if request.public_info}

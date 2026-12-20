@@ -1,18 +1,17 @@
 <script lang="ts">
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
-	import { resolve } from '$app/paths';
-	import type { Path } from '$app/types';
 	import Avatar from '#lib/components/avatar.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { profileHref, roleLabel, type Role } from '#lib/navigation.js';
+	import { menuHref, profileHref, roleLabel, type Role } from '#lib/navigation.js';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let { name, role }: { name: string; role: Role } = $props();
 </script>
 
+<!-- eslint-disable svelte/no-navigation-without-resolve -- menuHref() resolves the paths -->
 <div class="mt-auto flex items-center gap-3 border-t px-1.5 pt-5">
 	<a
-		href={resolve(profileHref[role] as Path)}
+		href={menuHref(profileHref[role])}
 		class="flex min-w-0 flex-1 items-center gap-3 rounded-lg leading-snug text-foreground no-underline hover:text-foreground"
 	>
 		<Avatar {name} />

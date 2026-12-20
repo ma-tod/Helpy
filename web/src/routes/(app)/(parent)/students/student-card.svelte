@@ -8,7 +8,7 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { genderLabels, type Gender } from '#lib/forms.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { summaryText, type StudentSummary } from '#lib/students.js';
+	import { summaryText, type StudentSummary } from '#lib/students/summary.js';
 
 	let {
 		student,

@@ -1,4 +1,5 @@
-import { formatHours } from '#lib/format.js';
+import { formatHours, formatPrice } from '#lib/format.js';
+import { genderLabels, type Gender } from '#lib/forms.js';
 import { m } from '#lib/paraglide/messages.js';
 
 /** An event as the API returns it (`GET /<things>/{id}/events`). */
@@ -11,7 +12,17 @@ export interface ApiEvent {
 }
 
 export type TimelineIcon =
-	'created' | 'changed' | 'placed' | 'closed' | 'seen' | 'partnership' | 'ended';
+	| 'created'
+	| 'changed'
+	| 'placed'
+	| 'closed'
+	| 'seen'
+	| 'partnership'
+	| 'ended'
+	| 'forwarded'
+	| 'declined'
+	| 'withdrawn'
+	| 'shrunk';
 
 export interface TimelineChange {
 	label: string;
@@ -100,6 +111,142 @@ export function requestTimeline(
 					: { ...base, icon: 'closed', title: m.event_request_closed(), changes: [] };
 			case 'request.seen_by_admin':
 				return { ...base, byYou: false, icon: 'seen', title: m.event_request_seen(), changes: [] };
+			default:
+				return null;
+		}
+	});
+	return entries
+		.filter((e): e is TimelineEntry => e !== null)
+		.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** An offer's history for the tutor who made it, newest first. */
+export function offerTimeline(
+	events: ApiEvent[],
+	{ subjectLabel, me }: { subjectLabel: (id: string) => string; me: string }
+): TimelineEntry[] {
+	/** Subjects, price and message, as far as they changed. */
+	function offerChanges(event: ApiEvent): TimelineChange[] {
+		const changes = (event.data.changes ?? {}) as Record<string, Change<unknown>>;
+		const lines: TimelineChange[] = [];
+		if (changes.subjects) {
+			lines.push(...subjectChanges(changes.subjects as Change<SubjectHours>, subjectLabel));
+		}
+		if (changes.price) {
+			const { before, after } = changes.price as Change<number | null>;
+			const show = (price: number | null) =>
+				price ? formatPrice(price) : m.timeline_empty_value();
+			lines.push({ label: m.offer_price(), before: show(before), after: show(after) });
+		}
+		if (changes.additional_info) {
+			const { before, after } = changes.additional_info as Change<string>;
+			lines.push({
+				label: m.offer_message_short(),
+				before: before || m.timeline_empty_value(),
+				after: after || m.timeline_empty_value()
+			});
+		}
+		return lines;
+	}
+
+	const entries = events.map((event): TimelineEntry | null => {
+		const base = { id: event.id, at: event.at, byYou: !!me && event.actor_id === me };
+		const plain = (icon: TimelineIcon, title: string): TimelineEntry => ({
+			...base,
+			icon,
+			title,
+			changes: []
+		});
+		switch (event.type) {
+			case 'offer.created':
+				return plain('created', m.event_offer_created());
+			case 'offer.updated':
+				return { ...plain('changed', m.event_offer_updated()), changes: offerChanges(event) };
+			case 'offer.forwarded':
+				return plain('forwarded', m.event_offer_forwarded());
+			case 'offer.accepted':
+				return plain('partnership', m.event_offer_accepted());
+			case 'offer.declined':
+				return event.data.caused_by
+					? { ...plain('declined', m.event_offer_declined_automatically()), byYou: false }
+					: plain('declined', m.event_offer_declined());
+			case 'offer.withdrawn':
+				return plain('withdrawn', m.event_offer_withdrawn());
+			case 'offer.resubmitted':
+				return { ...plain('created', m.event_offer_resubmitted()), changes: offerChanges(event) };
+			case 'offer.shrunk':
+				return {
+					...plain('shrunk', m.event_offer_shrunk()),
+					byYou: false,
+					changes: offerChanges(event)
+				};
+			case 'offer.seen_by_admin':
+				return { ...plain('seen', m.event_offer_seen()), byYou: false };
+			default:
+				return null;
+		}
+	});
+	return entries
+		.filter((e): e is TimelineEntry => e !== null)
+		.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** A report's (partnership draft's) history for the tutor who sent it, newest first. */
+export function reportTimeline(
+	events: ApiEvent[],
+	{ subjectLabel, me }: { subjectLabel: (id: string) => string; me: string }
+): TimelineEntry[] {
+	const text = (label: string, change: Change<unknown>): TimelineChange => {
+		const show = (value: unknown) =>
+			typeof value === 'string' && value ? value : m.timeline_empty_value();
+		return { label, before: show(change.before), after: show(change.after) };
+	};
+	function reportChanges(event: ApiEvent): TimelineChange[] {
+		const changes = (event.data.changes ?? {}) as Record<string, Change<unknown>>;
+		const lines: TimelineChange[] = [];
+		if (changes.student_name) lines.push(text(m.field_name(), changes.student_name));
+		if (changes.student_year) {
+			const { before, after } = changes.student_year as Change<number>;
+			lines.push({
+				label: m.field_year(),
+				before: m.year_option({ year: before }),
+				after: m.year_option({ year: after })
+			});
+		}
+		if (changes.student_gender) {
+			const { before, after } = changes.student_gender as Change<Gender>;
+			lines.push({
+				label: m.field_gender(),
+				before: genderLabels[before](),
+				after: genderLabels[after]()
+			});
+		}
+		if (changes.student_email) lines.push(text(m.field_email(), changes.student_email));
+		if (changes.subjects) {
+			lines.push(...subjectChanges(changes.subjects as Change<SubjectHours>, subjectLabel));
+		}
+		if (changes.info) lines.push(text(m.report_info(), changes.info));
+		return lines;
+	}
+
+	const entries = events.map((event): TimelineEntry | null => {
+		const base = { id: event.id, at: event.at, byYou: !!me && event.actor_id === me, changes: [] };
+		switch (event.type) {
+			case 'draft.created':
+				return { ...base, icon: 'created', title: m.event_report_created() };
+			case 'draft.updated':
+				return {
+					...base,
+					icon: 'changed',
+					title: m.event_report_updated(),
+					changes: reportChanges(event)
+				};
+			case 'draft.accepted':
+				return { ...base, icon: 'partnership', title: m.event_report_accepted() };
+			case 'draft.declined':
+				return { ...base, icon: 'declined', title: m.event_report_declined() };
+			case 'draft.withdrawn':
+				return { ...base, icon: 'withdrawn', title: m.event_report_withdrawn() };
 			default:
 				return null;
 		}

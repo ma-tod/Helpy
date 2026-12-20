@@ -1,3 +1,4 @@
+import { resolve } from '$app/paths';
 import BookOpenIcon from '@lucide/svelte/icons/book-open';
 import CircleUserRoundIcon from '@lucide/svelte/icons/circle-user-round';
 import ClipboardListIcon from '@lucide/svelte/icons/clipboard-list';
@@ -21,6 +22,7 @@ export function isRole(value: string): value is Role {
 }
 
 export interface NavItem {
+	/** A plain path without params; link to it with `menuHref`. */
 	href: string;
 	label: () => string;
 	icon: Component;
@@ -44,7 +46,6 @@ export const navigation: Record<Role, NavItem[]> = {
 		{ href: '/find-requests', label: m.nav_find_requests, icon: SearchIcon },
 		{ href: '/my-offers', label: m.nav_my_offers, icon: SendIcon },
 		{ href: '/partnerships', label: m.nav_partnerships, icon: HandshakeIcon },
-		{ href: '/reports', label: m.nav_report_tutoring, icon: MegaphoneIcon },
 		{ href: '/profile', label: m.nav_profile, icon: CircleUserRoundIcon }
 	],
 	admin: [
@@ -59,6 +60,12 @@ export const navigation: Record<Role, NavItem[]> = {
 		{ href: '/admin/settings', label: m.nav_settings, icon: SettingsIcon }
 	]
 };
+
+/**
+ * `resolve()` for the menu's fixed paths. TypeScript can't check a union of all the app's paths against it (too
+ * many routes), and some admin paths have no page yet.
+ */
+export const menuHref = (path: string) => (resolve as (path: string) => string)(path);
 
 export const profileHref: Record<Role, string> = {
 	user: '/profile',

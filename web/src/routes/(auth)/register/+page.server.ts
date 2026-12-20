@@ -1,27 +1,20 @@
 import { error, redirect } from '@sveltejs/kit';
 import { fail, message, setError, superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
-import { registerSchema } from '#lib/schemas.js';
+import { registerSchema } from '#lib/account/schema.js';
 import { createApi, type PublicSettings } from '#lib/server/api/client.js';
-import { toRegisterBody } from '#lib/server/registration.js';
-import { setSession } from '#lib/server/session.js';
+import { loadAll, pickableSubjects } from '#lib/server/api/load.js';
+import { toRegisterBody } from '#lib/account/registration.js';
+import { setSession } from '#lib/server/auth/session.js';
 import type { Actions, PageServerLoad } from './$types';
 
 async function loadOptions(fetch: typeof globalThis.fetch) {
 	const api = createApi(fetch);
-	const [settings, subjects] = await Promise.all([
+	const [settings, subjects] = await loadAll('registration options', [
 		api.GET('/api/v1/settings/public'),
 		api.GET('/api/v1/subjects')
 	]);
-	if (!settings.data || !subjects.data) error(502, 'API could not load the registration options');
-	return {
-		settings: settings.data,
-		// Inactive subjects stay for old items, but can't be picked anymore.
-		subjects: subjects.data
-			.filter((s) => s.active)
-			.map(({ id, label }) => ({ id, label }))
-			.sort((a, b) => a.label.localeCompare(b.label))
-	};
+	return { settings, subjects: pickableSubjects(subjects) };
 }
 
 const schema = (settings: PublicSettings) =>

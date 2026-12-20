@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
-	import Overview from './overview.svelte';
+	import MemberOverview from './member-overview.svelte';
 	import ParentOverview from './parent-overview.svelte';
 	import type { PageProps } from './$types';
 
@@ -11,6 +11,6 @@
 
 {#if data.parent}
 	<ParentOverview name={data.account.name} {...data.parent} />
-{:else}
-	<Overview name={data.account.name} />
+{:else if data.member}
+	<MemberOverview name={data.account.name} {...data.member} />
 {/if}

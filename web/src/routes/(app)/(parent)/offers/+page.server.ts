@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { createApi } from '#lib/server/api/client.js';
-import { loadForwardedOffers } from '#lib/server/offers.js';
+import { loadForwardedOffers } from '#lib/offers/forwarded.server.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ fetch, locals }) => ({

@@ -15,7 +15,7 @@
 	import { GENDERS, YEARS, errorText, genderLabels } from '#lib/forms.js';
 	import { firstName } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { deleteText } from '#lib/students.js';
+	import { deleteText } from '#lib/students/summary.js';
 	import StudentCard from './student-card.svelte';
 	import type { PageProps } from './$types';
 

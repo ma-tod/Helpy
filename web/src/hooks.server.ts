@@ -2,8 +2,8 @@ import { redirect } from '@sveltejs/kit';
 import { sequence, type Handle } from '@sveltejs/kit/hooks';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
-import { guard } from '#lib/server/guard.js';
-import { loadSession } from '#lib/server/session.js';
+import { guard } from '#lib/server/auth/guard.js';
+import { loadSession } from '#lib/server/auth/session.js';
 
 const handleParaglide: Handle = ({ event, resolve }) =>
 	paraglideMiddleware(event.request, ({ request, locale }) =>

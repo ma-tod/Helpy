@@ -2,12 +2,12 @@
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import XIcon from '@lucide/svelte/icons/x';
 	import Avatar from '#lib/components/avatar.svelte';
-	import HoursBlocks from '#lib/components/hours-blocks.svelte';
+	import SubjectHoursList from '#lib/components/subject-hours-list.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import { firstName, formatHours, formatPrice } from '#lib/format.js';
+	import { firstName, formatPrice } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import type { ForwardedOffer } from '#lib/server/offers.js';
+	import type { ForwardedOffer } from '#lib/offers/forwarded.server.js';
 
 	let {
 		offer,
@@ -27,19 +27,7 @@
 				{/if}
 			</div>
 		</div>
-		<ul class="flex flex-col gap-2.5 border-t pt-5">
-			{#each offer.subjects as subject (subject.label)}
-				<li class="flex flex-wrap items-center gap-3">
-					<HoursBlocks hours={subject.hours} />
-					<span>
-						<strong class="font-heading font-bold">{subject.label}</strong>
-						<span class="text-muted-foreground">
-							{m.hours_per_week({ hours: formatHours(subject.hours) })}
-						</span>
-					</span>
-				</li>
-			{/each}
-		</ul>
+		<SubjectHoursList subjects={offer.subjects} class="border-t pt-5" />
 		<dl class="grid grid-cols-2 gap-4">
 			<div class="flex flex-col gap-0.5">
 				<dt class="text-[15px] text-muted-foreground">{m.offer_for()}</dt>

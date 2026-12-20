@@ -2,6 +2,7 @@
 	import { toast } from 'svelte-sonner';
 	import { superForm } from 'sveltekit-superforms';
 	import Avatar from '#lib/components/avatar.svelte';
+	import CheckboxChip from '#lib/components/checkbox-chip.svelte';
 	import Field from '#lib/components/field.svelte';
 	import NativeSelect from '#lib/components/native-select.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
@@ -16,6 +17,7 @@
 		GENDERS,
 		PASSWORD_MIN,
 		SCHOOL_INFO_MAX,
+		YEARS,
 		errorText,
 		genderLabels
 	} from '#lib/forms.js';
@@ -26,6 +28,7 @@
 	let { data }: PageProps = $props();
 
 	const account = $derived(data.account);
+	const options = $derived(data.options);
 
 	// svelte-ignore state_referenced_locally
 	const {
@@ -101,6 +104,51 @@
 								{/snippet}
 							</Field>
 						</div>
+						{#if options.isTutor}
+							<Field id="year" label={m.field_year()} error={errorText($profileErrors.year)}>
+								{#snippet children(props)}
+									<NativeSelect {...props} name="year" value={$profile.year?.toString() ?? ''}>
+										<option value="" disabled>{m.select_placeholder()}</option>
+										{#each YEARS as year (year)}
+											<option value={String(year)}>{m.year_option({ year })}</option>
+										{/each}
+									</NativeSelect>
+								{/snippet}
+							</Field>
+							{#if options.allowPrice}
+								<Field
+									id="price"
+									label={m.field_price()}
+									hint={m.register_price_hint()}
+									error={errorText($profileErrors.price)}
+								>
+									{#snippet children(props)}
+										<Input
+											{...props}
+											name="price"
+											inputmode="decimal"
+											bind:value={$profile.price}
+										/>
+									{/snippet}
+								</Field>
+							{/if}
+						{/if}
+						{#if options.subjects}
+							<fieldset class="desktop:col-span-2">
+								<legend class="mb-3 font-semibold">{m.profile_subjects()}</legend>
+								<div class="flex flex-wrap gap-2.5">
+									{#each options.subjects as subject (subject.id)}
+										<CheckboxChip
+											id="subject-{subject.id}"
+											name="subjects"
+											value={subject.id}
+											label={subject.label}
+											checked={$profile.subjects.includes(subject.id)}
+										/>
+									{/each}
+								</div>
+							</fieldset>
+						{/if}
 						{#if account.privileges !== 'admin'}
 							<div class="desktop:col-span-2">
 								<Field

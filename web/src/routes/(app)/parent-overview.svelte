@@ -6,12 +6,19 @@
 	import PageHeader from '#lib/components/page-header.svelte';
 	import StatusBadge from '#lib/components/status-badge.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { firstName, formatDate, formatHours, formatList, formatPrice } from '#lib/format.js';
+	import {
+		firstName,
+		formatDate,
+		formatHours,
+		formatList,
+		formatPrice,
+		formatSubjectHours
+	} from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import type { ForwardedOffer } from '#lib/server/offers.js';
-	import type { PartnershipView } from '#lib/server/partnerships.js';
-	import OverviewCard from './overview-card.svelte';
-	import OverviewRow from './overview-row.svelte';
+	import type { ForwardedOffer } from '#lib/offers/forwarded.server.js';
+	import type { PartnershipView } from '#lib/partnerships/partnership-view.js';
+	import OverviewCard from '#lib/components/overview/overview-card.svelte';
+	import OverviewRow from '#lib/components/overview/overview-row.svelte';
 
 	type Subjects = { label: string; hours: number }[];
 
@@ -30,9 +37,6 @@
 		partnerships: PartnershipView[];
 	} = $props();
 
-	/** "Maths 2 h, German 1 h" */
-	const subjectHours = (subjects: Subjects) =>
-		subjects.map((s) => `${s.label} ${m.hours_short({ hours: formatHours(s.hours) })}`).join(', ');
 	const totalHours = (subjects: Subjects) => subjects.reduce((sum, s) => sum + s.hours, 0);
 
 	function offerLine(offer: ForwardedOffer) {
@@ -103,7 +107,7 @@
 						<OverviewRow
 							href={resolve('/(app)/(parent)/requests/[id]', { id: request.id })}
 							title={request.student}
-							text={subjectHours(request.subjects)}
+							text={formatSubjectHours(request.subjects)}
 						>
 							{#snippet aside()}<HoursBlocks hours={totalHours(request.subjects)} />{/snippet}
 						</OverviewRow>
@@ -131,17 +135,19 @@
 		</OverviewCard>
 	</div>
 
-	<OverviewCard
-		title={m.overview_active_partnerships()}
-		href={resolve('/(app)/(parent)/partnerships')}
-	>
+	<OverviewCard title={m.overview_active_partnerships()} href={resolve('/(app)/partnerships')}>
 		{#if partnerships.length}
 			<ul class="flex flex-col">
 				{#each partnerships as p (p.id)}
 					<OverviewRow
-						href={resolve('/(app)/(parent)/partnerships/[id]', { id: p.id })}
-						title={m.overview_learns_with({ student: firstName(p.student), member: p.member.name })}
-						text="{subjectHours(p.subjects)}, {m.overview_since({ date: formatDate(p.createdAt) })}"
+						href={resolve('/(app)/partnerships/[id]', { id: p.id })}
+						title={m.overview_learns_with({
+							student: firstName(p.student.name),
+							member: p.member.name
+						})}
+						text="{formatSubjectHours(p.subjects)}, {m.overview_since({
+							date: formatDate(p.createdAt)
+						})}"
 					>
 						{#snippet aside()}<StatusBadge status="active" />{/snippet}
 					</OverviewRow>
