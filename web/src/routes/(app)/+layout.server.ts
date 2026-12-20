@@ -15,10 +15,11 @@ export const load: LayoutServerLoad = async ({ fetch, locals, url }) => {
 		counts['/offers'] = await countForwardedOffers(api);
 	}
 	if (account.privileges === 'admin') {
-		const [{ data }, requests, offers] = await Promise.all([
+		const [{ data }, requests, offers, reports] = await Promise.all([
 			api.GET('/api/v1/accounts', { params: { query: { approval_status: 'pending' } } }),
 			api.GET('/api/v1/requests'),
-			api.GET('/api/v1/offers', { params: { query: { status: 'pending' } } })
+			api.GET('/api/v1/offers', { params: { query: { status: 'pending' } } }),
+			api.GET('/api/v1/partnership-drafts', { params: { query: { status: 'pending' } } })
 		]);
 		const tutors = data?.accounts.filter((a) => a.privileges === 'member').length ?? 0;
 		counts['/admin/tutors'] = tutors;
@@ -26,6 +27,7 @@ export const load: LayoutServerLoad = async ({ fetch, locals, url }) => {
 		counts['/admin/requests'] =
 			requests.data?.requests.filter((r) => requestState(r) === 'hidden').length ?? 0;
 		counts['/admin/offers'] = offers.data?.offers.length ?? 0;
+		counts['/admin/reports'] = reports.data?.drafts.length ?? 0;
 	}
 	return { account: { name: account.name, privileges: account.privileges }, counts };
 };
