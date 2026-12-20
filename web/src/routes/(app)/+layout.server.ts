@@ -1,6 +1,7 @@
 import { createApi } from '#lib/server/api/client.js';
 import { PARENT_ROLES } from '#lib/server/auth/guard.js';
 import { countForwardedOffers } from '#lib/offers/forwarded.server.js';
+import { requestState } from '#lib/requests/request-list.js';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ fetch, locals, url }) => {
@@ -14,12 +15,15 @@ export const load: LayoutServerLoad = async ({ fetch, locals, url }) => {
 		counts['/offers'] = await countForwardedOffers(api);
 	}
 	if (account.privileges === 'admin') {
-		const { data } = await api.GET('/api/v1/accounts', {
-			params: { query: { approval_status: 'pending' } }
-		});
+		const [{ data }, requests] = await Promise.all([
+			api.GET('/api/v1/accounts', { params: { query: { approval_status: 'pending' } } }),
+			api.GET('/api/v1/requests')
+		]);
 		const tutors = data?.accounts.filter((a) => a.privileges === 'member').length ?? 0;
 		counts['/admin/tutors'] = tutors;
 		counts['/admin/accounts'] = (data?.accounts.length ?? 0) - tutors;
+		counts['/admin/requests'] =
+			requests.data?.requests.filter((r) => requestState(r) === 'hidden').length ?? 0;
 	}
 	return { account: { name: account.name, privileges: account.privileges }, counts };
 };

@@ -1,7 +1,5 @@
 <script lang="ts" generics="Row extends AccountRow">
 	import PlusIcon from '@lucide/svelte/icons/plus';
-	import SearchIcon from '@lucide/svelte/icons/search';
-	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
 		ACCOUNT_TABS,
@@ -10,11 +8,10 @@
 		type AccountRow,
 		type AccountTab
 	} from '#lib/account/account-list.js';
+	import ListFilter from '#lib/components/list-filter.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import StatusBadge from '#lib/components/status-badge.svelte';
-	import TabLinks from '#lib/components/tab-links.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
 	import { formatDateTime } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -55,40 +52,6 @@
 		ACCOUNT_TABS.find((t) => t === page.url.searchParams.get('status')) ?? 'all'
 	);
 	const list = $derived(accountList(rows, search, tab));
-
-	/** The view's address: tab and search. */
-	function viewHref(tab: AccountTab) {
-		const params = [
-			['status', tab === 'all' ? '' : tab],
-			['q', search.trim()]
-		].filter(([, value]) => value);
-		return params.length ? `${base}?${new URLSearchParams(params)}` : base;
-	}
-
-	// Typing filters right away; the address follows after a short pause, without loading anything.
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	function typed() {
-		clearTimeout(timer);
-		timer = setTimeout(() => {
-			// eslint-disable-next-line svelte/no-navigation-without-resolve -- `base` is resolved above
-			void goto(viewHref(tab), { shallow: true, replace: true });
-		}, 300);
-	}
-	// Links and the back button may lead to another search.
-	afterNavigate(({ type }) => {
-		if (type !== 'link' && type !== 'popstate') return;
-		search = new URLSearchParams(location.search).get('q') ?? '';
-	});
-	$effect(() => () => clearTimeout(timer));
-
-	const tabs = $derived(
-		ACCOUNT_TABS.map((t) => ({
-			href: viewHref(t),
-			label: tabLabel[t]({ count: list.counts[t] }),
-			active: tab === t,
-			status: t === 'all' ? undefined : approvalStatus[t]
-		}))
-	);
 </script>
 
 <svelte:head><title>{title} · {m.app_name()}</title></svelte:head>
@@ -128,31 +91,18 @@
 <div class="flex flex-col gap-6 desktop:gap-7">
 	<PageHeader {title} {actions} />
 
-	<div class="flex flex-wrap items-center justify-between gap-4">
-		<TabLinks label={m.accounts_tabs()} {tabs} />
-		<!-- A plain GET form, so Enter searches without JavaScript. -->
-		<form
-			action={base}
-			role="search"
-			class="relative w-full desktop:w-auto desktop:max-w-[380px] desktop:min-w-[240px] desktop:flex-1"
-		>
-			{#if tab !== 'all'}<input type="hidden" name="status" value={tab} />{/if}
-			<SearchIcon
-				class="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2"
-				aria-hidden="true"
-			/>
-			<Input
-				type="search"
-				name="q"
-				bind:value={search}
-				oninput={typed}
-				aria-label={m.accounts_search()}
-				placeholder={m.accounts_search()}
-				class="pl-11"
-			/>
-		</form>
-	</div>
-	<p class="sr-only" aria-live="polite">{tabLabel[tab]({ count: list.counts[tab] })}</p>
+	<ListFilter
+		{base}
+		tabs={ACCOUNT_TABS.map((t) => ({
+			key: t,
+			label: tabLabel[t]({ count: list.counts[t] }),
+			status: t === 'all' ? undefined : approvalStatus[t]
+		}))}
+		{tab}
+		bind:search
+		tabsLabel={m.accounts_tabs()}
+		searchLabel={m.accounts_search()}
+	/>
 
 	{#if list.accounts.length === 0}
 		<p class="text-muted-foreground">{m.accounts_none_here()}</p>

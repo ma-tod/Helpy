@@ -533,5 +533,15 @@
 	"account_delete_students_hint": "Mit einem angehakten Profil gehen auch seine Anfragen und Partnerschaften. Die anderen bleiben bestehen.",
 	"account_deleted": "Der Account von {name} ist gelöscht.",
 	"account_delete_failed": "Es wurde nichts gelöscht, weil sich in der Zwischenzeit etwas geändert hat. Bitte prüfe es noch einmal.",
-	"my_offer_request_closed": "Die Schule hat diese Anfrage geschlossen, daher wurde dein Angebot automatisch abgelehnt."
+	"my_offer_request_closed": "Die Schule hat diese Anfrage geschlossen, daher wurde dein Angebot automatisch abgelehnt.",
+	"requests_tabs": "Anfragen filtern",
+	"requests_tab_hidden": "Versteckt ({count})",
+	"requests_tab_open": "Offen ({count})",
+	"requests_tab_closed": "Geschlossen ({count})",
+	"requests_search": "Schüler oder Person suchen",
+	"requests_none_here": "Keine Anfragen hier.",
+	"requests_student": "Schüler",
+	"requests_owner": "Gestellt von",
+	"requests_owner_deleted": "Gelöschter Account",
+	"requests_created": "Erstellt am"
 }

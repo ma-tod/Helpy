@@ -533,5 +533,15 @@
 	"account_delete_students_hint": "Ticked profiles take their requests and partnerships with them. The others stay.",
 	"account_deleted": "{name}'s account is deleted.",
 	"account_delete_failed": "Nothing was deleted, because something changed in the meantime. Please check again.",
-	"my_offer_request_closed": "The school closed this request, so your offer was declined automatically."
+	"my_offer_request_closed": "The school closed this request, so your offer was declined automatically.",
+	"requests_tabs": "Filter requests",
+	"requests_tab_hidden": "Hidden ({count})",
+	"requests_tab_open": "Open ({count})",
+	"requests_tab_closed": "Closed ({count})",
+	"requests_search": "Search student or person",
+	"requests_none_here": "No requests here.",
+	"requests_student": "Student",
+	"requests_owner": "Made by",
+	"requests_owner_deleted": "Deleted account",
+	"requests_created": "Created on"
 }
