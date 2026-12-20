@@ -629,5 +629,19 @@
 				"countPlural=other": "{count} andere Angebote werden abgelehnt"
 			}
 		}
-	]
+	],
+	"subject_turned_off": "{subject} (nicht mehr verfügbar)",
+	"request_edit_closed": "Die Anfrage ist geschlossen. Deshalb lassen sich nur noch die Notizen ändern.",
+	"request_edit_closed_meanwhile": "Die Anfrage wurde inzwischen geschlossen. Lade die Seite neu, um die Notizen zu ändern.",
+	"request_edit_offers": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} laufendes Angebot",
+				"countPlural=other": "{count} laufende Angebote"
+			}
+		}
+	],
+	"request_edit_offers_text": "Wenn du Fächer oder Stunden streichst, lassen sich Angebote, die nicht mehr passen, nur noch ablehnen."
 }

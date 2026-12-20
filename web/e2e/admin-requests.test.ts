@@ -130,3 +130,57 @@ test('a request closed meanwhile shows its new state; admins delete requests', a
 	await expect(page).toHaveURL('/admin/requests');
 	expect((await page.goto(`/admin/requests/${id}`))!.status()).toBe(404);
 });
+
+test('admin edits a request; once closed only the notes', async ({ page }) => {
+	const run = Date.now();
+	const admin = await adminToken();
+	const parent = await newParent();
+	// One of the subjects is turned off later.
+	const old = `Old subject ${run}`;
+	const { id: oldId } = await api<{ id: string }>('POST', '/subjects', { label: old }, admin);
+	const rows = [
+		{ label: 'Maths', hours: 2 },
+		{ label: old, hours: 1 }
+	];
+	const id = await publicRequest(parent.token, rows, `Emil ${run}`);
+	const tutor = await newMember('Jonas Weber');
+	await forwardedOffer(tutor.token, id, [{ label: 'Maths', hours: 2 }], 10);
+	await api('PATCH', `/subjects/${oldId}`, { active: false }, admin);
+
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto(`/admin/requests/${id}`);
+	await page.getByRole('link', { name: 'Edit' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Edit request');
+	await expect(page.getByText('1 offer is running')).toBeVisible();
+
+	// The subject that was turned off doesn't get in the way of the notes.
+	await expect(page.getByLabel('Subject').nth(1)).toHaveValue(oldId);
+	await page.getByLabel('Admin notes').fill('Called the family.');
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByText('Changes saved.')).toBeVisible();
+	await expect(page.getByText('Called the family.').first()).toBeVisible();
+	await expect(page.getByText('Admin notes changed')).toBeVisible();
+
+	// Subjects: less Maths, German instead of the old one.
+	await page.getByRole('link', { name: 'Edit' }).click();
+	await page.getByRole('button', { name: 'Fewer hours' }).first().click();
+	await page.getByLabel('Subject').nth(1).selectOption({ label: 'German' });
+	await page.getByLabel('Info text').fill('Fractions.');
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByText('Maths 1 h per week')).toBeVisible();
+	await expect(page.getByText('German 1 h per week')).toBeVisible();
+	await expect(page.getByRole('article')).toContainText('no longer fits the request');
+
+	// Closed while the form is open: nothing is lost silently.
+	await page.getByRole('link', { name: 'Edit' }).click();
+	await page.getByLabel('Admin notes').fill('Placed elsewhere.');
+	await api('POST', `/requests/${id}/close`, { successful: true }, admin);
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByText('The request was closed in the meantime.')).toBeVisible();
+	await page.reload();
+	await expect(page.getByLabel('Subject')).toHaveCount(0);
+	await page.getByLabel('Admin notes').fill('Placed elsewhere.');
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page).toHaveURL(`/admin/requests/${id}`);
+	await expect(page.getByText('Placed elsewhere.').first()).toBeVisible();
+});

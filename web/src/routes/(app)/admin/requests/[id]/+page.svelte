@@ -1,6 +1,7 @@
 <script lang="ts">
 	import EyeIcon from '@lucide/svelte/icons/eye';
 	import EyeOffIcon from '@lucide/svelte/icons/eye-off';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import { toast } from 'svelte-sonner';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
@@ -46,6 +47,9 @@
 <svelte:head><title>{title} · {m.app_name()}</title></svelte:head>
 
 {#snippet actions()}
+	<Button variant="outline" href={resolve('/(app)/admin/requests/[id]/edit', { id: request.id })}>
+		<PencilIcon />{m.edit()}
+	</Button>
 	{#if request.state === 'open'}
 		<form method="POST" action="?/hide" use:enhance={submit(m.request_hidden_done())}>
 			<Button type="submit" variant="outline" disabled={sending}>
