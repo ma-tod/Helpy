@@ -711,6 +711,31 @@
 	"admin_student_no_requests": "Noch keine Anfragen.",
 	"admin_student_request_from": "Gestellt am {date}",
 	"admin_student_delete_active": "Ist die Nachhilfe nur vorbei, beende stattdessen die Partnerschaft.",
+	"error_subject_exists": "Es gibt schon ein Fach mit diesem Namen.",
+	"error_subject_exists_off": "Dieses Fach gibt es schon, es ist aber deaktiviert. Schalte es einfach wieder ein.",
+	"admin_subjects_intro": "Deaktivierte Fächer kann niemand mehr auswählen. Anfragen und Partnerschaften, die es schon gibt, laufen damit weiter.",
+	"admin_subjects_none": "Noch keine Fächer.",
+	"subject_new": "Neues Fach",
+	"subject_add": "Fach anlegen",
+	"subject_added": "Fach angelegt.",
+	"subject_placeholder": "Zum Beispiel Informatik",
+	"subject_off": "Deaktiviert",
+	"subject_switch_label": "{subject} aktiv",
+	"subject_rename": "Umbenennen",
+	"subject_rename_label": "{subject} umbenennen",
+	"subject_rename_title": "Fach umbenennen",
+	"subject_rename_text": "Der neue Name erscheint überall, auch in alten Anfragen und Partnerschaften.",
+	"subject_renamed": "Fach umbenannt.",
+	"subject_tutors": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Tutor",
+				"countPlural=other": "{count} Tutoren"
+			}
+		}
+	],
 	"partnership_no_email": "Keine E-Mail angegeben",
 	"partnership_student_owner": "Hat den Schüler angelegt",
 	"partnership_end_text_admin": "Das lässt sich nicht rückgängig machen. Alle Beteiligten sehen den Grund.",

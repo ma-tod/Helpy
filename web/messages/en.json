@@ -711,6 +711,31 @@
 	"admin_student_no_requests": "No requests yet.",
 	"admin_student_request_from": "Made on {date}",
 	"admin_student_delete_active": "If the tutoring is just over, end the partnership instead.",
+	"error_subject_exists": "There already is a subject with this name.",
+	"error_subject_exists_off": "This subject exists but is turned off. Turn it on again instead.",
+	"admin_subjects_intro": "Nobody can pick a subject that is turned off. Requests and partnerships that already have it carry on.",
+	"admin_subjects_none": "No subjects yet.",
+	"subject_new": "New subject",
+	"subject_add": "Add subject",
+	"subject_added": "Subject added.",
+	"subject_placeholder": "For example Computer science",
+	"subject_off": "Turned off",
+	"subject_switch_label": "{subject} active",
+	"subject_rename": "Rename",
+	"subject_rename_label": "Rename {subject}",
+	"subject_rename_title": "Rename subject",
+	"subject_rename_text": "The new name shows everywhere, also in old requests and partnerships.",
+	"subject_renamed": "Subject renamed.",
+	"subject_tutors": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} tutor",
+				"countPlural=other": "{count} tutors"
+			}
+		}
+	],
 	"partnership_no_email": "No email given",
 	"partnership_student_owner": "Added the student",
 	"partnership_end_text_admin": "This can't be undone. Everyone involved sees the reason.",

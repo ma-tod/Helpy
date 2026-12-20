@@ -114,7 +114,8 @@ test('admin adds the reported student or declines', async ({ page }) => {
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Decline' }).click();
 	await expect(page.getByText('Report declined.', { exact: true })).toBeVisible();
 
-	// The tutor withdraws it while the page is open.
+	// The tutor withdraws it while the page is open (and has finished reloading after the decline).
+	await expect(page.getByRole('link', { name: 'Done (2)' })).toBeVisible();
 	await api('POST', `/partnership-drafts/${withdrawn}/withdraw`, undefined, tutor.token);
 	await page.getByRole('button', { name: `Decline the report about Ben ${run}` }).click();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Decline' }).click();
