@@ -42,3 +42,21 @@ export function parsePrice(value: string): number | null {
 	const price = Number(value.replace(',', '.'));
 	return Number.isFinite(price) && price >= 0 ? price : null;
 }
+
+/** Parallel lists: one hours value per subject, every subject picked and only once. */
+export function checkSubjectRows(
+	{ subject_ids, hours }: { subject_ids: string[]; hours: number[] },
+	ctx: z.RefinementCtx
+) {
+	if (hours.length !== subject_ids.length) {
+		ctx.addIssue({ code: 'custom', path: ['hours'], message: 'invalid' });
+	}
+	subject_ids.forEach((id, i) => {
+		const problem: FieldError | null = !id
+			? 'required'
+			: subject_ids.indexOf(id) < i
+				? 'subject_twice'
+				: null;
+		if (problem) ctx.addIssue({ code: 'custom', path: ['subject_ids', i], message: problem });
+	});
+}

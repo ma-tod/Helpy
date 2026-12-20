@@ -25,6 +25,8 @@ export const load: PageServerLoad = async ({ fetch, locals, params }) => {
 
 	const label = subjectLabel(subjects);
 	return {
+		// Tutors see the student and family, parents the tutor.
+		asTutor: locals.account?.privileges === 'member',
 		partnership: toPartnershipView(partnership, label),
 		timeline: partnershipTimeline(events.events, {
 			subjectLabel: label,

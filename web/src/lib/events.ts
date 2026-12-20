@@ -1,4 +1,5 @@
 import { formatHours, formatPrice } from '#lib/format.js';
+import { genderLabels, type Gender } from '#lib/forms.js';
 import { m } from '#lib/paraglide/messages.js';
 
 /** An event as the API returns it (`GET /<things>/{id}/events`). */
@@ -181,6 +182,71 @@ export function offerTimeline(
 				};
 			case 'offer.seen_by_admin':
 				return { ...plain('seen', m.event_offer_seen()), byYou: false };
+			default:
+				return null;
+		}
+	});
+	return entries
+		.filter((e): e is TimelineEntry => e !== null)
+		.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** A report's (partnership draft's) history for the tutor who sent it, newest first. */
+export function reportTimeline(
+	events: ApiEvent[],
+	{ subjectLabel, me }: { subjectLabel: (id: string) => string; me: string }
+): TimelineEntry[] {
+	const text = (label: string, change: Change<unknown>): TimelineChange => {
+		const show = (value: unknown) =>
+			typeof value === 'string' && value ? value : m.timeline_empty_value();
+		return { label, before: show(change.before), after: show(change.after) };
+	};
+	function reportChanges(event: ApiEvent): TimelineChange[] {
+		const changes = (event.data.changes ?? {}) as Record<string, Change<unknown>>;
+		const lines: TimelineChange[] = [];
+		if (changes.student_name) lines.push(text(m.field_name(), changes.student_name));
+		if (changes.student_year) {
+			const { before, after } = changes.student_year as Change<number>;
+			lines.push({
+				label: m.field_year(),
+				before: m.year_option({ year: before }),
+				after: m.year_option({ year: after })
+			});
+		}
+		if (changes.student_gender) {
+			const { before, after } = changes.student_gender as Change<Gender>;
+			lines.push({
+				label: m.field_gender(),
+				before: genderLabels[before](),
+				after: genderLabels[after]()
+			});
+		}
+		if (changes.student_email) lines.push(text(m.field_email(), changes.student_email));
+		if (changes.subjects) {
+			lines.push(...subjectChanges(changes.subjects as Change<SubjectHours>, subjectLabel));
+		}
+		if (changes.info) lines.push(text(m.report_info(), changes.info));
+		return lines;
+	}
+
+	const entries = events.map((event): TimelineEntry | null => {
+		const base = { id: event.id, at: event.at, byYou: !!me && event.actor_id === me, changes: [] };
+		switch (event.type) {
+			case 'draft.created':
+				return { ...base, icon: 'created', title: m.event_report_created() };
+			case 'draft.updated':
+				return {
+					...base,
+					icon: 'changed',
+					title: m.event_report_updated(),
+					changes: reportChanges(event)
+				};
+			case 'draft.accepted':
+				return { ...base, icon: 'partnership', title: m.event_report_accepted() };
+			case 'draft.declined':
+				return { ...base, icon: 'declined', title: m.event_report_declined() };
+			case 'draft.withdrawn':
+				return { ...base, icon: 'withdrawn', title: m.event_report_withdrawn() };
 			default:
 				return null;
 		}

@@ -23,7 +23,7 @@
 
 	const p = $derived(data.partnership);
 	const title = $derived(
-		m.partnership_title({ student: firstName(p.student), member: firstName(p.member.name) })
+		m.partnership_title({ student: firstName(p.student.name), member: firstName(p.member.name) })
 	);
 	const origins = { offer: m.origin_offer, direct: m.origin_direct, draft: m.origin_draft };
 
@@ -80,7 +80,14 @@
 						<div class="flex flex-col gap-0.5">
 							<dt class="text-[15px] text-muted-foreground">{m.partnership_origin()}</dt>
 							<dd class="font-bold">
-								{#if p.requestId}
+								{#if data.asTutor && p.offerId}
+									<a
+										href={resolve('/(app)/(member)/my-offers/[id]', { id: p.offerId })}
+										class="text-info underline underline-offset-4"
+									>
+										{origins[p.origin]()}
+									</a>
+								{:else if !data.asTutor && p.requestId}
 									<a
 										href={resolve('/(app)/(parent)/requests/[id]', { id: p.requestId })}
 										class="text-info underline underline-offset-4"
@@ -118,23 +125,43 @@
 				<Card.Header><Card.Title>{m.partnership_contact()}</Card.Title></Card.Header>
 				<Card.Content class="gap-5">
 					<dl class="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4">
-						<div class="flex flex-col gap-0.5">
-							<dt class="text-[15px] text-muted-foreground">{m.partnership_tutor()}</dt>
-							<dd class="font-bold">{p.member.name}</dd>
-						</div>
-						<div class="flex min-w-0 flex-col gap-0.5">
-							<dt class="text-[15px] text-muted-foreground">
-								{m.partnership_email({ name: firstName(p.member.name) })}
-							</dt>
-							<dd class="font-bold break-all">
-								<a href="mailto:{p.member.email}" class="text-info underline underline-offset-4">
-									{p.member.email}
-								</a>
-							</dd>
-						</div>
+						{#snippet entry(label: string, name: string, email: string | null)}
+							<div class="flex flex-col gap-0.5">
+								<dt class="text-[15px] text-muted-foreground">{label}</dt>
+								<dd class="font-bold">{name}</dd>
+							</div>
+							{#if email}
+								<div class="flex min-w-0 flex-col gap-0.5">
+									<dt class="text-[15px] text-muted-foreground">
+										{m.partnership_email({ name: firstName(name) })}
+									</dt>
+									<dd class="font-bold break-all">
+										<a href="mailto:{email}" class="text-info underline underline-offset-4">
+											{email}
+										</a>
+									</dd>
+								</div>
+							{/if}
+						{/snippet}
+						{#if data.asTutor}
+							{@render entry(
+								m.partnership_student_label({ year: p.student.year }),
+								p.student.name,
+								p.student.email
+							)}
+							{#if p.contact}
+								{@render entry(m.partnership_family(), p.contact.name, p.contact.email)}
+							{/if}
+						{:else}
+							{@render entry(m.partnership_tutor(), p.member.name, p.member.email)}
+						{/if}
 					</dl>
 					{#if p.active}
-						<p class="text-muted-foreground">{m.partnership_contact_hint()}</p>
+						<p class="text-muted-foreground">
+							{data.asTutor && !p.student.email && !p.contact?.email
+								? m.partnership_contact_hint_school()
+								: m.partnership_contact_hint()}
+						</p>
 					{/if}
 				</Card.Content>
 			</Card.Root>
@@ -149,7 +176,9 @@
 		<AlertDialog.Header>
 			<AlertDialog.Title>{m.partnership_end_title()}</AlertDialog.Title>
 			<AlertDialog.Description>
-				{m.partnership_end_text({ member: firstName(p.member.name) })}
+				{data.asTutor
+					? m.partnership_end_text_tutor({ student: firstName(p.student.name) })
+					: m.partnership_end_text({ member: firstName(p.member.name) })}
 			</AlertDialog.Description>
 		</AlertDialog.Header>
 		<form method="POST" action="?/end" novalidate class="flex flex-col gap-5" use:enhance>

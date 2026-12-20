@@ -137,7 +137,10 @@
 				{#each partnerships as p (p.id)}
 					<OverviewRow
 						href={resolve('/(app)/partnerships/[id]', { id: p.id })}
-						title={m.overview_learns_with({ student: firstName(p.student), member: p.member.name })}
+						title={m.overview_learns_with({
+							student: firstName(p.student.name),
+							member: p.member.name
+						})}
 						text="{subjectHours(p.subjects)}, {m.overview_since({ date: formatDate(p.createdAt) })}"
 					>
 						{#snippet aside()}<StatusBadge status="active" />{/snippet}

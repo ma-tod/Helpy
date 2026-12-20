@@ -1,19 +1,18 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import type { Path } from '$app/types';
-	import { isActive, type NavItem } from '#lib/navigation.js';
+	import { isActive, menuHref, type NavItem } from '#lib/navigation.js';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let { items, counts = {} }: { items: NavItem[]; counts?: Record<string, number> } = $props();
 </script>
 
+<!-- eslint-disable svelte/no-navigation-without-resolve -- menuHref() resolves the paths -->
 <nav aria-label={m.main_menu()} class="flex flex-col gap-1">
 	{#each items as item (item.href)}
 		{@const active = isActive(item.href, page.url.pathname)}
 		{@const count = counts[item.href] ?? 0}
 		<a
-			href={resolve(item.href as Path)}
+			href={menuHref(item.href)}
 			aria-current={active ? 'page' : undefined}
 			class={[
 				'flex min-h-12 items-center gap-3 rounded-lg px-3.5 py-2 font-heading text-[15px] text-foreground no-underline hover:text-foreground',

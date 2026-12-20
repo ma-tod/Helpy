@@ -1,0 +1,59 @@
+<script lang="ts">
+	import { toast } from 'svelte-sonner';
+	import { superForm } from 'sveltekit-superforms';
+	import { resolve } from '$app/paths';
+	import Alert from '#lib/components/alert.svelte';
+	import BackLink from '#lib/components/back-link.svelte';
+	import NextSteps from '#lib/components/next-steps.svelte';
+	import PageHeader from '#lib/components/page-header.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import ReportFields from '#lib/partnerships/report-fields.svelte';
+	import { m } from '#lib/paraglide/messages.js';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+
+	// Read once on purpose; Superforms keeps the form up to date after a submit.
+	// svelte-ignore state_referenced_locally
+	const superform = superForm(data.form, {
+		dataType: 'form',
+		onResult({ result }) {
+			if (result.type === 'redirect') toast.success(m.report_sent());
+		}
+	});
+	const { message, submitting, enhance } = superform;
+
+	const steps = [
+		{ title: m.report_next_1(), text: m.report_next_1_text() },
+		{ title: m.report_next_2() },
+		{ title: m.report_next_3() }
+	];
+</script>
+
+<svelte:head><title>{m.report_title()} · {m.app_name()}</title></svelte:head>
+
+<div class="flex flex-col gap-7">
+	<div class="flex flex-col gap-3">
+		<BackLink href={resolve('/(app)/partnerships')} label={m.nav_partnerships()} />
+		<PageHeader title={m.report_title()} intro={m.report_intro()} />
+	</div>
+
+	<div class="grid items-start gap-5 desktop:grid-cols-[minmax(0,1fr)_290px]">
+		<form method="POST" novalidate class="flex flex-col gap-5" use:enhance>
+			{#if $message === 'changed'}
+				<Alert tone="error" title={m.form_changed()} />
+			{/if}
+
+			<ReportFields {superform} subjects={data.subjects} />
+
+			<div class="flex flex-wrap items-center gap-3 max-desktop:*:w-full">
+				<Button type="submit" disabled={$submitting}>
+					{$submitting ? m.sending() : m.report_submit()}
+				</Button>
+				<Button variant="ghost" href={resolve('/(app)/partnerships')}>{m.cancel()}</Button>
+			</div>
+		</form>
+
+		<NextSteps {steps} />
+	</div>
+</div>

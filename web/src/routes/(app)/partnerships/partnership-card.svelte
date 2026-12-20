@@ -8,14 +8,15 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import type { PartnershipView } from '#lib/partnerships/partnership-view.js';
 
-	let { partnership: p }: { partnership: PartnershipView } = $props();
+	let { partnership: p, asTutor = false }: { partnership: PartnershipView; asTutor?: boolean } =
+		$props();
 </script>
 
 <Card.Root size="sm" class="relative transition-shadow hover:shadow-md">
 	<Card.Content class="gap-4">
 		<div class="flex flex-wrap items-start justify-between gap-3">
 			<div class="flex min-w-0 items-center gap-3.5">
-				<Avatar name={p.student} />
+				<Avatar name={asTutor ? p.student.name : p.member.name} />
 				<div class="min-w-0">
 					<h2 class="font-heading text-xl leading-snug font-bold">
 						<!-- The whole card is the link (stretched over it). -->
@@ -24,12 +25,16 @@
 							class="text-foreground after:absolute after:inset-0 after:rounded-[inherit] hover:text-foreground focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ring"
 						>
 							{m.partnership_title({
-								student: firstName(p.student),
+								student: firstName(p.student.name),
 								member: firstName(p.member.name)
 							})}
 						</a>
 					</h2>
-					<span class="text-muted-foreground">{m.partnership_tutors({ name: p.member.name })}</span>
+					<span class="text-muted-foreground">
+						{asTutor
+							? m.partnership_student_year({ name: p.student.name, year: p.student.year })
+							: m.partnership_tutors({ name: p.member.name })}
+					</span>
 				</div>
 			</div>
 			<StatusBadge status={p.active ? 'active' : 'ended'} />
