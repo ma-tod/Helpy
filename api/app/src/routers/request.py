@@ -20,6 +20,7 @@ from app.src.domain.data.visibility_status import RequestVisibility
 from app.src.domain.event.schemas import EventListOut
 from app.src.domain.request.models import Request
 from app.src.domain.request.schemas import (
+    RequestClose,
     RequestCreate,
     RequestListOut,
     RequestOut,
@@ -28,9 +29,10 @@ from app.src.domain.request.schemas import (
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
 from app.src.domain.visibility import hidden_fields
-from app.src.services.auth.dependency import get_account
+from app.src.services.auth.dependency import get_account, get_admin_acc
 from app.src.services.deletion import soft_delete_request
 from app.src.services.events import record_changes, record_event, record_seen_by_admin, timeline
+from app.src.services.offer import close_request
 from resources.strings import (
     NOT_ALLOWED_TO_DELETE_REQUEST,
     NOT_ALLOWED_TO_EDIT_ADMIN_FIELDS,
@@ -164,6 +166,23 @@ async def update_request(
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=REQUEST_CHANGED_CONCURRENTLY) from err
     await record_changes(EventType.REQUEST_UPDATED, request.id, account, before, RequestOut.snapshot(request))
     return RequestOut.serialize(request, account)
+
+
+@router.post(
+    "/{request_id}/close", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": RequestOut}}
+)
+async def close(
+    request_id: PydanticObjectId, payload: RequestClose, admin: Account = Depends(get_admin_acc)
+) -> dict[str, Any]:
+    """Closes the request by hand, for good. Offers still in play are declined, partnerships go on."""
+    request = await _get_visible_or_404(request_id, admin)
+    if request.closed:
+        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=REQUEST_NOT_OPEN)
+    try:
+        await close_request(request, payload.successful, closed_by=admin)
+    except RevisionIdWasChanged as err:
+        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=REQUEST_CHANGED_CONCURRENTLY) from err
+    return RequestOut.serialize(request, admin)
 
 
 @router.delete("/{request_id}", status_code=HTTP_204_NO_CONTENT)

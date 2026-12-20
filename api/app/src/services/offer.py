@@ -14,6 +14,35 @@ from app.src.domain.settings.models import FeatureFlags
 from app.src.services.events import caused_by, record_changes, record_event
 
 
+async def _active_offers(request: Request) -> list[Offer]:
+    return await Offer.find(
+        {"request.$id": request.id},
+        Offer.deleted == False,
+        In(Offer.status, list(Offer.ACTIVE_STATUSES)),
+    ).to_list()
+
+
+async def close_request(request: Request, successful: bool, closed_by: Account) -> None:
+    """
+    Closes an open request by hand and declines the offers still in play.
+
+    Raises RevisionIdWasChanged if the request was changed since it was loaded - it is
+    saved first.
+    """
+    request.closed = True
+    request.successful = successful
+    await request.save()
+    await record_event(EventType.REQUEST_CLOSED, request.id, closed_by, {"successful": successful})
+
+    now = utc_now()
+    for offer in await _active_offers(request):
+        offer.status = OfferStatus.DECLINED
+        offer.responded_at = now
+        await offer.save()
+        # A side effect, not something anyone did to this offer - so no actor.
+        await record_event(EventType.OFFER_DECLINED, offer.id, None, caused_by(EventItemType.REQUEST, request.id))
+
+
 async def accept_offer(offer: Offer, request: Request, accepted_by: Account) -> Partnership:
     """
     Turns the offer into a partnership. The accepted offer stays visible with status `accepted`. The given
@@ -62,12 +91,7 @@ async def accept_offer(offer: Offer, request: Request, accepted_by: Account) -> 
     await offer.save()
     await record_event(EventType.OFFER_ACCEPTED, offer.id, accepted_by, {"partnership_id": str(partnership.id)})
 
-    others = await Offer.find(
-        {"request.$id": request.id},
-        Offer.deleted == False,
-        In(Offer.status, list(Offer.ACTIVE_STATUSES)),
-    ).to_list()
-    for other in others:
+    for other in await _active_offers(request):
         other_before = OfferOut.snapshot(other)
         clamped = other.clamped_to(remaining)
         if clamped:
