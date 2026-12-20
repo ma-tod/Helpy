@@ -543,5 +543,37 @@
 	"requests_student": "Student",
 	"requests_owner": "Made by",
 	"requests_owner_deleted": "Deleted account",
-	"requests_created": "Created on"
+	"requests_created": "Created on",
+	"request_publish_title": "Still hidden",
+	"request_publish_text": "Tutors only see this request once you publish it.",
+	"request_publish": "Publish",
+	"request_published_done": "Published. Tutors can make offers now.",
+	"request_hide": "Hide",
+	"request_hidden_done": "Hidden again. Running offers stay.",
+	"request_close": "Close",
+	"request_close_title": "Close this request?",
+	"request_close_text": "Nobody can make offers for it anymore. This can't be undone.",
+	"request_close_text_offers": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} running offer is declined, and nobody can make new ones. This can't be undone.",
+				"countPlural=other": "{count} running offers are declined, and nobody can make new ones. This can't be undone."
+			}
+		}
+	],
+	"request_close_question": "Was tutoring found?",
+	"request_close_yes": "Yes, placed",
+	"request_close_yes_text": "For example outside of Helpy.",
+	"request_close_no": "No, not placed",
+	"request_close_no_text": "For example because it is no longer needed.",
+	"request_close_submit": "Close request",
+	"request_closed_done": "Request closed.",
+	"request_changed_meanwhile": "The request was changed in the meantime. Please check again.",
+	"event_request_published": "Published",
+	"event_request_hidden": "Hidden again",
+	"event_request_notes_changed": "Admin notes changed",
+	"event_request_closed_placed": "Closed, tutoring found",
+	"event_request_seen_admin": "Seen"
 }

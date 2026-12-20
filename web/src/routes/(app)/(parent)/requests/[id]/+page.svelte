@@ -1,26 +1,22 @@
 <script lang="ts">
 	import PencilIcon from '@lucide/svelte/icons/pencil';
-	import Trash2Icon from '@lucide/svelte/icons/trash-2';
-	import { toast } from 'svelte-sonner';
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import BackLink from '#lib/components/back-link.svelte';
 	import SubjectHoursList from '#lib/components/subject-hours-list.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import StatusBadge from '#lib/components/status-badge.svelte';
 	import Timeline from '#lib/components/timeline.svelte';
-	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
-	import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { firstName, formatList } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import DeleteRequest from '#lib/requests/delete-request.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const request = $derived(data.request);
 	const studentFirstName = $derived(firstName(request.student.name));
-	let deleting = $state(false);
 </script>
 
 <svelte:head>
@@ -36,34 +32,7 @@
 			<PencilIcon />{m.edit()}
 		</Button>
 	{/if}
-	<AlertDialog.Root>
-		<AlertDialog.Trigger class={buttonVariants({ variant: 'destructive-outline' })}>
-			<Trash2Icon />{m.delete()}
-		</AlertDialog.Trigger>
-		<AlertDialog.Content>
-			<AlertDialog.Header>
-				<AlertDialog.Title>{m.request_delete_title()}</AlertDialog.Title>
-				<AlertDialog.Description>{m.request_delete_text()}</AlertDialog.Description>
-			</AlertDialog.Header>
-			<form
-				method="POST"
-				action="?/delete"
-				use:enhance={() => {
-					deleting = true;
-					return async ({ result, update }) => {
-						if (result.type === 'redirect') toast.success(m.request_deleted());
-						await update();
-						deleting = false;
-					};
-				}}
-			>
-				<AlertDialog.Footer>
-					<AlertDialog.Cancel>{m.keep()}</AlertDialog.Cancel>
-					<Button type="submit" variant="destructive" disabled={deleting}>{m.delete()}</Button>
-				</AlertDialog.Footer>
-			</form>
-		</AlertDialog.Content>
-	</AlertDialog.Root>
+	<DeleteRequest />
 {/snippet}
 
 <div class="flex flex-col gap-7">

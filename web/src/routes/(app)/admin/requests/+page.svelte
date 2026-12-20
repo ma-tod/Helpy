@@ -5,6 +5,7 @@
 	import PageHeader from '#lib/components/page-header.svelte';
 	import StatusBadge from '#lib/components/status-badge.svelte';
 	import SubjectHoursList from '#lib/components/subject-hours-list.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { formatDate } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import {
@@ -48,6 +49,19 @@
 	{/if}
 {/snippet}
 
+{#snippet open(request: RequestRow)}
+	{@const hidden = request.state === 'hidden'}
+	{@const label = hidden ? m.account_check() : m.account_open()}
+	<Button
+		variant={hidden ? 'default' : 'outline'}
+		size="sm"
+		href={resolve('/(app)/admin/requests/[id]', { id: request.id })}
+		aria-label="{label}: {request.student}"
+	>
+		{label}
+	</Button>
+{/snippet}
+
 {#snippet subjects(request: RequestRow)}
 	<!-- Placed ones only get a check; the hours they had are all given away. -->
 	<SubjectHoursList
@@ -86,6 +100,7 @@
 						<th scope="col" class="px-4 py-3.5 font-semibold">{m.nav_subjects()}</th>
 						<th scope="col" class="px-4 py-3.5 font-semibold">{m.overview_running_offers()}</th>
 						<th scope="col" class="px-4 py-3.5 font-semibold">{m.requests_created()}</th>
+						<th scope="col"><span class="sr-only">{m.account_open()}</span></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -98,6 +113,7 @@
 							<td class="px-4 py-3">{@render subjects(request)}</td>
 							<td class="px-4 py-3">{request.offers}</td>
 							<td class="px-4 py-3 whitespace-nowrap">{formatDate(request.createdAt)}</td>
+							<td class="py-3 pr-4 text-right">{@render open(request)}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -117,6 +133,7 @@
 						<dt class="text-muted-foreground">{m.requests_created()}</dt>
 						<dd>{formatDate(request.createdAt)}</dd>
 					</dl>
+					<div class="mt-4">{@render open(request)}</div>
 				</li>
 			{/each}
 		</ul>

@@ -543,5 +543,37 @@
 	"requests_student": "Schüler",
 	"requests_owner": "Gestellt von",
 	"requests_owner_deleted": "Gelöschter Account",
-	"requests_created": "Erstellt am"
+	"requests_created": "Erstellt am",
+	"request_publish_title": "Noch versteckt",
+	"request_publish_text": "Erst wenn du sie veröffentlichst, sehen Tutoren die Anfrage.",
+	"request_publish": "Veröffentlichen",
+	"request_published_done": "Veröffentlicht. Tutoren können jetzt Angebote machen.",
+	"request_hide": "Verstecken",
+	"request_hidden_done": "Wieder versteckt. Laufende Angebote bleiben bestehen.",
+	"request_close": "Schließen",
+	"request_close_title": "Anfrage schließen?",
+	"request_close_text": "Danach kann niemand mehr Angebote machen. Das lässt sich nicht rückgängig machen.",
+	"request_close_text_offers": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} laufendes Angebot wird abgelehnt, und niemand kann neue machen. Das lässt sich nicht rückgängig machen.",
+				"countPlural=other": "{count} laufende Angebote werden abgelehnt, und niemand kann neue machen. Das lässt sich nicht rückgängig machen."
+			}
+		}
+	],
+	"request_close_question": "Wurde Nachhilfe gefunden?",
+	"request_close_yes": "Ja, vermittelt",
+	"request_close_yes_text": "Zum Beispiel außerhalb von Helpy.",
+	"request_close_no": "Nein, nicht vermittelt",
+	"request_close_no_text": "Zum Beispiel, weil sie nicht mehr gebraucht wird.",
+	"request_close_submit": "Anfrage schließen",
+	"request_closed_done": "Anfrage geschlossen.",
+	"request_changed_meanwhile": "Die Anfrage wurde inzwischen geändert. Bitte prüfe sie noch einmal.",
+	"event_request_published": "Veröffentlicht",
+	"event_request_hidden": "Wieder versteckt",
+	"event_request_notes_changed": "Admin-Notizen geändert",
+	"event_request_closed_placed": "Geschlossen, Nachhilfe gefunden",
+	"event_request_seen_admin": "Angesehen"
 }
