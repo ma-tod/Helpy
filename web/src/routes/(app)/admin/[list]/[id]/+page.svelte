@@ -11,6 +11,7 @@
 	import { genderLabels } from '#lib/forms.js';
 	import { roleLabel } from '#lib/navigation.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import DeleteAccount from './delete-account.svelte';
 	import Decision from './decision.svelte';
 	import type { PageProps } from './$types';
 
@@ -48,6 +49,9 @@
 	>
 		<PencilIcon />{m.edit()}
 	</Button>
+	{#if !data.isSelf}
+		<DeleteAccount name={p.name} {isTutor} students={data.students} />
+	{/if}
 {/snippet}
 
 <div class="flex flex-col gap-7">

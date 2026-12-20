@@ -524,5 +524,13 @@
 	"account_role_admin_text": "Verwaltet alles",
 	"account_password_hint": "Mindestens {min} Zeichen. Gib es der Person persönlich weiter.",
 	"account_edit": "Account bearbeiten",
-	"account_edit_intro": "E-Mail und Rolle lassen sich nicht ändern."
+	"account_edit_intro": "E-Mail und Rolle lassen sich nicht ändern.",
+	"account_delete": "Account löschen",
+	"account_delete_title": "Account von {name} löschen?",
+	"account_delete_text": "Der Account verschwindet aus allen Ansichten und die Person kann sich nicht mehr anmelden. Das lässt sich nicht rückgängig machen.",
+	"account_delete_text_tutor": "Der Account verschwindet aus allen Ansichten, samt seinen Angeboten, Partnerschaften und Meldungen. Die Person kann sich nicht mehr anmelden. Das lässt sich nicht rückgängig machen.",
+	"account_delete_students": "Welche Schülerprofile sollen mitgelöscht werden?",
+	"account_delete_students_hint": "Mit einem angehakten Profil gehen auch seine Anfragen und Partnerschaften. Die anderen bleiben bestehen.",
+	"account_deleted": "Der Account von {name} ist gelöscht.",
+	"account_delete_failed": "Es wurde nichts gelöscht, weil sich in der Zwischenzeit etwas geändert hat. Bitte prüfe es noch einmal."
 }

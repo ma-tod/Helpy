@@ -310,3 +310,95 @@ test("editing an account keeps the person's info for the school", async ({ page 
 	await expect(page.getByText('Please email.')).toBeVisible();
 	await expect(page.getByText('New note.')).toBeVisible();
 });
+
+test('admin deletes a parent and picks which students go too', async ({ page }) => {
+	const run = Date.now();
+	const parent = await newParent(`Sabine ${run}`);
+	const me = await api<{ id: string }>('GET', '/accounts/me', undefined, parent.token);
+	const maths = [{ label: 'Maths', hours: 2 }];
+	const emilsRequest = await publicRequest(parent.token, maths, `Emil ${run}`);
+	const linasRequest = await publicRequest(parent.token, maths, `Lina ${run}`);
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto(`/admin/accounts/${me.id}`);
+
+	const dialog = page.getByRole('alertdialog');
+	const emil = dialog.getByRole('checkbox', { name: `Emil ${run}` });
+	await page.getByRole('button', { name: 'Delete' }).click();
+	await expect(emil).not.toBeChecked();
+	await expect(dialog.getByRole('checkbox', { name: `Lina ${run}` })).not.toBeChecked();
+	await expect(dialog.getByText('Year 7, 1 open request')).toHaveCount(2);
+	await emil.check();
+	// Cancelling deletes nothing and forgets the ticks.
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
+	await expect(dialog).toBeHidden();
+	await page.getByRole('button', { name: 'Delete' }).click();
+	await expect(emil).not.toBeChecked();
+	await emil.check();
+	await dialog.getByRole('button', { name: 'Delete account' }).click();
+	await expect(page).toHaveURL('/admin/accounts');
+	await expect(page.getByText(`Sabine ${run}'s account is deleted.`)).toBeVisible();
+	await page.goto(`/admin/accounts?q=${run}`);
+	await expect(page.getByText('No accounts here.')).toBeVisible();
+	expect((await page.goto(`/admin/accounts/${me.id}`))!.status()).toBe(404);
+
+	// Emil's request went with him, Lina and hers stay.
+	const token = await adminToken();
+	const { requests } = await api<{ requests: { id: string }[] }>(
+		'GET',
+		'/requests',
+		undefined,
+		token
+	);
+	const ids = requests.map((r) => r.id);
+	expect(ids).toContain(linasRequest);
+	expect(ids).not.toContain(emilsRequest);
+});
+
+test('a student deleted meanwhile stops the deletion of the account', async ({ page }) => {
+	const run = Date.now();
+	const parent = await newParent(`Katrin ${run}`);
+	const me = await api<{ id: string }>('GET', '/accounts/me', undefined, parent.token);
+	const { id: student } = await api<{ id: string }>(
+		'POST',
+		'/students',
+		{ name: 'Emil', gender: 'male', year: 7 },
+		parent.token
+	);
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto(`/admin/accounts/${me.id}`);
+	await page.getByRole('button', { name: 'Delete' }).click();
+	const dialog = page.getByRole('alertdialog');
+	await dialog.getByRole('checkbox', { name: 'Emil' }).check();
+	await api('DELETE', `/students/${student}`, undefined, parent.token);
+	await dialog.getByRole('button', { name: 'Delete account' }).click();
+	await expect(page.getByText('Nothing was deleted')).toBeVisible();
+	await expect(dialog).toBeHidden();
+	await page.getByRole('button', { name: 'Delete' }).click();
+	await expect(dialog).toBeVisible();
+	await expect(dialog.getByRole('checkbox')).toHaveCount(0);
+});
+
+test('admins delete tutors, but not themselves', async ({ page }) => {
+	const run = Date.now();
+	const tutor = await newMember(`Jonas ${run}`);
+	const { id } = await api<{ id: string }>('GET', '/accounts/me', undefined, tutor.token);
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto(`/admin/tutors/${id}`);
+	await page.getByRole('button', { name: 'Delete' }).click();
+	const dialog = page.getByRole('alertdialog');
+	await expect(dialog.getByText(/offers, partnerships and reports/)).toBeVisible();
+	await dialog.getByRole('button', { name: 'Delete account' }).click();
+	await expect(page).toHaveURL('/admin/tutors');
+
+	const me = await api<{ id: string }>('GET', '/accounts/me', undefined, await adminToken());
+	await page.goto(`/admin/accounts/${me.id}`);
+	await expect(page.getByRole('link', { name: 'Edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0);
+	const answer = await page.request.post(`/admin/accounts/${me.id}?/delete`, {
+		form: {},
+		headers: { origin: new URL(page.url()).origin }
+	});
+	expect(answer.status()).toBe(403);
+	await page.reload();
+	await expect(page.getByRole('link', { name: 'Edit' })).toBeVisible();
+});

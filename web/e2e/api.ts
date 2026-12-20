@@ -17,7 +17,8 @@ export async function api<T>(
 	});
 	if (!response.ok)
 		throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`);
-	return (await response.json()) as T;
+	// Deleting answers without a body.
+	return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
 export async function adminToken(): Promise<string> {

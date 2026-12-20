@@ -524,5 +524,13 @@
 	"account_role_admin_text": "Manages everything",
 	"account_password_hint": "At least {min} characters. Pass it on to the person yourself.",
 	"account_edit": "Edit account",
-	"account_edit_intro": "Email and role can't be changed."
+	"account_edit_intro": "Email and role can't be changed.",
+	"account_delete": "Delete account",
+	"account_delete_title": "Delete {name}'s account?",
+	"account_delete_text": "The account disappears from all views and the person can't log in anymore. This can't be undone.",
+	"account_delete_text_tutor": "The account disappears from all views, along with its offers, partnerships and reports. The person can't log in anymore. This can't be undone.",
+	"account_delete_students": "Which student profiles should be deleted too?",
+	"account_delete_students_hint": "Ticked profiles take their requests and partnerships with them. The others stay.",
+	"account_deleted": "{name}'s account is deleted.",
+	"account_delete_failed": "Nothing was deleted, because something changed in the meantime. Please check again."
 }
