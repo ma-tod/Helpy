@@ -18,7 +18,7 @@ SUBJECT_NOT_FOUND = "subject {subject_id} not found"
 
 # Account strings
 ACCOUNT_NOT_FOUND = "account not found"
-APPROVAL_ALREADY_DECIDED = "approval status can only be changed while the account is pending"
+APPROVAL_ALREADY_DECIDED = "approval is already decided; only a rejected account can still be approved"
 EMAIL_ALREADY_REGISTERED = "an account with this email already exists"
 REGISTRATION_NOT_ALLOWED = "registration for this account type is currently not allowed"
 WRONG_PASSWORD = "current password is incorrect"
