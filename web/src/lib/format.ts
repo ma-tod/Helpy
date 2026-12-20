@@ -1,3 +1,4 @@
+import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
 
 /** Up to two initials for the avatar */
@@ -15,6 +16,13 @@ export function formatList(items: string[], locale: string = getLocale()): strin
 /** Hours in the current language, e.g. 1.5 -> "1,5" in German. */
 export function formatHours(hours: number, locale: string = getLocale()): string {
 	return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(hours);
+}
+
+/** "Maths 2 h, German 1 h" */
+export function formatSubjectHours(subjects: { label: string; hours: number }[]): string {
+	return subjects
+		.map((s) => `${s.label} ${m.hours_short({ hours: formatHours(s.hours) })}`)
+		.join(', ');
 }
 
 /** One block per hour, a half block for a remaining half hour (rounded to the nearest half). */

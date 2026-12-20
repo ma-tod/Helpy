@@ -6,7 +6,14 @@
 	import PageHeader from '#lib/components/page-header.svelte';
 	import StatusBadge from '#lib/components/status-badge.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { firstName, formatDate, formatHours, formatList, formatPrice } from '#lib/format.js';
+	import {
+		firstName,
+		formatDate,
+		formatHours,
+		formatList,
+		formatPrice,
+		formatSubjectHours
+	} from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { ForwardedOffer } from '#lib/offers/forwarded.server.js';
 	import type { PartnershipView } from '#lib/partnerships/partnership-view.js';
@@ -30,9 +37,6 @@
 		partnerships: PartnershipView[];
 	} = $props();
 
-	/** "Maths 2 h, German 1 h" */
-	const subjectHours = (subjects: Subjects) =>
-		subjects.map((s) => `${s.label} ${m.hours_short({ hours: formatHours(s.hours) })}`).join(', ');
 	const totalHours = (subjects: Subjects) => subjects.reduce((sum, s) => sum + s.hours, 0);
 
 	function offerLine(offer: ForwardedOffer) {
@@ -103,7 +107,7 @@
 						<OverviewRow
 							href={resolve('/(app)/(parent)/requests/[id]', { id: request.id })}
 							title={request.student}
-							text={subjectHours(request.subjects)}
+							text={formatSubjectHours(request.subjects)}
 						>
 							{#snippet aside()}<HoursBlocks hours={totalHours(request.subjects)} />{/snippet}
 						</OverviewRow>
@@ -141,7 +145,9 @@
 							student: firstName(p.student.name),
 							member: p.member.name
 						})}
-						text="{subjectHours(p.subjects)}, {m.overview_since({ date: formatDate(p.createdAt) })}"
+						text="{formatSubjectHours(p.subjects)}, {m.overview_since({
+							date: formatDate(p.createdAt)
+						})}"
 					>
 						{#snippet aside()}<StatusBadge status="active" />{/snippet}
 					</OverviewRow>

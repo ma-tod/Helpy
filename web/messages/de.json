@@ -331,6 +331,32 @@
 	"overview_no_open_requests": "Gerade keine offenen Anfragen.",
 	"overview_no_students": "Noch keine Schüler. Leg einen an, um Nachhilfe anzufragen.",
 	"overview_no_partnerships": "Noch keine aktiven Partnerschaften.",
+	"overview_matching_requests": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "1 offene Anfrage in deinen Fächern",
+				"countPlural=other": "{count} offene Anfragen in deinen Fächern"
+			}
+		}
+	],
+	"overview_other_requests": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "1 weitere ist in anderen Fächern offen.",
+				"countPlural=other": "{count} weitere sind in anderen Fächern offen."
+			}
+		}
+	],
+	"overview_all_requests": "Alle Anfragen",
+	"overview_no_subjects": "Du hast noch keine Fächer ausgewählt.",
+	"overview_add_subjects": "Im Profil eintragen",
+	"overview_running_offers": "Laufende Angebote",
+	"overview_no_running_offers": "Gerade keine laufenden Angebote.",
+	"overview_open_reports": "Meldungen in Prüfung",
 	"find_title": "Anfragen finden",
 	"find_intro": "Hier suchen andere Hilfe. Wer dahintersteckt, erfährst du erst, wenn dein Angebot angenommen ist.",
 	"find_filter_label": "Nach Fach filtern",

@@ -331,6 +331,32 @@
 	"overview_no_open_requests": "No open requests right now.",
 	"overview_no_students": "No students yet. Add one to ask for tutoring.",
 	"overview_no_partnerships": "No active partnerships yet.",
+	"overview_matching_requests": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "1 open request in your subjects",
+				"countPlural=other": "{count} open requests in your subjects"
+			}
+		}
+	],
+	"overview_other_requests": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "1 more is open in other subjects.",
+				"countPlural=other": "{count} more are open in other subjects."
+			}
+		}
+	],
+	"overview_all_requests": "All requests",
+	"overview_no_subjects": "You haven't picked any subjects yet.",
+	"overview_add_subjects": "Add them in your profile",
+	"overview_running_offers": "Running offers",
+	"overview_no_running_offers": "No running offers right now.",
+	"overview_open_reports": "Reports your school is checking",
 	"find_title": "Find requests",
 	"find_intro": "Others are looking for help here. You'll only learn who it is once your offer is accepted.",
 	"find_filter_label": "Filter by subject",

@@ -6,7 +6,7 @@ test('tutor reports a partnership, edits and withdraws it', async ({ page }) => 
 	const member = await newMember('Jonas Weber');
 	await logIn(page, member.email);
 
-	await page.getByRole('link', { name: 'Partnerships' }).click();
+	await page.getByRole('link', { name: 'Partnerships', exact: true }).click();
 	await page.getByRole('link', { name: 'Report partnership' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Report partnership');
 

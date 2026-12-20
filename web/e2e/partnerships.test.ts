@@ -46,7 +46,7 @@ test('tutor sees the student and family of a partnership', async ({ page }) => {
 	await api('POST', `/offers/${offerId}/accept`, undefined, parent.token);
 	await logIn(page, jonas.email);
 
-	await page.getByRole('link', { name: 'Partnerships' }).click();
+	await page.getByRole('link', { name: 'Partnerships', exact: true }).click();
 	const card = page.locator('[data-slot=card]', { hasText: 'Emil and Jonas' });
 	await expect(card).toContainText('Emil Krüger · Year 7');
 	await card.getByRole('link', { name: 'Emil and Jonas' }).click();
