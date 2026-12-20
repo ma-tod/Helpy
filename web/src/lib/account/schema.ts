@@ -59,14 +59,38 @@ export function registerSchema({ allowTeacher, allowPrice }: RegisterOptions) {
 
 export type RegisterData = z.output<ReturnType<typeof registerSchema>>;
 
-/** Own details on the profile page; year, subjects and price of tutors come with their screens. */
-export const profileSchema = z.object({
-	name,
-	gender,
-	public_bio: z.string().trim().max(BIO_MAX, message('too_long')),
-	// Not shown to admins (they are the school); the page then just sends it back unchanged.
-	admin_info: z.string().trim().max(SCHOOL_INFO_MAX, message('too_long'))
-});
+export interface ProfileOptions {
+	isTutor: boolean;
+	allowPrice: boolean;
+}
+
+/** Own details on the profile page; fields the account type doesn't have are ignored. */
+export function profileSchema({ isTutor, allowPrice }: ProfileOptions) {
+	return z
+		.object({
+			name,
+			gender,
+			public_bio: z.string().trim().max(BIO_MAX, message('too_long')),
+			// Not shown to admins (they are the school); the page then just sends it back unchanged.
+			admin_info: z.string().trim().max(SCHOOL_INFO_MAX, message('too_long')),
+			// Tutors only.
+			year,
+			price: z.string().trim(),
+			// Tutors and teachers.
+			subjects: z.array(z.string())
+		})
+		.superRefine(
+			(data, ctx) => {
+				const issue = (path: string, key: FieldError) =>
+					ctx.addIssue({ code: 'custom', path: [path], message: key });
+				if (!isTutor) return;
+				if (data.year === undefined || !YEARS.includes(data.year)) issue('year', 'required');
+				if (allowPrice && parsePrice(data.price) === null) issue('price', 'price_invalid');
+			},
+			// Also run when other fields already failed, so every problem is shown at once.
+			{ when: () => true }
+		);
+}
 
 export const passwordSchema = z.object({
 	old_password: z.string().min(1, message('required')),
