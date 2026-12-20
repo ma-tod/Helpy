@@ -1,0 +1,146 @@
+import { expect, test } from '@playwright/test';
+import { e2eAdmin } from '../playwright.config';
+import { adminToken, api, uniqueEmail } from './api';
+import {
+	forwardedOffer,
+	logIn,
+	newMember,
+	newParent,
+	PASSWORD,
+	publicRequest,
+	subjectId
+} from './helpers';
+
+test('admin finds tutors by status and search', async ({ page }) => {
+	// Names of their own, so accounts of other tests don't get in the way.
+	const run = Date.now();
+	const waiting = uniqueEmail('waiting');
+	await api('POST', '/accounts/register', {
+		privileges: 'member',
+		name: `Tom ${run}`,
+		email: waiting,
+		password: PASSWORD,
+		gender: 'male',
+		year: 10,
+		tos_agreed: true
+	});
+	const aylin = await newMember(`Aylin ${run}`);
+	await api('PATCH', '/accounts/me', { subjects: [await subjectId('Maths')] }, aylin.token);
+	const parent = await newParent();
+	for (const title of ['first', 'second']) {
+		const request = await publicRequest(parent.token, [{ label: 'Maths', hours: 1 }], title);
+		const offer = await forwardedOffer(aylin.token, request, [{ label: 'Maths', hours: 1 }], 8);
+		// One becomes a partnership, the other stays a running offer.
+		if (title === 'first') await api('POST', `/offers/${offer}/accept`, undefined, parent.token);
+	}
+
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	// The menu tells how many accounts are waiting.
+	await page.getByRole('link', { name: /^Tutors \(\d+/ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tutors');
+
+	// Filters while typing; the address keeps up, so the view survives a reload.
+	const search = page.getByRole('searchbox', { name: 'Search name or email' });
+	const rows = page.getByRole('row');
+	await search.fill(String(run));
+	await expect(rows).toHaveCount(3);
+	// Waiting ones first.
+	await expect(rows.nth(1)).toContainText(`Tom ${run}`);
+	await expect(rows.nth(1)).toContainText('Year 10');
+	await expect(rows.nth(1)).toContainText(waiting);
+	await expect(rows.nth(1)).toContainText('Waiting for approval');
+	await expect(rows.nth(2)).toContainText('Approved');
+	const cells = rows.nth(2).getByRole('cell');
+	await expect(cells.nth(0)).toHaveText('Maths');
+	await expect(cells.nth(1)).toHaveText('1');
+	await expect(cells.nth(2)).toHaveText('1');
+	await expect(page).toHaveURL(new RegExp(`q=${run}`));
+	await page.reload();
+	await expect(search).toHaveValue(String(run));
+	await expect(rows).toHaveCount(3);
+
+	// The tabs keep the search, and the search keeps the tab.
+	await page.getByRole('link', { name: 'Waiting (1)' }).click();
+	await expect(rows).toHaveCount(2);
+	await page.getByRole('link', { name: 'Declined (0)' }).click();
+	await expect(page.getByText('No accounts here.')).toBeVisible();
+	await page.getByRole('link', { name: 'Approved (1)' }).click();
+	await expect(rows).toHaveCount(2);
+	await search.fill(`Tom ${run}`);
+	await expect(page.getByRole('link', { name: 'Approved (0)' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+	await expect(page).toHaveURL(/status=approved&q=Tom/);
+
+	// The menu link starts over.
+	await page.getByRole('link', { name: /^Tutors \(\d+/ }).click();
+	await expect(search).toHaveValue('');
+});
+
+test('only admins see the accounts', async ({ page }) => {
+	const { email } = await newMember('Jonas Weber');
+	await logIn(page, email);
+	for (const path of ['/admin/accounts', '/admin/tutors']) {
+		await page.goto(path);
+		await expect(page).toHaveURL('/');
+	}
+});
+
+test('the search works without JavaScript too', async ({ browser }) => {
+	const run = Date.now();
+	await newMember(`Nele ${run}`);
+	const context = await browser.newContext({ javaScriptEnabled: false });
+	const page = await context.newPage();
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto('/admin/tutors?status=approved');
+	await page.getByRole('searchbox').fill(`Nele ${run}`);
+	await page.getByRole('searchbox').press('Enter');
+	await expect(page).toHaveURL(/status=approved&q=Nele/);
+	await expect(page.getByRole('row')).toHaveCount(2);
+	await context.close();
+});
+
+test('the other accounts have their own list, without tutors', async ({ page }) => {
+	const run = Date.now();
+	const parent = await newParent(`Sabine ${run}`);
+	await publicRequest(parent.token, [{ label: 'German', hours: 1 }]);
+	await newMember(`Jonas ${run}`);
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto(`/admin/accounts?q=${run}`);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accounts');
+	const rows = page.getByRole('row');
+	await expect(rows).toHaveCount(2);
+	await expect(rows.nth(1)).toContainText(`Sabine ${run}`);
+	const cells = rows.nth(1).getByRole('cell');
+	await expect(cells.nth(0)).toHaveText('Looking for tutoring');
+	await expect(cells.nth(1)).toHaveText('1');
+	await expect(cells.nth(2)).toHaveText('1');
+
+	// Admins are listed here too.
+	await page.getByRole('searchbox').fill(e2eAdmin.email);
+	await expect(rows).toHaveCount(2);
+	await expect(rows.nth(1)).toContainText('Admin');
+});
+
+test('a tutor with many subjects: the first three and how many more', async ({ page }) => {
+	const run = Date.now();
+	const admin = await adminToken();
+	const tutor = await newMember(`Mira ${run}`);
+	const labels = ['A', 'B', 'C', 'D', 'E'].map((letter) => `${letter}-${run}`);
+	const subjects = await Promise.all(
+		labels.map((label) => api<{ id: string }>('POST', '/subjects', { label }, admin))
+	);
+	const ids = subjects.map((s) => s.id);
+	await api('PATCH', '/accounts/me', { subjects: ids }, tutor.token);
+	// Turned off again to keep them out of the other tests' forms.
+	for (const id of ids) await api('PATCH', `/subjects/${id}`, { active: false }, admin);
+
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto(`/admin/tutors?q=${run}`);
+	const short = page.getByTitle(labels.join(', '));
+	await expect(short).toHaveText(`${labels.slice(0, 3).join(', ')} +2`);
+	// Phones have no tooltip, but room for all of them.
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(page.getByRole('definition').filter({ hasText: labels[4] })).toBeVisible();
+});

@@ -21,6 +21,7 @@
 	"nav_find_requests": "Anfragen finden",
 	"nav_my_offers": "Meine Angebote",
 	"nav_accounts": "Accounts",
+	"nav_tutors": "Tutoren",
 	"nav_students": "Schüler",
 	"nav_requests": "Anfragen",
 	"nav_offers": "Angebote",
@@ -479,5 +480,13 @@
 	"event_report_updated": "Meldung geändert",
 	"event_report_accepted": "Angenommen – Partnerschaft gestartet",
 	"event_report_declined": "Nicht angenommen",
-	"event_report_withdrawn": "Zurückgezogen"
+	"event_report_withdrawn": "Zurückgezogen",
+	"accounts_tabs": "Accounts filtern",
+	"accounts_tab_all": "Alle ({count})",
+	"accounts_tab_pending": "Wartet ({count})",
+	"accounts_tab_approved": "Freigegeben ({count})",
+	"accounts_tab_rejected": "Abgelehnt ({count})",
+	"accounts_search": "Name oder E-Mail suchen",
+	"accounts_none_here": "Keine Accounts hier.",
+	"accounts_role": "Rolle"
 }
