@@ -36,6 +36,7 @@ export const load: PageServerLoad = async ({ fetch, locals, params }) => {
 			tutor: person(partnership.member),
 			owner: person(partnership.student_owner)
 		},
+		notes: partnership.admin_notes ?? '',
 		// Partnerships go on when their request is deleted.
 		requestExists: requests.some((r) => r.id === partnership.request_id),
 		timeline: partnershipTimeline(events, {

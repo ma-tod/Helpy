@@ -26,6 +26,9 @@
 <svelte:head><title>{title} · {m.app_name()}</title></svelte:head>
 
 {#snippet actions()}
+	<Button variant="outline" href={resolve('/(app)/admin/partnerships/[id]/edit', { id: p.id })}>
+		<PencilIcon />{m.edit()}
+	</Button>
 	{#if p.active}
 		<EndPartnership data={data.endForm}>
 			{#snippet text()}
@@ -83,18 +86,7 @@
 			<Card.Root>
 				<Card.Content class="gap-5">
 					<div><StatusBadge status={p.active ? 'active' : 'ended'} /></div>
-					<div class="flex flex-wrap items-center justify-between gap-4">
-						<SubjectHoursList subjects={p.subjects} ended={!p.active} />
-						{#if p.active}
-							<Button
-								variant="outline"
-								size="sm"
-								href={resolve('/(app)/admin/partnerships/[id]/edit', { id: p.id })}
-							>
-								<PencilIcon />{m.partnership_edit()}
-							</Button>
-						{/if}
-					</div>
+					<SubjectHoursList subjects={p.subjects} ended={!p.active} />
 					<dl
 						class="grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-4 border-t pt-5"
 					>
@@ -153,6 +145,14 @@
 			</Card.Root>
 		</div>
 
-		<Timeline entries={data.timeline} />
+		<div class="flex min-w-0 flex-col gap-5">
+			<Card.Root size="sm">
+				<Card.Header><Card.Title>{m.account_notes()}</Card.Title></Card.Header>
+				<Card.Content>
+					<p class="break-words whitespace-pre-line">{data.notes || '–'}</p>
+				</Card.Content>
+			</Card.Root>
+			<Timeline entries={data.timeline} />
+		</div>
 	</div>
 </div>

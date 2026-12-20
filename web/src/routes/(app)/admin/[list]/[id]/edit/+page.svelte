@@ -3,14 +3,12 @@
 	import { superForm } from 'sveltekit-superforms';
 	import { resolve } from '$app/paths';
 	import ProfileFields from '#lib/account/profile-fields.svelte';
+	import AdminNotesCard from '#lib/components/admin-notes-card.svelte';
 	import Alert from '#lib/components/alert.svelte';
 	import BackLink from '#lib/components/back-link.svelte';
-	import Field from '#lib/components/field.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import { Textarea } from '#lib/components/ui/textarea/index.js';
-	import { ADMIN_NOTES_MAX, errorText } from '#lib/forms.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { PageProps } from './$types';
 
@@ -47,25 +45,7 @@
 			</Card.Content>
 		</Card.Root>
 
-		<Card.Root>
-			<Card.Content>
-				<Field
-					id="admin_notes"
-					label={m.account_notes()}
-					hint={m.account_notes_hint({ count: $form.admin_notes.length, max: ADMIN_NOTES_MAX })}
-					error={errorText($errors.admin_notes)}
-				>
-					{#snippet children(props)}
-						<Textarea
-							{...props}
-							name="admin_notes"
-							maxlength={ADMIN_NOTES_MAX}
-							bind:value={$form.admin_notes}
-						/>
-					{/snippet}
-				</Field>
-			</Card.Content>
-		</Card.Root>
+		<AdminNotesCard bind:value={$form.admin_notes} errors={$errors.admin_notes} />
 
 		<div class="flex flex-wrap items-center gap-3 max-desktop:*:w-full">
 			<Button type="submit" disabled={$submitting}>

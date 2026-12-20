@@ -917,7 +917,7 @@ export interface components {
          * @description `<item type>.<what happened>`
          * @enum {string}
          */
-        EventType: "request.created" | "request.updated" | "request.closed" | "request.deleted" | "request.seen_by_admin" | "offer.created" | "offer.updated" | "offer.forwarded" | "offer.accepted" | "offer.declined" | "offer.withdrawn" | "offer.resubmitted" | "offer.shrunk" | "offer.deleted" | "offer.seen_by_admin" | "partnership.created" | "partnership.subjects_changed" | "partnership.ended" | "partnership.deleted" | "draft.created" | "draft.updated" | "draft.accepted" | "draft.declined" | "draft.withdrawn" | "draft.deleted";
+        EventType: "request.created" | "request.updated" | "request.closed" | "request.deleted" | "request.seen_by_admin" | "offer.created" | "offer.updated" | "offer.forwarded" | "offer.accepted" | "offer.declined" | "offer.withdrawn" | "offer.resubmitted" | "offer.shrunk" | "offer.deleted" | "offer.seen_by_admin" | "partnership.created" | "partnership.subjects_changed" | "partnership.notes_changed" | "partnership.ended" | "partnership.deleted" | "draft.created" | "draft.updated" | "draft.accepted" | "draft.declined" | "draft.withdrawn" | "draft.deleted";
         /** FeatureFlagsOut */
         FeatureFlagsOut: {
             /** Allow Member Hours */
@@ -1256,6 +1256,8 @@ export interface components {
             ended_by?: components["schemas"]["PydanticObjectId"] | null;
             /** End Reason */
             end_reason: string | null;
+            /** Admin Notes */
+            admin_notes: string;
         };
         /**
          * PartnershipStatus
@@ -1286,11 +1288,13 @@ export interface components {
         };
         /**
          * PartnershipUpdate
-         * @description Admin-only, while the partnership is active.
+         * @description Admin-only. `subjects` only while the partnership is active, `admin_notes` also once it ended.
          */
         PartnershipUpdate: {
             /** Subjects */
             subjects?: components["schemas"]["PartnershipSubjectIn"][] | null;
+            /** Admin Notes */
+            admin_notes?: string | null;
         };
         /** PasswordChange */
         PasswordChange: {
@@ -1324,10 +1328,7 @@ export interface components {
         PydanticObjectId: string;
         /** RequestClose */
         RequestClose: {
-            /**
-             * Successful
-             * @description whether tutoring was found, e.g. outside of the app
-             */
+            /** Successful */
             successful: boolean;
         };
         /** RequestCreate */

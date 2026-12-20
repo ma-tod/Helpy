@@ -136,7 +136,7 @@ test('a partnership whose parent and request are gone still opens', async ({ pag
 	await expect(page.getByRole('link', { name: `Sabine ${run}` })).toHaveCount(0);
 });
 
-test('admin changes the subjects of a partnership', async ({ page }) => {
+test('admin edits a partnership; once ended only the notes', async ({ page }) => {
 	const run = Date.now();
 	const parent = await newParent(`Sabine ${run}`);
 	const tutor = await newMember(`Jonas ${run}`);
@@ -145,14 +145,15 @@ test('admin changes the subjects of a partnership', async ({ page }) => {
 
 	await logIn(page, e2eAdmin.email, e2eAdmin.password);
 	await page.goto(`/admin/partnerships/${id}`);
-	await page.getByRole('link', { name: 'Change subjects' }).click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Change subjects');
+	await page.getByRole('link', { name: 'Edit' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Edit partnership');
 	await page.getByRole('button', { name: 'More hours' }).click();
 	await page.getByRole('button', { name: 'Add subject' }).click();
 	await page.getByLabel('Subject').nth(1).selectOption({ label: 'Maths' });
 	await page.getByRole('button', { name: 'Save changes' }).click();
 	await expect(page.getByLabel('Subject').nth(1)).toHaveAttribute('aria-invalid', 'true');
 	await page.getByLabel('Subject').nth(1).selectOption({ label: 'German' });
+	await page.getByLabel('Admin notes').fill('Called the family.');
 	await page.getByRole('button', { name: 'Save changes' }).click();
 
 	await expect(page.getByText('Changes saved.')).toBeVisible();
@@ -160,15 +161,26 @@ test('admin changes the subjects of a partnership', async ({ page }) => {
 	await expect(page.getByText('German 1 h per week')).toBeVisible();
 	const history = page.locator('ol').filter({ hasText: 'Subjects changed' });
 	await expect(history).toContainText('Maths: 2 h');
+	await expect(history).toContainText('Admin notes changed');
+	await expect(page.getByText('Called the family.').first()).toBeVisible();
 
 	// The tutor ends it while the form is open.
-	await page.getByRole('link', { name: 'Change subjects' }).click();
+	await page.getByRole('link', { name: 'Edit' }).click();
 	await page.getByRole('button', { name: 'More hours' }).first().click();
 	await api('POST', `/partnerships/${id}/end`, { end_reason: 'Moved away.' }, tutor.token);
 	await page.getByRole('button', { name: 'Save changes' }).click();
-	await expect(page.getByText('Something changed in the meantime.')).toBeVisible();
-	// Ended ones can't be changed any more.
-	await page.goto(`/admin/partnerships/${id}/edit`);
+	await expect(page.getByText('The partnership ended in the meantime.')).toBeVisible();
+	await page.reload();
+	await expect(page.getByLabel('Subject')).toHaveCount(0);
+	await page.getByLabel('Admin notes').fill('Said goodbye.');
+	await page.getByRole('button', { name: 'Save changes' }).click();
 	await expect(page).toHaveURL(`/admin/partnerships/${id}`);
-	await expect(page.getByRole('link', { name: 'Change subjects' })).toHaveCount(0);
+	await expect(page.getByText('Said goodbye.').first()).toBeVisible();
+
+	// The tutor learns nothing about the notes.
+	await page.context().clearCookies();
+	await logIn(page, tutor.email);
+	await page.goto(`/partnerships/${id}`);
+	await expect(page.getByText('Subjects changed')).toBeVisible();
+	await expect(page.getByText(/notes|goodbye/i)).toHaveCount(0);
 });

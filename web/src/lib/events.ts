@@ -323,6 +323,22 @@ export function partnershipTimeline(
 					: [];
 				return { ...base, icon: 'changed', title: m.event_partnership_subjects(), changes: lines };
 			}
+			// Admins only.
+			case 'partnership.notes_changed': {
+				const changes = (event.data.changes ?? {}) as Record<string, Change<string>>;
+				return {
+					...base,
+					icon: 'changed',
+					title: m.event_request_notes_changed(),
+					changes: [
+						{
+							label: m.account_notes(),
+							before: changes.admin_notes?.before || m.timeline_empty_value(),
+							after: changes.admin_notes?.after || m.timeline_empty_value()
+						}
+					]
+				};
+			}
 			case 'partnership.ended': {
 				const reason = event.data.end_reason;
 				return {
