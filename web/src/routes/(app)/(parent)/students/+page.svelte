@@ -2,19 +2,16 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import { toast } from 'svelte-sonner';
-	import { superForm, intProxy } from 'sveltekit-superforms';
+	import { superForm } from 'sveltekit-superforms';
 	import { enhance as kitEnhance } from '$app/forms';
-	import Field from '#lib/components/field.svelte';
-	import NativeSelect from '#lib/components/native-select.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
-	import { GENDERS, YEARS, errorText, genderLabels } from '#lib/forms.js';
 	import { firstName } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import StudentFields from '#lib/students/student-fields.svelte';
 	import { deleteText } from '#lib/students/summary.js';
 	import StudentCard from './student-card.svelte';
 	import type { PageProps } from './$types';
@@ -29,14 +26,14 @@
 	let formOpen = $state(false);
 	// Read once on purpose; Superforms keeps the form up to date after a submit.
 	// svelte-ignore state_referenced_locally
-	const { form, errors, submitting, enhance, reset } = superForm(data.form, {
+	const superform = superForm(data.form, {
 		onUpdated({ form }) {
 			if (!form.valid) return;
 			formOpen = false;
 			toast.success(form.data.id ? m.students_saved() : m.students_added({ name: form.data.name }));
 		}
 	});
-	const year = intProxy(form, 'year', { empty: 'undefined' });
+	const { form, submitting, enhance, reset } = superform;
 
 	function add() {
 		reset();
@@ -85,43 +82,7 @@
 		</Dialog.Header>
 		<form method="POST" action="?/save" novalidate class="flex flex-col gap-5" use:enhance>
 			<input type="hidden" name="id" value={$form.id} />
-			<Field id="student-name" label={m.field_name()} error={errorText($errors.name)}>
-				{#snippet children(props)}
-					<Input
-						{...props}
-						name="name"
-						placeholder={m.students_name_placeholder()}
-						bind:value={$form.name}
-					/>
-				{/snippet}
-			</Field>
-			<div class="grid gap-5 desktop:grid-cols-2">
-				<Field id="student-gender" label={m.field_gender()} error={errorText($errors.gender)}>
-					{#snippet children(props)}
-						<NativeSelect {...props} name="gender" bind:value={$form.gender}>
-							<option value="" disabled>{m.select_placeholder()}</option>
-							{#each GENDERS as gender (gender)}
-								<option value={gender}>{genderLabels[gender]()}</option>
-							{/each}
-						</NativeSelect>
-					{/snippet}
-				</Field>
-				<Field id="student-year" label={m.field_year()} error={errorText($errors.year)}>
-					{#snippet children(props)}
-						<NativeSelect {...props} name="year" bind:value={$year}>
-							<option value="" disabled>{m.select_placeholder()}</option>
-							{#each YEARS as option (option)}
-								<option value={String(option)}>{m.year_option({ year: option })}</option>
-							{/each}
-						</NativeSelect>
-					{/snippet}
-				</Field>
-			</div>
-			<Field id="student-email" label={m.students_email_label()} error={errorText($errors.email)}>
-				{#snippet children(props)}
-					<Input {...props} name="email" type="email" autocomplete="off" bind:value={$form.email} />
-				{/snippet}
-			</Field>
+			<StudentFields {superform} />
 			<!-- Only when adding: the API links a student on creation only. -->
 			{#if isTeacher && !$form.id}
 				<div class="flex items-center justify-between gap-4 border-t pt-5">

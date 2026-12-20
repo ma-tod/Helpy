@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import ListFilter from '#lib/components/list-filter.svelte';
@@ -34,6 +35,10 @@
 </script>
 
 <svelte:head><title>{m.nav_requests()} · {m.app_name()}</title></svelte:head>
+
+{#snippet actions()}
+	<Button href={resolve('/(app)/admin/requests/new')}><PlusIcon />{m.request_new()}</Button>
+{/snippet}
 
 {#snippet student(request: RequestRow)}
 	<!-- The name keeps room for the icon, which takes none itself: so it never wraps away from the name. -->
@@ -73,7 +78,7 @@
 {/snippet}
 
 <div class="flex flex-col gap-6 desktop:gap-7">
-	<PageHeader title={m.nav_requests()} />
+	<PageHeader title={m.nav_requests()} {actions} />
 
 	<ListFilter
 		base={resolve('/(app)/admin/requests')}

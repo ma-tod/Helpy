@@ -643,5 +643,14 @@
 			}
 		}
 	],
-	"request_edit_offers_text": "Wenn du Fächer oder Stunden streichst, lassen sich Angebote, die nicht mehr passen, nur noch ablehnen."
+	"request_edit_offers_text": "Wenn du Fächer oder Stunden streichst, lassen sich Angebote, die nicht mehr passen, nur noch ablehnen.",
+	"request_new": "Neue Anfrage",
+	"request_new_intro": "Über Angebote dazu entscheidest du selbst. Die Eltern sehen die Anfrage nicht, erst die Partnerschaft, die daraus entsteht.",
+	"request_create": "Anfrage anlegen",
+	"request_created": "Anfrage angelegt.",
+	"student_picker_title": "Schüler auswählen",
+	"student_picker_search": "Schüler oder Eltern suchen",
+	"student_picker_none": "Niemand gefunden.",
+	"student_picker_found": "{count} gefunden",
+	"student_picker_add_text": "Der Schüler gehört dann zur Schule und ist mit keinem Eltern-Account verknüpft."
 }

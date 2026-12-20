@@ -184,3 +184,103 @@ test('admin edits a request; once closed only the notes', async ({ page }) => {
 	await expect(page).toHaveURL(`/admin/requests/${id}`);
 	await expect(page.getByText('Placed elsewhere.').first()).toBeVisible();
 });
+
+test('admin creates a request for a student and decides about its offers', async ({ page }) => {
+	const run = Date.now();
+	const admin = await adminToken();
+	const parent = await newParent(`Sabine ${run}`);
+	await api('POST', '/students', { name: `Emil ${run}`, gender: 'male', year: 7 }, parent.token);
+
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto('/admin/requests');
+	await page.getByRole('link', { name: 'New request' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('New request');
+	// Wait for hydration, which would reset the selects: the hours only change with JavaScript.
+	await expect(async () => {
+		await page.getByRole('button', { name: 'More hours' }).click();
+		await expect(page.getByRole('button', { name: 'Fewer hours' })).toBeEnabled({ timeout: 500 });
+	}).toPass();
+	await page.getByRole('button', { name: 'Create request' }).click();
+	const student = page.getByRole('button', { name: /^Student:/ });
+	await expect(student).toBeFocused();
+	await expect(student).toHaveAttribute('aria-invalid', 'true');
+	await student.click();
+	const dialog = page.getByRole('dialog');
+	// The parent's name finds the student too.
+	await dialog.getByRole('searchbox').fill(`sabine ${run}`);
+	await expect(dialog.getByRole('listitem')).toHaveCount(1);
+	await dialog.getByRole('button', { name: `Emil ${run}` }).click();
+	await expect(dialog).toBeHidden();
+	await expect(student).toContainText(`Emil ${run}`);
+	await page.getByLabel('Subject').selectOption({ label: 'Maths' });
+	await page.getByRole('button', { name: 'Create request' }).click();
+
+	// It starts hidden, like every request.
+	await expect(page.getByText('Request created.')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Still hidden' })).toBeVisible();
+	await page.getByRole('button', { name: 'Publish' }).click();
+	await expect(page.getByText('No offers yet.')).toBeVisible();
+	const id = page.url().split('/').pop()!;
+
+	// There is nobody to forward an offer to.
+	const tutor = await newMember(`Jonas ${run}`);
+	const { subjects } = await api<{ subjects: { subject_id: string; hours: number }[] }>(
+		'GET',
+		`/requests/${id}`,
+		undefined,
+		admin
+	);
+	await api('POST', '/offers', { request_id: id, subjects, price: 10 }, tutor.token);
+	await page.reload();
+	const offer = page.getByRole('article');
+	await expect(offer).toContainText('The school made this request');
+	await expect(offer.getByRole('button')).toHaveText(['Accept', 'Decline']);
+	await offer.getByRole('button', { name: /^Accept/ }).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Accept' }).click();
+	await expect(page.getByText('Successfully placed')).toBeVisible();
+
+	// The parents get the partnership, as the page said, but never saw the request.
+	const { partnerships } = await api<{ partnerships: unknown[] }>(
+		'GET',
+		'/partnerships',
+		undefined,
+		parent.token
+	);
+	expect(partnerships).toHaveLength(1);
+	await expect(api('GET', `/requests/${id}`, undefined, parent.token)).rejects.toThrow();
+});
+
+test('admin adds a missing student while creating a request', async ({ page }) => {
+	const run = Date.now();
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto('/admin/requests/new');
+	const dialog = page.getByRole('dialog');
+	await expect(async () => {
+		await page.getByRole('button', { name: /^Student:/ }).click();
+		await expect(dialog).toBeVisible({ timeout: 500 });
+	}).toPass();
+	await page.keyboard.press('Escape');
+	await page.getByLabel('Subject').selectOption({ label: 'German' });
+	await page.getByLabel('Info text').fill('Essays.');
+
+	await page.getByRole('button', { name: /^Student:/ }).click();
+	await dialog.getByRole('searchbox').fill(`Nora ${run}`);
+	await expect(dialog.getByText('Nobody found.')).toBeVisible();
+	await dialog.getByRole('button', { name: 'Add student' }).click();
+	// The searched name is already there.
+	await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue(`Nora ${run}`);
+	await dialog.getByRole('button', { name: 'Add student' }).click();
+	await expect(dialog.getByLabel('Gender')).toHaveAttribute('aria-invalid', 'true');
+	await dialog.getByLabel('Gender').selectOption('female');
+	await dialog.getByLabel('School year').selectOption('8');
+	await dialog.getByRole('button', { name: 'Add student' }).click();
+	await expect(dialog).toBeHidden();
+
+	// Picked right away, and the rest of the form is still there.
+	await expect(page.getByRole('button', { name: `Student: Nora ${run}` })).toBeVisible();
+	await expect(page.getByLabel('Info text')).toHaveValue('Essays.');
+	await page.getByRole('button', { name: 'Create request' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Request for Nora');
+	await expect(page.getByText('German 1 h per week')).toBeVisible();
+	await expect(page.getByText('Essays.')).toBeVisible();
+});
