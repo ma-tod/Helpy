@@ -660,6 +660,8 @@
 	"partnerships_origin_offer": "Angebot",
 	"partnerships_origin_direct": "Von der Schule angelegt",
 	"partnerships_origin_draft": "Meldung",
+	"partnership_edit": "Fächer ändern",
+	"partnership_edit_intro": "Das gilt sofort. Der vereinbarte Preis pro Stunde bleibt gleich.",
 	"partnership_no_email": "Keine E-Mail angegeben",
 	"partnership_student_owner": "Hat den Schüler angelegt",
 	"partnership_end_text_admin": "Das lässt sich nicht rückgängig machen. Alle Beteiligten sehen den Grund.",

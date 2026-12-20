@@ -3,10 +3,11 @@ import { fail, message, superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import { resolve } from '$app/paths';
 import { ACTIVE_OFFER } from '#lib/offers/my-offer.js';
-import { requestChanges, requestFormData, withOwnSubjects } from '#lib/requests/request-form.js';
+import { requestChanges, requestFormData } from '#lib/requests/request-form.js';
 import { adminRequestEditSchema } from '#lib/requests/schema.js';
 import { createApi } from '#lib/server/api/client.js';
 import { loadAll, pickableSubjects } from '#lib/server/api/load.js';
+import { withOwnSubjects } from '#lib/subject-rows.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const schema = zod4(adminRequestEditSchema);
@@ -28,7 +29,7 @@ export const load: PageServerLoad = async ({ fetch, locals, params }) => {
 		closed: request.closed,
 		studentName: students.find((s) => s.id === request.student_id)?.name ?? '?',
 		runningOffers: offers.filter((o) => ACTIVE_OFFER.has(o.status)).length,
-		subjects: withOwnSubjects(pickableSubjects(subjects), request, subjects),
+		subjects: withOwnSubjects(pickableSubjects(subjects), request.subjects, subjects),
 		form: await superValidate(
 			{ ...requestFormData(request), admin_notes: request.admin_notes ?? '' },
 			schema,

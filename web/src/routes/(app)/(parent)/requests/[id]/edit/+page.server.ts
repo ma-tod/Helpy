@@ -1,10 +1,11 @@
 import { error, redirect } from '@sveltejs/kit';
 import { fail, message, superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
-import { requestChanges, requestFormData, withOwnSubjects } from '#lib/requests/request-form.js';
+import { requestChanges, requestFormData } from '#lib/requests/request-form.js';
 import { requestEditSchema } from '#lib/requests/schema.js';
 import { createApi } from '#lib/server/api/client.js';
 import { loadAll, pickableSubjects } from '#lib/server/api/load.js';
+import { withOwnSubjects } from '#lib/subject-rows.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const schema = zod4(requestEditSchema);
@@ -27,7 +28,7 @@ export const load: PageServerLoad = async ({ fetch, locals, params }) => {
 	return {
 		id: request.id,
 		studentName: student?.name ?? '?',
-		subjects: withOwnSubjects(pickableSubjects(subjects), request, subjects),
+		subjects: withOwnSubjects(pickableSubjects(subjects), request.subjects, subjects),
 		form: await superValidate(requestFormData(request), schema, { errors: false })
 	};
 };

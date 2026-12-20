@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Request, Subject } from '#lib/server/api/client.js';
-import { requestChanges, requestFormData, withOwnSubjects } from './request-form';
+import { withOwnSubjects } from '#lib/subject-rows.js';
+import { requestChanges, requestFormData } from './request-form';
 
 const request = {
 	subjects: [
@@ -36,7 +37,7 @@ test('subjects that were turned off stay selectable only where the request has t
 		{ id: 'e', label: 'English', active: false },
 		{ id: 'l', label: 'Latin', active: false }
 	] as Subject[];
-	expect(withOwnSubjects([{ id: 'm', label: 'Maths' }], request, subjects)).toEqual([
+	expect(withOwnSubjects([{ id: 'm', label: 'Maths' }], request.subjects, subjects)).toEqual([
 		{ id: 'm', label: 'Maths' },
 		{ id: 'e', label: 'English (no longer available)' }
 	]);

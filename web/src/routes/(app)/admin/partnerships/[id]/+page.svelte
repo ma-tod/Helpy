@@ -1,10 +1,12 @@
 <script lang="ts">
+	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import { resolve } from '$app/paths';
 	import BackLink from '#lib/components/back-link.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import StatusBadge from '#lib/components/status-badge.svelte';
 	import SubjectHoursList from '#lib/components/subject-hours-list.svelte';
 	import Timeline from '#lib/components/timeline.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { firstName, formatDate, formatPrice } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -81,7 +83,18 @@
 			<Card.Root>
 				<Card.Content class="gap-5">
 					<div><StatusBadge status={p.active ? 'active' : 'ended'} /></div>
-					<SubjectHoursList subjects={p.subjects} ended={!p.active} />
+					<div class="flex flex-wrap items-center justify-between gap-4">
+						<SubjectHoursList subjects={p.subjects} ended={!p.active} />
+						{#if p.active}
+							<Button
+								variant="outline"
+								size="sm"
+								href={resolve('/(app)/admin/partnerships/[id]/edit', { id: p.id })}
+							>
+								<PencilIcon />{m.partnership_edit()}
+							</Button>
+						{/if}
+					</div>
 					<dl
 						class="grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-4 border-t pt-5"
 					>

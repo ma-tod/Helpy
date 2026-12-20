@@ -660,6 +660,8 @@
 	"partnerships_origin_offer": "Offer",
 	"partnerships_origin_direct": "Added by the school",
 	"partnerships_origin_draft": "Report",
+	"partnership_edit": "Change subjects",
+	"partnership_edit_intro": "It applies right away. The agreed price per hour stays the same.",
 	"partnership_no_email": "No email given",
 	"partnership_student_owner": "Added the student",
 	"partnership_end_text_admin": "This can't be undone. Everyone involved sees the reason.",
