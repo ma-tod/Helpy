@@ -12,6 +12,8 @@ export type FieldError =
 	| 'subject_twice'
 	| 'subject_exists'
 	| 'subject_exists_off'
+	| 'domain_invalid'
+	| 'lesson_minutes'
 	| 'price_invalid'
 	| 'tos_required'
 	| 'invalid';
@@ -27,6 +29,8 @@ export const fieldErrors: Record<FieldError, () => string> = {
 	subject_twice: m.error_subject_twice,
 	subject_exists: m.error_subject_exists,
 	subject_exists_off: m.error_subject_exists_off,
+	domain_invalid: m.error_domain_invalid,
+	lesson_minutes: m.error_lesson_minutes,
 	price_invalid: m.error_price_invalid,
 	tos_required: m.error_tos_required,
 	invalid: m.error_invalid
