@@ -652,5 +652,12 @@
 	"student_picker_search": "Search student or parent",
 	"student_picker_none": "Nobody found.",
 	"student_picker_found": "{count} found",
-	"student_picker_add_text": "The student then belongs to the school and isn't linked to any parent's account."
+	"student_picker_add_text": "The student then belongs to the school and isn't linked to any parent's account.",
+	"partnerships_tabs": "Filter partnerships",
+	"partnerships_tab_active": "Active ({count})",
+	"partnerships_tab_ended": "Ended ({count})",
+	"partnerships_none_here": "No partnerships here.",
+	"partnerships_origin_offer": "Offer",
+	"partnerships_origin_direct": "Added by the school",
+	"partnerships_origin_draft": "Report"
 }
