@@ -48,7 +48,6 @@
 	"sending": "Sending …",
 	"select_placeholder": "Please choose",
 	"overview_title": "Hi, {name}",
-	"overview_intro": "Your overview will show up here soon.",
 	"field_email": "Email address",
 	"field_password": "Password",
 	"field_name": "Name",
@@ -782,6 +781,78 @@
 	"settings_event_partnership_ended": "Partnership ended",
 	"settings_event_draft_created": "Report made or changed",
 	"settings_event_draft_withdrawn": "Report withdrawn",
+	"admin_overview_waiting": "Waiting for you",
+	"admin_overview_nothing": "All done: nothing is waiting for you right now.",
+	"admin_overview_approvals": "Approvals",
+	"admin_overview_none": "Nothing waiting.",
+	"admin_overview_offer": "{member} for {student}",
+	"admin_overview_latest": "Started last: {student} and {member}, {subjects}",
+	"admin_overview_activity": "The last 12 months",
+	"admin_overview_activity_hint": "Deleted entries are not counted.",
+	"chart_requests_offers": "Requests and offers",
+	"chart_started": "Started",
+	"chart_ended": "Ended",
+	"chart_month": "Month",
+	"admin_task_tutors": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Tutor to approve",
+				"countPlural=other": "Tutors to approve"
+			}
+		}
+	],
+	"admin_task_accounts": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Account to approve",
+				"countPlural=other": "Accounts to approve"
+			}
+		}
+	],
+	"admin_task_requests": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Request to check",
+				"countPlural=other": "Requests to check"
+			}
+		}
+	],
+	"admin_task_offers": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Offer to check",
+				"countPlural=other": "Offers to check"
+			}
+		}
+	],
+	"admin_task_reports": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Report to check",
+				"countPlural=other": "Reports to check"
+			}
+		}
+	],
+	"admin_overview_active": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} active partnership",
+				"countPlural=other": "{count} active partnerships"
+			}
+		}
+	],
 	"partnership_no_email": "No email given",
 	"partnership_student_owner": "Added the student",
 	"partnership_end_text_admin": "This can't be undone. Everyone involved sees the reason.",

@@ -48,7 +48,6 @@
 	"sending": "Wird gesendet …",
 	"select_placeholder": "Bitte auswählen",
 	"overview_title": "Hallo, {name}",
-	"overview_intro": "Hier siehst du bald deine Übersicht.",
 	"field_email": "E-Mail-Adresse",
 	"field_password": "Passwort",
 	"field_name": "Name",
@@ -782,6 +781,78 @@
 	"settings_event_partnership_ended": "Partnerschaft beendet",
 	"settings_event_draft_created": "Meldung erstellt oder geändert",
 	"settings_event_draft_withdrawn": "Meldung zurückgezogen",
+	"admin_overview_waiting": "Das wartet auf dich",
+	"admin_overview_nothing": "Alles erledigt, gerade wartet nichts auf dich.",
+	"admin_overview_approvals": "Freigaben",
+	"admin_overview_none": "Hier wartet nichts.",
+	"admin_overview_offer": "{member} für {student}",
+	"admin_overview_latest": "Zuletzt begonnen: {student} und {member}, {subjects}",
+	"admin_overview_activity": "Die letzten 12 Monate",
+	"admin_overview_activity_hint": "Gelöschte Einträge zählen nicht mit.",
+	"chart_requests_offers": "Anfragen und Angebote",
+	"chart_started": "Begonnen",
+	"chart_ended": "Beendet",
+	"chart_month": "Monat",
+	"admin_task_tutors": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Tutor freigeben",
+				"countPlural=other": "Tutoren freigeben"
+			}
+		}
+	],
+	"admin_task_accounts": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Account freigeben",
+				"countPlural=other": "Accounts freigeben"
+			}
+		}
+	],
+	"admin_task_requests": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Anfrage prüfen",
+				"countPlural=other": "Anfragen prüfen"
+			}
+		}
+	],
+	"admin_task_offers": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Angebot prüfen",
+				"countPlural=other": "Angebote prüfen"
+			}
+		}
+	],
+	"admin_task_reports": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Meldung prüfen",
+				"countPlural=other": "Meldungen prüfen"
+			}
+		}
+	],
+	"admin_overview_active": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} aktive Partnerschaft",
+				"countPlural=other": "{count} aktive Partnerschaften"
+			}
+		}
+	],
 	"partnership_no_email": "Keine E-Mail angegeben",
 	"partnership_student_owner": "Hat den Schüler angelegt",
 	"partnership_end_text_admin": "Das lässt sich nicht rückgängig machen. Alle Beteiligten sehen den Grund.",
