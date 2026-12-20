@@ -1,5 +1,5 @@
 import { e2eAdmin } from '../playwright.config';
-import { adminToken, api } from './api';
+import { adminToken, api, uniqueRun } from './api';
 import { forwardedOffer, logIn, newMember, newParent, publicRequest, subjectId } from './helpers';
 import { expect, test } from './test';
 
@@ -22,7 +22,7 @@ async function partnership(parentToken: string, member_id: string, student: stri
 }
 
 test('admin finds partnerships by status and search', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const parent = await newParent(`Sabine ${run}`);
 	const tutor = await newMember(`Jonas ${run}`);
 	const { id: tutorId } = await api<{ id: string }>('GET', '/accounts/me', undefined, tutor.token);
@@ -58,7 +58,7 @@ test('admin finds partnerships by status and search', async ({ page }) => {
 });
 
 test('admin ends a partnership and deletes it', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const parent = await newParent(`Sabine ${run}`);
 	const tutor = await newMember(`Jonas ${run}`);
 	const hours = [{ label: 'Maths', hours: 2 }];
@@ -111,7 +111,7 @@ test('admin ends a partnership and deletes it', async ({ page }) => {
 });
 
 test('a partnership whose parent and request are gone still opens', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const admin = await adminToken();
 	const parent = await newParent(`Sabine ${run}`);
 	const tutor = await newMember(`Jonas ${run}`);
@@ -137,7 +137,7 @@ test('a partnership whose parent and request are gone still opens', async ({ pag
 });
 
 test('admin edits a partnership; once ended only the notes', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const parent = await newParent(`Sabine ${run}`);
 	const tutor = await newMember(`Jonas ${run}`);
 	const { id: tutorId } = await api<{ id: string }>('GET', '/accounts/me', undefined, tutor.token);
@@ -186,7 +186,7 @@ test('admin edits a partnership; once ended only the notes', async ({ page }) =>
 });
 
 test('admin creates a partnership without a request', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const admin = await adminToken();
 	const parent = await newParent(`Sabine ${run}`);
 	await api('POST', '/students', { name: `Lina ${run}`, gender: 'female', year: 7 }, parent.token);

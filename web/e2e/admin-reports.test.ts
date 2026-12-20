@@ -1,5 +1,5 @@
 import { e2eAdmin } from '../playwright.config';
-import { adminToken, api } from './api';
+import { adminToken, api, uniqueRun } from './api';
 import { logIn, newMember, newParent, subjectId } from './helpers';
 import { expect, test } from './test';
 
@@ -24,7 +24,7 @@ const partnershipsOf = async (token: string) =>
 	(await api<{ partnerships: unknown[] }>('GET', '/partnerships', undefined, token)).partnerships;
 
 test('admin accepts a report for a student who is already there', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const parent = await newParent(`Sabine ${run}`);
 	await api('POST', '/students', { name: `Ole ${run}`, gender: 'male', year: 6 }, parent.token);
 	await api('POST', '/students', { name: `Emil ${run}`, gender: 'male', year: 8 }, parent.token);
@@ -87,7 +87,7 @@ test('admin accepts a report for a student who is already there', async ({ page 
 });
 
 test('admin adds the reported student or declines', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const tutor = await newMember(`Mira ${run}`);
 	await report(tutor.token, `Paul ${run}`);
 	await report(tutor.token, `Tom ${run}`);

@@ -1,5 +1,5 @@
 import { e2eAdmin } from '../playwright.config';
-import { adminToken, api, uniqueEmail } from './api';
+import { adminToken, api, uniqueEmail, uniqueRun } from './api';
 import {
 	forwardedOffer,
 	logIn,
@@ -13,7 +13,7 @@ import { expect, test } from './test';
 
 test('admin finds tutors by status and search', async ({ page }) => {
 	// Names of their own, so accounts of other tests don't get in the way.
-	const run = Date.now();
+	const run = uniqueRun();
 	const waiting = uniqueEmail('waiting');
 	await api('POST', '/accounts/register', {
 		privileges: 'member',
@@ -88,7 +88,7 @@ test('only admins see the accounts', async ({ page }) => {
 });
 
 test('the search works without JavaScript too', async ({ browser }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	await newMember(`Nele ${run}`);
 	const context = await browser.newContext({ javaScriptEnabled: false });
 	const page = await context.newPage();
@@ -102,7 +102,7 @@ test('the search works without JavaScript too', async ({ browser }) => {
 });
 
 test('the other accounts have their own list, without tutors', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const parent = await newParent(`Sabine ${run}`);
 	await publicRequest(parent.token, [{ label: 'German', hours: 1 }]);
 	await newMember(`Jonas ${run}`);
@@ -124,7 +124,7 @@ test('the other accounts have their own list, without tutors', async ({ page }) 
 });
 
 test('a tutor with many subjects: the first three and how many more', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const admin = await adminToken();
 	const tutor = await newMember(`Mira ${run}`);
 	const labels = ['A', 'B', 'C', 'D', 'E'].map((letter) => `${letter}-${run}`);
@@ -146,7 +146,7 @@ test('a tutor with many subjects: the first three and how many more', async ({ p
 });
 
 test('admin declines a tutor, approves them after all and keeps notes', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const email = uniqueEmail('applicant');
 	const { id } = await api<{ id: string }>('POST', '/accounts/register', {
 		privileges: 'member',
@@ -220,7 +220,7 @@ test('two admins: the later decision is refused', async ({ page }) => {
 });
 
 test('admin creates a tutor and edits them', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const taken = await newMember('Jonas Weber');
 	const email = uniqueEmail('created');
 	await logIn(page, e2eAdmin.email, e2eAdmin.password);
@@ -293,7 +293,7 @@ test('admin creates another admin; the fields follow the role', async ({ page })
 });
 
 test("editing an account keeps the person's info for the school", async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const parent = await newParent(`Sabine ${run}`);
 	const info = { admin_info: 'Please email.' };
 	const { id } = await api<{ id: string }>('PATCH', '/accounts/me', info, parent.token);
@@ -312,7 +312,7 @@ test("editing an account keeps the person's info for the school", async ({ page 
 });
 
 test('admin deletes a parent and picks which students go too', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const parent = await newParent(`Sabine ${run}`);
 	const me = await api<{ id: string }>('GET', '/accounts/me', undefined, parent.token);
 	const maths = [{ label: 'Maths', hours: 2 }];
@@ -355,7 +355,7 @@ test('admin deletes a parent and picks which students go too', async ({ page }) 
 });
 
 test('a student deleted meanwhile stops the deletion of the account', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const parent = await newParent(`Katrin ${run}`);
 	const me = await api<{ id: string }>('GET', '/accounts/me', undefined, parent.token);
 	const { id: student } = await api<{ id: string }>(
@@ -379,7 +379,7 @@ test('a student deleted meanwhile stops the deletion of the account', async ({ p
 });
 
 test('admins delete tutors, but not themselves', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const tutor = await newMember(`Jonas ${run}`);
 	const { id } = await api<{ id: string }>('GET', '/accounts/me', undefined, tutor.token);
 	await logIn(page, e2eAdmin.email, e2eAdmin.password);

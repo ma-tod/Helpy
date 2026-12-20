@@ -1,10 +1,10 @@
 import { e2eAdmin } from '../playwright.config';
-import { adminToken, api } from './api';
+import { adminToken, api, uniqueRun } from './api';
 import { logIn, newMember, newParent, publicRequest, subjectId } from './helpers';
 import { expect, test } from './test';
 
 test('admin finds students, also those without a parent account', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const parent = await newParent(`Sabine ${run}`);
 	await publicRequest(parent.token, [{ label: 'Maths', hours: 1 }], `Emil ${run}`);
 	await api(
@@ -40,7 +40,7 @@ test('admin finds students, also those without a parent account', async ({ page 
 });
 
 test('admin opens a student and deletes them with everything', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const admin = await adminToken();
 	const parent = await newParent(`Sabine ${run}`);
 	const requestId = await publicRequest(
@@ -106,7 +106,7 @@ test('a student of the school says that parents see nothing', async ({ page }) =
 	const { id } = await api<{ id: string }>(
 		'POST',
 		'/students',
-		{ name: `Nele ${Date.now()}`, gender: 'female', year: 6 },
+		{ name: `Nele ${uniqueRun()}`, gender: 'female', year: 6 },
 		await adminToken()
 	);
 	await logIn(page, e2eAdmin.email, e2eAdmin.password);
@@ -116,4 +116,51 @@ test('a student of the school says that parents see nothing', async ({ page }) =
 	await expect(page.getByText('No requests yet.')).toBeVisible();
 	await page.getByRole('button', { name: 'Delete' }).click();
 	await expect(page.getByRole('alertdialog')).not.toContainText('also deletes');
+});
+
+test('admin adds a student and edits them', async ({ page }) => {
+	const run = uniqueRun();
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto('/admin/students');
+	await page.getByRole('link', { name: 'Add student' }).click();
+	const title = page.getByRole('heading', { level: 1 });
+	await expect(title).toHaveText('Add student');
+	await page.getByRole('button', { name: 'Add student' }).click();
+	await expect(page.getByLabel('Name', { exact: true })).toHaveAccessibleDescription(
+		'Please fill this in.'
+	);
+	await page.getByLabel('Name', { exact: true }).fill(`Nele ${run}`);
+	await page.getByLabel('Gender').selectOption('female');
+	await page.getByLabel('School year').selectOption('6');
+	await page.getByLabel('Email address').fill(`nele-${run}@outside.example.com`);
+	await page.getByRole('button', { name: 'Add student' }).click();
+	await expect(page.getByText(`Nele ${run} was added.`)).toBeVisible();
+	await expect(title).toHaveText(`Nele ${run}`);
+	await expect(page.getByText("Parents don't see this student")).toBeVisible();
+
+	await page.getByRole('link', { name: 'Edit' }).click();
+	await expect(title).toHaveText('Edit student');
+	await page.getByLabel('School year').selectOption('7');
+	await page.getByLabel('Admin notes').fill('Only on Tuesdays.');
+	// Removing the address isn't possible in the API yet; it must not look as if it worked.
+	await page.getByLabel('Email address').fill('');
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByLabel('Email address')).toHaveAccessibleDescription(
+		"An email address can't be removed yet, only changed."
+	);
+	await expect(page.getByLabel('Admin notes')).toHaveValue('Only on Tuesdays.');
+	await page.getByLabel('Email address').fill(`nele.s-${run}@outside.example.com`);
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByText('Changes saved.')).toBeVisible();
+	await expect(title).toHaveText(`Nele ${run}`);
+	await expect(page.getByText('Year 7')).toBeVisible();
+	await expect(page.getByText(`nele.s-${run}@outside.example.com`)).toBeVisible();
+	await expect(page.getByText('Only on Tuesdays.')).toBeVisible();
+
+	// Notes can be emptied again.
+	await page.getByRole('link', { name: 'Edit' }).click();
+	await page.getByLabel('Admin notes').fill('');
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(title).toHaveText(`Nele ${run}`);
+	await expect(page.getByText('Only on Tuesdays.')).toHaveCount(0);
 });

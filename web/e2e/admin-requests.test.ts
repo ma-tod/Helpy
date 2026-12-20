@@ -1,10 +1,10 @@
 import { e2eAdmin } from '../playwright.config';
-import { adminToken, api } from './api';
+import { adminToken, api, uniqueRun } from './api';
 import { forwardedOffer, logIn, newMember, newParent, publicRequest } from './helpers';
 import { expect, test } from './test';
 
 test('admin finds requests by status and search', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const parent = await newParent(`Sabine ${run}`);
 	const hours = [
 		{ label: 'Maths', hours: 2 },
@@ -52,7 +52,7 @@ test('admin finds requests by status and search', async ({ page }) => {
 });
 
 test('admin publishes, hides and closes a request', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const parent = await newParent(`Sabine ${run}`);
 	const maths = [{ label: 'Maths', hours: 2 }];
 	const id = await publicRequest(parent.token, maths, `Emil ${run}`, 'Fractions, please.');
@@ -132,7 +132,7 @@ test('a request closed meanwhile shows its new state; admins delete requests', a
 });
 
 test('admin edits a request; once closed only the notes', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const admin = await adminToken();
 	const parent = await newParent();
 	// One of the subjects is turned off later.
@@ -186,7 +186,7 @@ test('admin edits a request; once closed only the notes', async ({ page }) => {
 });
 
 test('admin creates a request for a student and decides about its offers', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const admin = await adminToken();
 	const parent = await newParent(`Sabine ${run}`);
 	await api('POST', '/students', { name: `Emil ${run}`, gender: 'male', year: 7 }, parent.token);
@@ -247,7 +247,7 @@ test('admin creates a request for a student and decides about its offers', async
 });
 
 test('admin adds a missing student while creating a request', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	await logIn(page, e2eAdmin.email, e2eAdmin.password);
 	await page.goto('/admin/requests/new');
 	const dialog = page.getByRole('dialog');

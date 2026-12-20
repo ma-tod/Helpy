@@ -1,5 +1,5 @@
 import { e2eAdmin } from '../playwright.config';
-import { adminToken, api } from './api';
+import { adminToken, api, uniqueRun } from './api';
 import { logIn, newMember, newParent, publicRequest, subjectId } from './helpers';
 import { expect, test } from './test';
 
@@ -21,7 +21,7 @@ async function offer(token: string, request_id: string, hours: number, additiona
 }
 
 test('admin forwards an offer, the parent gets it', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const parent = await newParent(`Sabine ${run}`);
 	const request = await publicRequest(parent.token, maths(2), `Emil ${run}`);
 	const jonas = await newMember(`Jonas ${run}`);
@@ -61,7 +61,7 @@ test('admin forwards an offer, the parent gets it', async ({ page }) => {
 });
 
 test('accepting shows what it does, on the page of the request', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const parent = await newParent(`Sabine ${run}`);
 	const request = await publicRequest(
 		parent.token,
@@ -111,7 +111,7 @@ test('accepting shows what it does, on the page of the request', async ({ page }
 });
 
 test('offers that cannot be forwarded or no longer fit say so', async ({ page }) => {
-	const run = Date.now();
+	const run = uniqueRun();
 	const admin = await adminToken();
 	const tutor = await newMember(`Jonas ${run}`);
 	// The parent asks for less now than was offered.
