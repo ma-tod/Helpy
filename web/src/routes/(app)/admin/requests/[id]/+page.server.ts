@@ -2,6 +2,8 @@ import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { listOf } from '#lib/account/account-list.js';
 import { requestTimeline } from '#lib/events.js';
 import { ACTIVE_OFFER } from '#lib/offers/my-offer.js';
+import { byUrgency, toReviewOffer, toReviewRequest } from '#lib/offers/review.js';
+import { reviewActions } from '#lib/offers/review.server.js';
 import { requestState } from '#lib/requests/request-list.js';
 import { createApi } from '#lib/server/api/client.js';
 import { loadAll, subjectLabel } from '#lib/server/api/load.js';
@@ -40,6 +42,8 @@ export const load: PageServerLoad = async ({ fetch, locals, params }) => {
 			createdAt: request.created_at
 		},
 		runningOffers: offers.filter((o) => ACTIVE_OFFER.has(o.status)).length,
+		offers: offers.map((o) => toReviewOffer(o, label)).sort(byUrgency),
+		reviewRequest: toReviewRequest(request, students, accounts, label),
 		timeline: requestTimeline(events, {
 			subjectLabel: label,
 			me: locals.account?.id ?? '',
@@ -67,6 +71,7 @@ async function setVisibility(
 }
 
 export const actions: Actions = {
+	...reviewActions,
 	publish: (event) => setVisibility(event, 'public'),
 	hide: (event) => setVisibility(event, 'hidden'),
 	close: async ({ request, fetch, locals, params }) => {

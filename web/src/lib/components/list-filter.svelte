@@ -7,7 +7,7 @@
 
 	/**
 	 * Tabs and search above a list that the page filters in the browser. Both are in the address (`?status=&q=`), so
-	 * a view can be shared; the first tab shows everything and needs no `status`.
+	 * a view can be shared; the first tab is the default and needs no `status`.
 	 */
 	let {
 		base,
@@ -42,13 +42,24 @@
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	function typed() {
 		clearTimeout(timer);
-		timer = setTimeout(() => {
-			// eslint-disable-next-line svelte/no-navigation-without-resolve -- `base` is resolved above
-			void goto(viewHref(tab), { shallow: true, replace: true });
-		}, 300);
+		timer = setTimeout(updateAddress, 300);
 	}
+	function updateAddress() {
+		clearTimeout(timer);
+		timer = undefined;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- `base` is resolved above
+		void goto(viewHref(tab), { shallow: true, replace: true });
+	}
+	// Changing the address while the page reloads after a form action would cancel the reload, so do it before.
+	function submitted(event: SubmitEvent) {
+		if (timer && event.target !== searchForm) updateAddress();
+	}
+	let searchForm = $state<HTMLFormElement>();
 	// A click right after typing wins over the waiting address.
-	beforeNavigate(() => clearTimeout(timer));
+	beforeNavigate(() => {
+		clearTimeout(timer);
+		timer = undefined;
+	});
 	// Links and the back button may lead to another search.
 	afterNavigate(({ type }) => {
 		if (type !== 'link' && type !== 'popstate') return;
@@ -56,6 +67,8 @@
 	});
 	$effect(() => () => clearTimeout(timer));
 </script>
+
+<svelte:document onsubmitcapture={submitted} />
 
 <div class="flex flex-wrap items-center justify-between gap-4">
 	<TabLinks
@@ -69,6 +82,7 @@
 	/>
 	<!-- A plain GET form, so Enter searches without JavaScript. -->
 	<form
+		bind:this={searchForm}
 		action={base}
 		role="search"
 		class="relative w-full desktop:w-auto desktop:max-w-[380px] desktop:min-w-[240px] desktop:flex-1"

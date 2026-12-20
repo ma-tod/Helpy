@@ -13,6 +13,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { firstName, formatDate } from '#lib/format.js';
+	import OfferReview from '#lib/offers/offer-review.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import DeleteRequest from '#lib/requests/delete-request.svelte';
 	import CloseRequest from './close-request.svelte';
@@ -84,56 +85,71 @@
 	{/if}
 
 	<div class="grid items-start gap-5 desktop:grid-cols-[minmax(0,1fr)_340px]">
-		<Card.Root>
-			<Card.Content class="gap-5">
-				<div class="flex flex-wrap gap-2">
-					<StatusBadge status={request.state} />
-					{#if closed && request.placed}<StatusBadge status="placed" />{/if}
-				</div>
-				<section class="flex flex-col gap-3">
-					<h2 class="font-heading text-xl font-bold">
-						{closed ? m.request_subjects_heading() : m.request_still_open()}
-					</h2>
-					<SubjectHoursList subjects={request.subjects} ended={closed} />
-				</section>
-				<dl class="grid gap-x-6 gap-y-4 border-t pt-5 desktop:grid-cols-2">
-					<div class="flex min-w-0 flex-col gap-0.5">
-						<dt class="text-[15px] text-muted-foreground">{m.requests_student()}</dt>
-						<dd class="font-bold break-words">
-							{request.student.name}{#if request.student.year !== null}, {m.year_option({
-									year: request.student.year
-								})}{/if}
-						</dd>
+		<div class="flex min-w-0 flex-col gap-5">
+			<Card.Root>
+				<Card.Content class="gap-5">
+					<div class="flex flex-wrap gap-2">
+						<StatusBadge status={request.state} />
+						{#if closed && request.placed}<StatusBadge status="placed" />{/if}
 					</div>
-					<div class="flex min-w-0 flex-col gap-0.5">
-						<dt class="text-[15px] text-muted-foreground">{m.requests_owner()}</dt>
-						<dd class="font-bold break-words">
-							{#if request.owner}
-								<a
-									class="underline"
-									href={resolve('/(app)/admin/[list]/[id]', {
-										list: request.owner.list,
-										id: request.owner.id
-									})}
-								>
-									{request.owner.name}
-								</a>
-							{:else}
-								{m.requests_owner_deleted()}
-							{/if}
-						</dd>
-					</div>
-					<div class="flex flex-col gap-0.5">
-						<dt class="text-[15px] text-muted-foreground">{m.requests_created()}</dt>
-						<dd class="font-bold">{formatDate(request.createdAt)}</dd>
-					</div>
-					<div class="flex min-w-0 flex-col gap-0.5 desktop:col-span-2">
-						<dt class="text-[15px] text-muted-foreground">{m.request_info()}</dt>
-						<dd class="break-words whitespace-pre-line">{request.info || '–'}</dd>
-					</div>
-				</dl>
-			</Card.Content>
-		</Card.Root>
+					<section class="flex flex-col gap-3">
+						<h2 class="font-heading text-xl font-bold">
+							{closed ? m.request_subjects_heading() : m.request_still_open()}
+						</h2>
+						<SubjectHoursList subjects={request.subjects} ended={closed} />
+					</section>
+					<dl class="grid gap-x-6 gap-y-4 border-t pt-5 desktop:grid-cols-2">
+						<div class="flex min-w-0 flex-col gap-0.5">
+							<dt class="text-[15px] text-muted-foreground">{m.requests_student()}</dt>
+							<dd class="font-bold break-words">
+								{request.student.name}{#if request.student.year !== null}, {m.year_option({
+										year: request.student.year
+									})}{/if}
+							</dd>
+						</div>
+						<div class="flex min-w-0 flex-col gap-0.5">
+							<dt class="text-[15px] text-muted-foreground">{m.requests_owner()}</dt>
+							<dd class="font-bold break-words">
+								{#if request.owner}
+									<a
+										class="underline"
+										href={resolve('/(app)/admin/[list]/[id]', {
+											list: request.owner.list,
+											id: request.owner.id
+										})}
+									>
+										{request.owner.name}
+									</a>
+								{:else}
+									{m.requests_owner_deleted()}
+								{/if}
+							</dd>
+						</div>
+						<div class="flex flex-col gap-0.5">
+							<dt class="text-[15px] text-muted-foreground">{m.requests_created()}</dt>
+							<dd class="font-bold">{formatDate(request.createdAt)}</dd>
+						</div>
+						<div class="flex min-w-0 flex-col gap-0.5 desktop:col-span-2">
+							<dt class="text-[15px] text-muted-foreground">{m.request_info()}</dt>
+							<dd class="break-words whitespace-pre-line">{request.info || '–'}</dd>
+						</div>
+					</dl>
+				</Card.Content>
+			</Card.Root>
+
+			<section aria-labelledby="offers-title" class="mt-2 flex flex-col gap-3.5">
+				<h2 id="offers-title" class="font-heading text-xl font-bold">{m.nav_offers()}</h2>
+				{#if data.offers.length === 0}
+					<p class="text-muted-foreground">
+						{request.state === 'hidden' ? m.request_offers_hidden() : m.request_offers_none()}
+					</p>
+				{/if}
+				<OfferReview
+					groups={data.offers.length ? [{ request: data.reviewRequest, offers: data.offers }] : []}
+					all={data.offers}
+				/>
+			</section>
+		</div>
 
 		<div class="flex min-w-0 flex-col gap-5">
 			<Card.Root size="sm">

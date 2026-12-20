@@ -575,5 +575,59 @@
 	"event_request_hidden": "Hidden again",
 	"event_request_notes_changed": "Admin notes changed",
 	"event_request_closed_placed": "Closed, tutoring found",
-	"event_request_seen_admin": "Seen"
+	"event_request_seen_admin": "Seen",
+	"offers_tabs": "Filter offers",
+	"offers_tab_pending": "To check ({count})",
+	"offers_tab_forwarded": "Forwarded ({count})",
+	"offers_tab_decided": "Decided ({count})",
+	"offers_search": "Search tutor, student or parent",
+	"offers_none_here": "No offers here.",
+	"offers_for": "For {name}",
+	"offers_still_open": "Still open: {subjects}",
+	"offers_request_closed": "The request is closed.",
+	"request_offers_none": "No offers yet.",
+	"request_offers_hidden": "Offers only come in once the request is published.",
+	"review_sent": "Sent on {date}",
+	"review_waits_for": "Waiting for {name}",
+	"review_accepted": "Accepted on {date}.",
+	"review_forward": "Forward",
+	"review_forward_label": "Forward the offer from {name}",
+	"review_forwarded": "Forwarded to {name}.",
+	"review_accept_myself": "Accept myself",
+	"review_no_longer_fits": "This offer no longer fits the request, because its subjects or hours were changed.",
+	"review_owner_deleted": "The account is deleted that made the request, so you decide.",
+	"review_owner_admin": "The school made this request, so you decide.",
+	"review_changed": "The offer or the request was changed in the meantime. Please check again.",
+	"review_decline_text": "{name} sees that the offer was declined. This can't be undone.",
+	"review_accept_for": "You decide for {name}. This happens right away:",
+	"review_accept_text": "This happens right away:",
+	"review_accepted_done": "Accepted. The partnership with {name} starts.",
+	"review_effect_partnership": "New partnership",
+	"review_effect_pair": "{member} and {student}",
+	"review_effect_hours": "Fewer open hours",
+	"review_effect_hours_less": "{subject}: {before} become {after}",
+	"review_effect_hours_same": "{subject} stays at {hours}",
+	"review_effect_closed": "The request is closed",
+	"review_effect_closed_text": "All its hours are placed then.",
+	"review_effect_shrunk": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} other offer gets smaller",
+				"countPlural=other": "{count} other offers get smaller"
+			}
+		}
+	],
+	"review_effect_shrunk_to": "{member}: now {subjects}",
+	"review_effect_declined": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} other offer is declined",
+				"countPlural=other": "{count} other offers are declined"
+			}
+		}
+	]
 }

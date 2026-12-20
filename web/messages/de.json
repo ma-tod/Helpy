@@ -575,5 +575,59 @@
 	"event_request_hidden": "Wieder versteckt",
 	"event_request_notes_changed": "Admin-Notizen geändert",
 	"event_request_closed_placed": "Geschlossen, Nachhilfe gefunden",
-	"event_request_seen_admin": "Angesehen"
+	"event_request_seen_admin": "Angesehen",
+	"offers_tabs": "Angebote filtern",
+	"offers_tab_pending": "Zu prüfen ({count})",
+	"offers_tab_forwarded": "Weitergeleitet ({count})",
+	"offers_tab_decided": "Entschieden ({count})",
+	"offers_search": "Tutor, Schüler oder Eltern suchen",
+	"offers_none_here": "Keine Angebote hier.",
+	"offers_for": "Für {name}",
+	"offers_still_open": "Noch offen: {subjects}",
+	"offers_request_closed": "Die Anfrage ist geschlossen.",
+	"request_offers_none": "Noch keine Angebote.",
+	"request_offers_hidden": "Angebote kommen erst, wenn die Anfrage veröffentlicht ist.",
+	"review_sent": "Gesendet am {date}",
+	"review_waits_for": "Wartet auf {name}",
+	"review_accepted": "Am {date} angenommen.",
+	"review_forward": "Weiterleiten",
+	"review_forward_label": "Angebot von {name} weiterleiten",
+	"review_forwarded": "An {name} weitergeleitet.",
+	"review_accept_myself": "Selbst annehmen",
+	"review_no_longer_fits": "Das Angebot passt nicht mehr zur Anfrage, weil dort Fächer oder Stunden geändert wurden.",
+	"review_owner_deleted": "Der Account, der die Anfrage gestellt hat, ist gelöscht. Deshalb entscheidest du.",
+	"review_owner_admin": "Die Schule hat diese Anfrage gestellt. Deshalb entscheidest du.",
+	"review_changed": "Das Angebot oder die Anfrage wurde inzwischen geändert. Bitte prüfe es noch einmal.",
+	"review_decline_text": "{name} sieht dann, dass das Angebot abgelehnt ist. Das lässt sich nicht rückgängig machen.",
+	"review_accept_for": "Du entscheidest damit für {name}. Das passiert sofort:",
+	"review_accept_text": "Das passiert sofort:",
+	"review_accepted_done": "Angenommen. Die Partnerschaft mit {name} startet.",
+	"review_effect_partnership": "Neue Partnerschaft",
+	"review_effect_pair": "{member} und {student}",
+	"review_effect_hours": "Weniger offene Stunden",
+	"review_effect_hours_less": "{subject}: aus {before} werden {after}",
+	"review_effect_hours_same": "{subject} bleibt bei {hours}",
+	"review_effect_closed": "Die Anfrage wird geschlossen",
+	"review_effect_closed_text": "Damit sind alle Stunden vermittelt.",
+	"review_effect_shrunk": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} anderes Angebot wird kleiner",
+				"countPlural=other": "{count} andere Angebote werden kleiner"
+			}
+		}
+	],
+	"review_effect_shrunk_to": "{member}: nur noch {subjects}",
+	"review_effect_declined": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} anderes Angebot wird abgelehnt",
+				"countPlural=other": "{count} andere Angebote werden abgelehnt"
+			}
+		}
+	]
 }
