@@ -30,6 +30,7 @@ from app.src.domain.partnership.schemas import (
 )
 from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
+from app.src.domain.visibility import hidden_fields
 from app.src.services.auth.dependency import get_account, get_admin_acc
 from app.src.services.events import record_changes, record_event, timeline
 from resources.strings import (
@@ -169,7 +170,8 @@ async def get_partnership_events(
     partnership_id: PydanticObjectId, account: Account = Depends(get_account)
 ) -> dict[str, Any]:
     partnership = await _get_visible_or_404(partnership_id, account)
-    return await timeline(EventItemType.PARTNERSHIP, partnership.id, account)
+    hidden = hidden_fields(PartnershipOut, viewer=account.privileges)
+    return await timeline(EventItemType.PARTNERSHIP, partnership.id, account, hidden)
 
 
 @router.patch(
@@ -179,14 +181,26 @@ async def update_partnership(
     partnership_id: PydanticObjectId, payload: PartnershipUpdate, admin: Account = Depends(get_admin_acc)
 ) -> dict[str, Any]:
     partnership = await _get_visible_or_404(partnership_id, admin)
-    _require_active(partnership)
+    if payload.subjects is not None:
+        _require_active(partnership)
 
-    before = _subjects_snapshot(partnership)
+    subjects_before = _subjects_snapshot(partnership)
+    notes_before = {"admin_notes": partnership.admin_notes}
     if payload.subjects is not None:
         partnership.subjects = await PartnershipSubject.resolve(payload.subjects)
+    if payload.admin_notes is not None:
+        partnership.admin_notes = payload.admin_notes
     await partnership.save()
     await record_changes(
-        EventType.PARTNERSHIP_SUBJECTS_CHANGED, partnership.id, admin, before, _subjects_snapshot(partnership)
+        EventType.PARTNERSHIP_SUBJECTS_CHANGED, partnership.id, admin, subjects_before, _subjects_snapshot(partnership)
+    )
+    # An event of its own, so the parties never learn about it.
+    await record_changes(
+        EventType.PARTNERSHIP_NOTES_CHANGED,
+        partnership.id,
+        admin,
+        notes_before,
+        {"admin_notes": partnership.admin_notes},
     )
     return await _serialize(partnership, admin)
 

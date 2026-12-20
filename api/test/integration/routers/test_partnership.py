@@ -387,3 +387,30 @@ async def test_partnership_keeps_the_lesson_minutes_it_started_with(client):
     for partnership_id in (accepted["partnership_id"], direct.json()["id"]):
         response = await client.get(f"/partnerships/{partnership_id}", headers=_auth(owner))
         assert response.json()["lesson_minutes"] == 60
+
+
+async def test_admin_notes_are_for_admins_only_and_stay_editable(client):
+    owner, member = await make_account(), await make_account(Privileges.MEMBER)
+    partnership = await _partnership(await _student(owner), member, await _subject())
+    path, admin = f"/partnerships/{partnership.id}", await _admin()
+
+    response = await client.patch(path, json={"admin_notes": "Called."}, headers=_auth(admin))
+    assert response.status_code == 200, response.text
+    assert response.json()["admin_notes"] == "Called."
+    assert response.json()["subjects"][0]["hours"] == 2
+    for party in (owner, member):
+        assert "admin_notes" not in (await client.get(path, headers=_auth(party))).json()
+        listed = (await client.get("/partnerships", headers=_auth(party))).json()["partnerships"]
+        assert "admin_notes" not in listed[0]
+        ended = await client.patch(path, json={"admin_notes": "x"}, headers=_auth(party))
+        assert ended.status_code == 403
+
+    # Once ended, only the notes.
+    await client.post(f"{path}/end", json={"end_reason": "done"}, headers=_auth(admin))
+    subjects = [{"subject_id": str(link_id(partnership.subjects[0].subject)), "hours": 1}]
+    response = await client.patch(path, json={"admin_notes": "x", "subjects": subjects}, headers=_auth(admin))
+    assert response.status_code == 409
+    response = await client.patch(path, json={"admin_notes": ""}, headers=_auth(admin))
+    assert response.json()["admin_notes"] == ""
+    too_long = await client.patch(path, json={"admin_notes": "x" * 301}, headers=_auth(admin))
+    assert too_long.status_code == 422

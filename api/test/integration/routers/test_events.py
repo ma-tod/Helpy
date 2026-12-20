@@ -120,6 +120,19 @@ async def test_restricted_fields_hidden_in_changes(client):
     assert set(owner_changes) == {"public_info"}
 
 
+async def test_changes_of_only_restricted_fields_are_left_out_for_others(client):
+    math = await _subject()
+    admin = await _admin()
+    owner = await make_account(Privileges.USER)
+    request = await _create_request(client, owner, (math, 2))
+    path = f"/requests/{request['id']}"
+
+    await client.patch(path, json={"admin_notes": "secret"}, headers=_auth(admin))
+
+    assert _types(await _events(client, path, owner)) == [EventType.REQUEST_CREATED]
+    assert _types(await _events(client, path, admin)) == [EventType.REQUEST_CREATED, EventType.REQUEST_UPDATED]
+
+
 async def test_seen_by_admin_only_on_first_get_per_admin(client):
     math = await _subject()
     admin = await _admin()
@@ -349,8 +362,12 @@ async def test_partnership_created_subjects_changed_ended(client):
     path = f"/partnerships/{partnership['id']}"
 
     await client.patch(path, json={"subjects": [{"subject_id": str(art.id), "hours": 1}]}, headers=_auth(admin))
+    await client.patch(path, json={"admin_notes": "secret"}, headers=_auth(admin))
     await client.post(f"{path}/end", json={"end_reason": "moved away"}, headers=_auth(member))
 
+    notes_changed = (await _events(client, path, admin))[2]
+    assert notes_changed["type"] == EventType.PARTNERSHIP_NOTES_CHANGED
+    assert notes_changed["data"] == {"changes": {"admin_notes": {"before": "", "after": "secret"}}}
     events = await _events(client, path, member)
     assert _types(events) == [
         EventType.PARTNERSHIP_CREATED,

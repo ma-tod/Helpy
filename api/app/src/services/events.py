@@ -64,16 +64,18 @@ async def timeline(
 ) -> dict[str, Any]:
     """
     The item's events the viewer may see, oldest first. The caller has already checked that the viewer can see the
-    item; `hidden_changes` are the item's fields hidden from the viewer (see EventOut).
+    item; `hidden_changes` are the item's fields hidden from the viewer (see EventOut). An event that only changed such
+    fields is left out altogether.
     """
     flags = await FeatureFlags.get_or_create()
+    hidden = hidden_changes or set()
     events = (
         await Event.find(Event.item_type == item_type, Event.item_id == item_id).sort(+Event.at, +Event.id).to_list()
     )
     return {
         "events": [
-            EventOut.serialize(e, viewer, flags.show_event_actors, hidden_changes or set())
+            EventOut.serialize(e, viewer, flags.show_event_actors, hidden)
             for e in events
-            if e.can_be_viewed_by(viewer, flags.event_visibility)
+            if e.can_be_viewed_by(viewer, flags.event_visibility) and not e.only_changed(hidden)
         ]
     }

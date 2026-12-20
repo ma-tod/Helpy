@@ -36,3 +36,8 @@ class Event(Document):
     def can_be_viewed_by(self, account: Account, visibility: dict[EventType, list[Privileges]]) -> bool:
         """Admins see every event; others (who can view the item) only the types the feature flags allow them."""
         return account.isAdmin or account.privileges in visibility.get(self.type, [])
+
+    def only_changed(self, fields: set[str]) -> bool:
+        """Whether the event is about changes, and only to the given fields."""
+        changes = self.data.get("changes")
+        return bool(changes) and changes.keys() <= fields

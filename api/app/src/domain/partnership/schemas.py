@@ -32,9 +32,10 @@ class PartnershipCreate(BaseModel):
 
 
 class PartnershipUpdate(BaseModel):
-    """Admin-only, while the partnership is active."""
+    """Admin-only. `subjects` only while the partnership is active, `admin_notes` also once it ended."""
 
     subjects: list[PartnershipSubjectIn] | None = Field(default=None, min_length=1)
+    admin_notes: str | None = Field(default=None, max_length=300)
 
 
 class PartnershipEnd(BaseModel):
@@ -78,6 +79,7 @@ class PartnershipOut(BaseModel):
     ended_at: datetime | None
     ended_by: PydanticObjectId | None = restricted(Privileges.ADMIN, default=None)
     end_reason: str | None
+    admin_notes: str = restricted(Privileges.ADMIN)
 
     @staticmethod
     def serialize(
@@ -109,6 +111,7 @@ class PartnershipOut(BaseModel):
             ended_at=partnership.ended_at,
             ended_by=link_id(partnership.ended_by) if partnership.ended_by is not None else None,
             end_reason=partnership.end_reason,
+            admin_notes=partnership.admin_notes,
         )
         exclude: dict = {name: True for name in hidden_fields(PartnershipOut, viewer=viewer.privileges)}
         if not (viewer.isAdmin or contacts_visible):

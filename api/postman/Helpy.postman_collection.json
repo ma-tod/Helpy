@@ -1290,7 +1290,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"subjects\": [\n    {\n      \"subject_id\": \"{{subject_id}}\",\n      \"hours\": 1\n    }\n  ]\n}",
+              "raw": "{\n  \"subjects\": [\n    {\n      \"subject_id\": \"{{subject_id}}\",\n      \"hours\": 1\n    }\n  ],\n  \"admin_notes\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

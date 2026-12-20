@@ -30,6 +30,7 @@ class EventType(StrEnum):
 
     PARTNERSHIP_CREATED = "partnership.created"
     PARTNERSHIP_SUBJECTS_CHANGED = "partnership.subjects_changed"
+    PARTNERSHIP_NOTES_CHANGED = "partnership.notes_changed"
     PARTNERSHIP_ENDED = "partnership.ended"
     PARTNERSHIP_DELETED = "partnership.deleted"
 
