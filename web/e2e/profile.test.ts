@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { adminToken, api, uniqueEmail } from './api';
 import { logIn, newMember, newParent, PASSWORD, subjectId } from './helpers';
+import { expect, test } from './test';
 
 test('parent edits the profile and changes the password', async ({ page }) => {
 	const { email } = await newParent();

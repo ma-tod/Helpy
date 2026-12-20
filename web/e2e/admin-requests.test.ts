@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
 import { e2eAdmin } from '../playwright.config';
 import { adminToken, api } from './api';
 import { forwardedOffer, logIn, newMember, newParent, publicRequest } from './helpers';
+import { expect, test } from './test';
 
 test('admin finds requests by status and search', async ({ page }) => {
 	const run = Date.now();
@@ -195,11 +195,7 @@ test('admin creates a request for a student and decides about its offers', async
 	await page.goto('/admin/requests');
 	await page.getByRole('link', { name: 'New request' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('New request');
-	// Wait for hydration, which would reset the selects: the hours only change with JavaScript.
-	await expect(async () => {
-		await page.getByRole('button', { name: 'More hours' }).click();
-		await expect(page.getByRole('button', { name: 'Fewer hours' })).toBeEnabled({ timeout: 500 });
-	}).toPass();
+	await page.getByRole('button', { name: 'More hours' }).click();
 	await page.getByRole('button', { name: 'Create request' }).click();
 	const student = page.getByRole('button', { name: /^Student:/ });
 	await expect(student).toBeFocused();
@@ -255,11 +251,6 @@ test('admin adds a missing student while creating a request', async ({ page }) =
 	await logIn(page, e2eAdmin.email, e2eAdmin.password);
 	await page.goto('/admin/requests/new');
 	const dialog = page.getByRole('dialog');
-	await expect(async () => {
-		await page.getByRole('button', { name: /^Student:/ }).click();
-		await expect(dialog).toBeVisible({ timeout: 500 });
-	}).toPass();
-	await page.keyboard.press('Escape');
 	await page.getByLabel('Subject').selectOption({ label: 'German' });
 	await page.getByLabel('Info text').fill('Essays.');
 

@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { adminToken, api } from './api';
 import { logIn, newMember, newParent, publicRequest, subjectId } from './helpers';
+import { expect, test } from './test';
 
 async function offer(memberToken: string, requestId: string, hours: number, additional_info = '') {
 	return api<{ id: string }>(

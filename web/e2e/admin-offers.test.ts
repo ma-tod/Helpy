@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
 import { e2eAdmin } from '../playwright.config';
 import { adminToken, api } from './api';
 import { logIn, newMember, newParent, publicRequest, subjectId } from './helpers';
+import { expect, test } from './test';
 
 const maths = (hours: number) => [{ label: 'Maths', hours }];
 

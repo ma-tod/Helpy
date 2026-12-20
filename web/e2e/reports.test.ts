@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { adminToken, api } from './api';
 import { logIn, newMember, newParent } from './helpers';
+import { expect, test } from './test';
 
 test('tutor reports a partnership, edits and withdraws it', async ({ page }) => {
 	const member = await newMember('Jonas Weber');

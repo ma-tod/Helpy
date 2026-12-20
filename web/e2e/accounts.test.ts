@@ -1,4 +1,3 @@
-import { expect, test } from '@playwright/test';
 import { e2eAdmin } from '../playwright.config';
 import { adminToken, api, uniqueEmail } from './api';
 import {
@@ -10,6 +9,7 @@ import {
 	publicRequest,
 	subjectId
 } from './helpers';
+import { expect, test } from './test';
 
 test('admin finds tutors by status and search', async ({ page }) => {
 	// Names of their own, so accounts of other tests don't get in the way.

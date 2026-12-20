@@ -1,6 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { e2eAdmin } from '../playwright.config';
 import { adminToken, api, SCHOOL_DOMAIN, uniqueEmail } from './api';
+import { expect, test } from './test';
 
 const PASSWORD = 'e2e-password-123';
 

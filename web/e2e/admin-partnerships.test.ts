@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
 import { e2eAdmin } from '../playwright.config';
 import { adminToken, api } from './api';
 import { forwardedOffer, logIn, newMember, newParent, publicRequest, subjectId } from './helpers';
+import { expect, test } from './test';
 
 /** A partnership made by the school, without request and offer. */
 async function partnership(parentToken: string, member_id: string, student: string) {
