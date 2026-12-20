@@ -514,5 +514,15 @@
 	"account_school_info": "Info for the school",
 	"account_notes": "Admin notes",
 	"account_notes_hint": "Only admins read this. {count} of {max} characters",
-	"account_notes_save": "Save notes"
+	"account_new": "Create account",
+	"account_new_intro": "The account is approved right away. The person accepts the terms of use on the first login.",
+	"account_created": "Account created.",
+	"account_role_user": "Parent or student",
+	"account_role_member": "Tutor",
+	"account_role_member_text": "Gives tutoring",
+	"account_role_teacher_text": "Makes requests",
+	"account_role_admin_text": "Manages everything",
+	"account_password_hint": "At least {min} characters. Pass it on to the person yourself.",
+	"account_edit": "Edit account",
+	"account_edit_intro": "Email and role can't be changed."
 }

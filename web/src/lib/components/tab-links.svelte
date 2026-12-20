@@ -16,7 +16,11 @@
 </script>
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -- the caller resolves `href` -->
-<nav aria-label={label} class="flex max-w-full self-start overflow-x-auto rounded-xl bg-muted p-1">
+<!-- `relative` keeps the icons' hidden words inside, or they make the page wider on phones. -->
+<nav
+	aria-label={label}
+	class="relative flex max-w-full self-start overflow-x-auto rounded-xl bg-muted p-1"
+>
 	{#each tabs as tab (tab.href)}
 		<a
 			href={tab.href}

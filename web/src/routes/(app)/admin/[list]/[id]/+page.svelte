@@ -1,17 +1,14 @@
 <script lang="ts">
-	import { toast } from 'svelte-sonner';
-	import { superForm } from 'sveltekit-superforms';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import { resolve } from '$app/paths';
 	import { approvalStatus } from '#lib/account/account-list.js';
 	import BackLink from '#lib/components/back-link.svelte';
-	import Field from '#lib/components/field.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import StatusBadge from '#lib/components/status-badge.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { formatDate, formatDateTime, formatPrice } from '#lib/format.js';
-	import { ADMIN_NOTES_MAX, errorText, genderLabels } from '#lib/forms.js';
+	import { genderLabels } from '#lib/forms.js';
 	import { roleLabel } from '#lib/navigation.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import Decision from './decision.svelte';
@@ -21,14 +18,6 @@
 
 	const p = $derived(data.person);
 	const isTutor = $derived(p.role === 'member');
-
-	// svelte-ignore state_referenced_locally
-	const { form, errors, submitting, enhance } = superForm(data.notesForm, {
-		resetForm: false,
-		onUpdated({ form }) {
-			if (form.message === 'saved') toast.success(m.request_saved());
-		}
-	});
 
 	const facts = $derived([
 		{ label: m.accounts_role(), value: roleLabel[p.role]() },
@@ -52,6 +41,15 @@
 
 <svelte:head><title>{p.name} · {m.app_name()}</title></svelte:head>
 
+{#snippet actions()}
+	<Button
+		variant="outline"
+		href={resolve('/(app)/admin/[list]/[id]/edit', { list: data.list, id: p.id })}
+	>
+		<PencilIcon />{m.edit()}
+	</Button>
+{/snippet}
+
 <div class="flex flex-col gap-7">
 	<div class="flex flex-col gap-3">
 		{#if data.list === 'tutors'}
@@ -59,7 +57,7 @@
 		{:else}
 			<BackLink href={resolve('/(app)/admin/accounts')} label={m.nav_accounts()} />
 		{/if}
-		<PageHeader title={p.name} />
+		<PageHeader title={p.name} {actions} />
 	</div>
 
 	<Decision person={p} />
@@ -91,34 +89,9 @@
 		</Card.Root>
 
 		<Card.Root size="sm">
+			<Card.Header><Card.Title>{m.account_notes()}</Card.Title></Card.Header>
 			<Card.Content>
-				<form method="POST" action="?/notes" novalidate class="flex flex-col gap-4" use:enhance>
-					<Field
-						id="admin_notes"
-						label={m.account_notes()}
-						hint={m.account_notes_hint({ count: $form.admin_notes.length, max: ADMIN_NOTES_MAX })}
-						error={errorText($errors.admin_notes)}
-					>
-						{#snippet children(props)}
-							<Textarea
-								{...props}
-								name="admin_notes"
-								rows={5}
-								maxlength={ADMIN_NOTES_MAX}
-								bind:value={$form.admin_notes}
-							/>
-						{/snippet}
-					</Field>
-					<Button
-						type="submit"
-						variant="outline"
-						size="sm"
-						class="self-start"
-						disabled={$submitting}
-					>
-						{$submitting ? m.sending() : m.account_notes_save()}
-					</Button>
-				</form>
+				<p class="break-words whitespace-pre-line">{p.notes || '–'}</p>
 			</Card.Content>
 		</Card.Root>
 	</div>

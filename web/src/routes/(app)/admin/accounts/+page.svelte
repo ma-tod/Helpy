@@ -13,6 +13,7 @@
 <AccountList
 	title={m.nav_accounts()}
 	base={resolve('/(app)/admin/accounts')}
+	newHref={resolve('/(app)/admin/accounts/new')}
 	rows={data.accounts}
 	columns={[
 		{ label: m.accounts_role(), text: (a: Row) => roleLabel[a.role]() },

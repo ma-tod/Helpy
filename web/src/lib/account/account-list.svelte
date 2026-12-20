@@ -1,4 +1,5 @@
 <script lang="ts" generics="Row extends AccountRow">
+	import PlusIcon from '@lucide/svelte/icons/plus';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -24,11 +25,14 @@
 	let {
 		title,
 		base,
+		newHref,
 		rows,
 		columns
 	}: {
 		title: string;
 		base: string;
+		/** The form to create an account, resolved. */
+		newHref: string;
 		rows: Row[];
 		/** Between the name and "last online". */
 		columns: {
@@ -90,13 +94,16 @@
 <svelte:head><title>{title} · {m.app_name()}</title></svelte:head>
 
 {#snippet person(account: AccountRow)}
-	<span class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-		<span class="break-words">
-			<strong>{account.name}</strong>{#if account.year !== null}<span class="text-muted-foreground">
-					, {m.year_option({ year: account.year })}
-				</span>{/if}
+	<!-- The name keeps room for the icon, which takes none itself: so it never wraps away from the name. -->
+	<span class="block break-words">
+		<strong class="pr-9">{account.name}</strong><span class="mr-1 -ml-7 inline-flex align-middle">
+			<StatusBadge status={approvalStatus[account.approval]} iconOnly />
 		</span>
-		<StatusBadge status={approvalStatus[account.approval]} iconOnly />
+		{#if account.year !== null}
+			<span class="block text-muted-foreground">
+				{m.year_option({ year: account.year })}
+			</span>
+		{/if}
 	</span>
 	<span class="break-all text-muted-foreground">{account.email}</span>
 {/snippet}
@@ -114,8 +121,12 @@
 	</Button>
 {/snippet}
 
+{#snippet actions()}
+	<Button href={newHref}><PlusIcon />{m.account_new()}</Button>
+{/snippet}
+
 <div class="flex flex-col gap-6 desktop:gap-7">
-	<PageHeader {title} />
+	<PageHeader {title} {actions} />
 
 	<div class="flex flex-wrap items-center justify-between gap-4">
 		<TabLinks label={m.accounts_tabs()} {tabs} />
@@ -146,26 +157,26 @@
 	{#if list.accounts.length === 0}
 		<p class="text-muted-foreground">{m.accounts_none_here()}</p>
 	{:else}
-		<div class="rounded-2xl border bg-card max-desktop:hidden">
+		<div class="rounded-2xl border bg-card max-xl:hidden">
 			<table class="w-full text-left">
 				<thead class="text-[15px] text-muted-foreground">
 					<tr>
-						<th scope="col" class="px-5 py-3.5 font-semibold">{m.field_name()}</th>
+						<th scope="col" class="px-4 py-3.5 font-semibold">{m.field_name()}</th>
 						{#each columns as column (column.label)}
-							<th scope="col" class="px-5 py-3.5 font-semibold">{column.label}</th>
+							<th scope="col" class="px-4 py-3.5 font-semibold">{column.label}</th>
 						{/each}
-						<th scope="col" class="px-5 py-3.5 font-semibold">{m.profile_last_online()}</th>
+						<th scope="col" class="px-4 py-3.5 font-semibold">{m.profile_last_online()}</th>
 						<th scope="col"><span class="sr-only">{m.account_open()}</span></th>
 					</tr>
 				</thead>
 				<tbody>
 					{#each list.accounts as account (account.id)}
 						<tr class="border-t">
-							<th scope="row" class="px-5 py-3 font-normal">{@render person(account)}</th>
+							<th scope="row" class="px-4 py-3 font-normal">{@render person(account)}</th>
 							{#each columns as column (column.label)}
 								{@const text = column.text(account)}
 								{@const short = column.short?.(account) ?? text}
-								<td class="px-5 py-3">
+								<td class="px-4 py-3">
 									{#if short === text}
 										{text}
 									{:else}
@@ -174,17 +185,17 @@
 									{/if}
 								</td>
 							{/each}
-							<td class="px-5 py-3 whitespace-nowrap">
+							<td class="px-4 py-3 whitespace-nowrap">
 								{account.lastOnline ? formatDateTime(account.lastOnline) : '–'}
 							</td>
-							<td class="py-3 pr-5 text-right">{@render open(account)}</td>
+							<td class="py-3 pr-4 text-right">{@render open(account)}</td>
 						</tr>
 					{/each}
 				</tbody>
 			</table>
 		</div>
 
-		<ul class="flex flex-col gap-3 desktop:hidden">
+		<ul class="flex flex-col gap-3 xl:hidden">
 			{#each list.accounts as account (account.id)}
 				<li class="rounded-2xl border bg-card p-4">
 					{@render person(account)}

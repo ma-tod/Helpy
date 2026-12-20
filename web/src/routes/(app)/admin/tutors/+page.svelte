@@ -13,6 +13,7 @@
 <AccountList
 	title={m.nav_tutors()}
 	base={resolve('/(app)/admin/tutors')}
+	newHref="{resolve('/(app)/admin/accounts/new')}?role=member"
 	rows={data.tutors}
 	columns={[
 		{

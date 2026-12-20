@@ -1,14 +1,9 @@
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
-import { message, superValidate } from 'sveltekit-superforms';
-import { zod4 } from 'sveltekit-superforms/adapters';
 import { resolve } from '$app/paths';
-import { toAccountRow } from '#lib/account/account-list.js';
-import { adminNotesSchema } from '#lib/account/schema.js';
+import { listOf, toAccountRow } from '#lib/account/account-list.js';
 import { createApi } from '#lib/server/api/client.js';
 import { loadAll, subjectLabel } from '#lib/server/api/load.js';
 import type { Actions, PageServerLoad, RouteParams } from './$types';
-
-const notes = zod4(adminNotesSchema);
 
 /** One page for both lists (`/admin/tutors/…`, `/admin/accounts/…`), so the menu marks the right one. */
 export const load: PageServerLoad = async ({ fetch, locals, params }) => {
@@ -23,7 +18,7 @@ export const load: PageServerLoad = async ({ fetch, locals, params }) => {
 		{ item: 0 }
 	);
 	if (account.deleted) error(404, 'Account not found');
-	const list = account.privileges === 'member' ? 'tutors' : 'accounts';
+	const list = listOf(account.privileges);
 	if (params.list !== list) {
 		redirect(307, resolve('/(app)/admin/[list]/[id]', { list, id: params.id }));
 	}
@@ -36,15 +31,13 @@ export const load: PageServerLoad = async ({ fetch, locals, params }) => {
 			tosAgreed: account.tos_agreed,
 			bio: account.public_bio,
 			schoolInfo: account.admin_info ?? '',
+			notes: account.admin_notes ?? '',
 			application: account.application ?? '',
 			price: account.price ?? null,
 			// Only tutors and teachers have subjects.
 			subjects:
 				account.subjects?.map(subjectLabel(subjects)).sort((a, b) => a.localeCompare(b)) ?? null
-		},
-		notesForm: await superValidate({ admin_notes: account.admin_notes ?? '' }, notes, {
-			errors: false
-		})
+		}
 	};
 };
 
@@ -64,15 +57,5 @@ async function decide(
 
 export const actions: Actions = {
 	approve: (event) => decide(event, 'approved'),
-	decline: (event) => decide(event, 'rejected'),
-	notes: async ({ request, fetch, locals, params }) => {
-		const form = await superValidate(request, notes);
-		if (!form.valid) return fail(400, { form });
-		const { response } = await createApi(fetch, locals.token).PATCH(
-			'/api/v1/accounts/{account_id}',
-			{ params: { path: { account_id: params.id } }, body: form.data }
-		);
-		if (!response.ok) error(502, `API answered ${response.status} when saving the notes`);
-		return message(form, 'saved');
-	}
+	decline: (event) => decide(event, 'rejected')
 };

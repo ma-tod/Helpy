@@ -12,6 +12,9 @@ export const approvalStatus: Record<ApprovalStatus, StatusKey> = {
 	rejected: 'rejected'
 };
 
+/** The admin list an account is in (tutors have their own), also the first part of its page's address. */
+export const listOf = (role: Account['privileges']) => (role === 'member' ? 'tutors' : 'accounts');
+
 /** What the list needs of an account; only this goes to the browser (no notes etc.). */
 export function toAccountRow(a: Account) {
 	return {

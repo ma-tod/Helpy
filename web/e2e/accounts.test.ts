@@ -176,15 +176,18 @@ test('admin declines a tutor, approves them after all and keeps notes', async ({
 	await dialog.getByRole('button', { name: 'Decline' }).click();
 	await expect(page.getByRole('heading', { name: 'Tom is declined' })).toBeVisible();
 
+	// Notes are only changed on the edit page.
+	await expect(page.getByLabel('Admin notes')).toHaveCount(0);
+	await page.getByRole('link', { name: 'Edit' }).click();
 	await page.getByLabel('Admin notes').fill('Recommended by Ms Vogel.');
-	await page.getByRole('button', { name: 'Save notes' }).click();
+	await page.getByRole('button', { name: 'Save changes' }).click();
 	await expect(page.getByText('Changes saved.')).toBeVisible();
 
 	await page.getByRole('button', { name: 'Approve after all' }).click();
 	await expect(page.getByText('Tom is approved.')).toBeVisible();
 	await expect(page.getByRole('button', { name: /Approve|Decline/ })).toHaveCount(0);
 	await page.reload();
-	await expect(page.getByLabel('Admin notes')).toHaveValue('Recommended by Ms Vogel.');
+	await expect(page.getByText('Recommended by Ms Vogel.')).toBeVisible();
 
 	// The other list's address leads to the right one; unknown accounts don't exist.
 	await page.goto(`/admin/accounts/${id}`);
@@ -214,4 +217,96 @@ test('two admins: the later decision is refused', async ({ page }) => {
 	await page.getByRole('button', { name: 'Decline' }).click();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Decline' }).click();
 	await expect(page.getByText('Someone else decided on this account.')).toBeVisible();
+});
+
+test('admin creates a tutor and edits them', async ({ page }) => {
+	const run = Date.now();
+	const taken = await newMember('Jonas Weber');
+	const email = uniqueEmail('created');
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto('/admin/tutors');
+	await page.getByRole('link', { name: 'Create account' }).click();
+	await expect(page.getByRole('radio', { name: /^Tutor/ })).toBeChecked();
+
+	// Every problem at once.
+	await page.getByRole('button', { name: 'Create account' }).click();
+	await expect(page.getByLabel('Name')).toHaveAccessibleDescription('Please fill this in.');
+	await expect(page.getByLabel('School year')).toHaveAttribute('aria-invalid', 'true');
+
+	await page.getByLabel('Name').fill(`Tom ${run}`);
+	await page.getByLabel('Gender').selectOption('male');
+	await page.getByLabel('Email address').fill(taken.email);
+	await page.getByLabel('Password').fill(PASSWORD);
+	await page.getByLabel('School year').selectOption('10');
+	await page.getByLabel('Maths').check();
+	await page.getByRole('button', { name: 'Create account' }).click();
+	await expect(page.getByLabel('Email address')).toHaveAttribute('aria-invalid', 'true');
+	// The form moves the focus to the problem; typing before that would end up in the wrong field.
+	await expect(page.getByLabel('Email address')).toBeFocused();
+	await page.getByLabel('Email address').fill(email);
+	await page.getByLabel('Password').fill(PASSWORD);
+	await page.getByRole('button', { name: 'Create account' }).click();
+
+	await expect(page.getByText('Account created.')).toBeVisible();
+	await expect(page).toHaveURL(/\/admin\/tutors\/[0-9a-f]{24}$/);
+	await expect(page.getByText('Approved', { exact: true })).toBeVisible();
+	await expect(page.getByText('Not accepted yet')).toBeVisible();
+
+	await page.getByRole('link', { name: 'Edit' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Edit account');
+	await expect(page.getByLabel('Maths')).toBeChecked();
+	await page.getByLabel('Name').fill(`Tom Berger ${run}`);
+	await page.getByLabel('School year').selectOption('11');
+	await page.getByLabel('German').check();
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByText('Changes saved.')).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Tom Berger ${run}`);
+	await expect(page.getByRole('definition').filter({ hasText: 'Year 11' })).toBeVisible();
+	await expect(page.getByRole('definition').filter({ hasText: 'German, Maths' })).toBeVisible();
+
+	// The person can log in and accepts the terms first.
+	await page.context().clearCookies();
+	await page.goto('/login');
+	await page.getByLabel('Email address').fill(email);
+	await page.getByLabel('Password').fill(PASSWORD);
+	await page.getByRole('button', { name: 'Log in' }).click();
+	await expect(page).toHaveURL('/terms/accept');
+});
+
+test('admin creates another admin; the fields follow the role', async ({ page }) => {
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto('/admin/accounts');
+	await page.getByRole('link', { name: 'Create account' }).click();
+	await expect(page.getByRole('radio', { name: /^Parent or student/ })).toBeChecked();
+	await page.getByRole('radio', { name: /^Tutor/ }).check();
+	await expect(page.getByLabel('School year')).toBeVisible();
+	await page.getByRole('radio', { name: /^Admin/ }).check();
+	await expect(page.getByLabel('School year')).toHaveCount(0);
+	await expect(page.getByLabel('Maths')).toHaveCount(0);
+	await page.getByLabel('Name').fill('Karin Vogt');
+	await page.getByLabel('Gender').selectOption('female');
+	await page.getByLabel('Email address').fill(uniqueEmail('admin'));
+	await page.getByLabel('Password').fill(PASSWORD);
+	await page.getByRole('button', { name: 'Create account' }).click();
+	await expect(page).toHaveURL(/\/admin\/accounts\/[0-9a-f]{24}$/);
+	await expect(page.getByRole('definition').filter({ hasText: /^Admin$/ })).toBeVisible();
+});
+
+test("editing an account keeps the person's info for the school", async ({ page }) => {
+	const run = Date.now();
+	const parent = await newParent(`Sabine ${run}`);
+	const info = { admin_info: 'Please email.' };
+	const { id } = await api<{ id: string }>('PATCH', '/accounts/me', info, parent.token);
+	await api('PATCH', `/accounts/${id}`, { admin_notes: 'Old note.' }, await adminToken());
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	// The other list's address leads to the right one.
+	await page.goto(`/admin/tutors/${id}/edit`);
+	await expect(page).toHaveURL(`/admin/accounts/${id}/edit`);
+	await page.getByLabel('Name').fill(`Sabine Krüger ${run}`);
+	await expect(page.getByLabel('Admin notes')).toHaveValue('Old note.');
+	await page.getByLabel('Admin notes').fill('New note.');
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Sabine Krüger ${run}`);
+	await expect(page.getByText('Please email.')).toBeVisible();
+	await expect(page.getByText('New note.')).toBeVisible();
 });

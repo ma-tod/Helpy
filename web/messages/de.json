@@ -514,5 +514,15 @@
 	"account_school_info": "Info für die Schule",
 	"account_notes": "Admin-Notizen",
 	"account_notes_hint": "Das lesen nur Admins. {count} von {max} Zeichen",
-	"account_notes_save": "Notizen speichern"
+	"account_new": "Account anlegen",
+	"account_new_intro": "Der Account ist sofort freigegeben. Beim ersten Login muss die Person den Nutzungsbedingungen zustimmen.",
+	"account_created": "Account angelegt.",
+	"account_role_user": "Elternteil oder Schüler",
+	"account_role_member": "Tutor",
+	"account_role_member_text": "Gibt Nachhilfe",
+	"account_role_teacher_text": "Stellt Anfragen",
+	"account_role_admin_text": "Verwaltet alles",
+	"account_password_hint": "Mindestens {min} Zeichen. Gib es der Person persönlich weiter.",
+	"account_edit": "Account bearbeiten",
+	"account_edit_intro": "E-Mail und Rolle lassen sich nicht ändern."
 }
