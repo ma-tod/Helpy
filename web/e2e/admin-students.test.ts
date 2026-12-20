@@ -1,6 +1,6 @@
 import { e2eAdmin } from '../playwright.config';
 import { adminToken, api } from './api';
-import { logIn, newParent, publicRequest } from './helpers';
+import { logIn, newMember, newParent, publicRequest, subjectId } from './helpers';
 import { expect, test } from './test';
 
 test('admin finds students, also those without a parent account', async ({ page }) => {
@@ -25,7 +25,7 @@ test('admin finds students, also those without a parent account', async ({ page 
 	await expect(page.getByRole('rowheader')).toHaveCount(1);
 	const emil = page.getByRole('row', { name: `Emil ${run}` });
 	await expect(emil).toContainText('Year 7');
-	await expect(emil.getByRole('cell')).toHaveText([`Sabine ${run}`, '0', '1']);
+	await expect(emil.getByRole('cell')).toHaveText([`Sabine ${run}`, '0', '1', 'Open']);
 
 	await page.getByRole('searchbox').fill(String(run));
 	await expect(page.getByRole('rowheader')).toHaveCount(2);
@@ -37,4 +37,83 @@ test('admin finds students, also those without a parent account', async ({ page 
 	await page.setViewportSize({ width: 390, height: 844 });
 	await expect(page.getByRole('listitem').filter({ hasText: `Nele ${run}` })).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('admin opens a student and deletes them with everything', async ({ page }) => {
+	const run = Date.now();
+	const admin = await adminToken();
+	const parent = await newParent(`Sabine ${run}`);
+	const requestId = await publicRequest(
+		parent.token,
+		[{ label: 'Maths', hours: 1 }],
+		`Emil ${run}`
+	);
+	const { student_id } = await api<{ student_id: string }>(
+		'GET',
+		`/requests/${requestId}`,
+		undefined,
+		parent.token
+	);
+	await api('PATCH', `/students/${student_id}`, { admin_notes: 'Only on Tuesdays.' }, admin);
+	const tutor = await newMember(`Jonas ${run}`);
+	const { id: member_id } = await api<{ id: string }>(
+		'GET',
+		'/accounts/me',
+		undefined,
+		tutor.token
+	);
+	const { id: partnershipId } = await api<{ id: string }>(
+		'POST',
+		'/partnerships',
+		{ student_id, member_id, subjects: [{ subject_id: await subjectId('German'), hours: 2 }] },
+		admin
+	);
+
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto(`/admin/students?q=${run}`);
+	await page.getByRole('link', { name: `Open: Emil ${run}` }).click();
+	const title = page.getByRole('heading', { level: 1 });
+	await expect(title).toHaveText(`Emil ${run}`);
+	await expect(page.getByText('Only on Tuesdays.')).toBeVisible();
+	await expect(page.getByRole('link', { name: `Sabine ${run}` })).toBeVisible();
+	await expect(page.getByText("Parents don't see this student")).toHaveCount(0);
+
+	// Both items are linked, and lead back to the student.
+	const main = page.getByRole('main');
+	await main.getByRole('link', { name: `Jonas ${run}` }).click();
+	await expect(page).toHaveURL(`/admin/partnerships/${partnershipId}`);
+	await page.getByRole('link', { name: `Emil ${run}` }).click();
+	await expect(title).toHaveText(`Emil ${run}`);
+	await main.getByRole('link', { name: 'Maths 1 h' }).click();
+	await expect(page).toHaveURL(`/admin/requests/${requestId}`);
+	await page.getByRole('link', { name: `Emil ${run}` }).click();
+	await expect(title).toHaveText(`Emil ${run}`);
+
+	await page.getByRole('button', { name: 'Delete' }).click();
+	const dialog = page.getByRole('alertdialog');
+	await expect(dialog).toContainText('1 request and 1 partnership');
+	await expect(dialog).toContainText('end the partnership instead');
+	await dialog.getByRole('button', { name: 'Delete' }).click();
+	await expect(page.getByText(`Emil ${run} was deleted.`)).toBeVisible();
+	await expect(page).toHaveURL('/admin/students');
+	for (const path of [`/requests/${requestId}`, `/partnerships/${partnershipId}`]) {
+		await expect(api('GET', path, undefined, admin)).rejects.toThrow();
+	}
+	expect((await page.goto(`/admin/students/${student_id}`))!.status()).toBe(404);
+});
+
+test('a student of the school says that parents see nothing', async ({ page }) => {
+	const { id } = await api<{ id: string }>(
+		'POST',
+		'/students',
+		{ name: `Nele ${Date.now()}`, gender: 'female', year: 6 },
+		await adminToken()
+	);
+	await logIn(page, e2eAdmin.email, e2eAdmin.password);
+	await page.goto(`/admin/students/${id}`);
+	await expect(page.getByText("Parents don't see this student")).toBeVisible();
+	await expect(page.getByText('No partnerships yet.')).toBeVisible();
+	await expect(page.getByText('No requests yet.')).toBeVisible();
+	await page.getByRole('button', { name: 'Delete' }).click();
+	await expect(page.getByRole('alertdialog')).not.toContainText('also deletes');
 });

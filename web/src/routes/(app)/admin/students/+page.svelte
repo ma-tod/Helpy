@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import ListFilter from '#lib/components/list-filter.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import {
 		STUDENT_TABS,
@@ -40,6 +41,17 @@
 	{/if}
 {/snippet}
 
+{#snippet open(student: StudentRow)}
+	<Button
+		variant="outline"
+		size="sm"
+		href={resolve('/(app)/admin/students/[id]', { id: student.id })}
+		aria-label="{m.account_open()}: {student.name}"
+	>
+		{m.account_open()}
+	</Button>
+{/snippet}
+
 <div class="flex flex-col gap-6 desktop:gap-7">
 	<PageHeader title={m.nav_students()} intro={m.admin_students_intro()} />
 
@@ -65,6 +77,7 @@
 							{m.overview_active_partnerships()}
 						</th>
 						<th scope="col" class="px-4 py-3.5 font-semibold">{m.overview_open_requests()}</th>
+						<th scope="col"><span class="sr-only">{m.account_open()}</span></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -74,6 +87,7 @@
 							<td class="px-4 py-3 break-words">{owner(student)}</td>
 							<td class="px-4 py-3">{student.activePartnerships}</td>
 							<td class="px-4 py-3">{student.openRequests}</td>
+							<td class="py-3 pr-4 text-right">{@render open(student)}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -92,6 +106,7 @@
 						<dt class="text-muted-foreground">{m.overview_open_requests()}</dt>
 						<dd>{student.openRequests}</dd>
 					</dl>
+					<div class="mt-4">{@render open(student)}</div>
 				</li>
 			{/each}
 		</ul>

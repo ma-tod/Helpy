@@ -134,7 +134,12 @@
 								{m.partnership_student_label({ year: p.student.year })}
 							</dt>
 							<dd class="flex flex-col gap-0.5">
-								<span class="font-bold break-words">{p.student.name}</span>
+								<a
+									class="font-bold break-words underline"
+									href={resolve('/(app)/admin/students/[id]', { id: p.studentId })}
+								>
+									{p.student.name}
+								</a>
 								{@render mail(p.student.email)}
 							</dd>
 						</div>

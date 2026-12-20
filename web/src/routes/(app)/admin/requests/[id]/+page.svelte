@@ -106,9 +106,17 @@
 						<div class="flex min-w-0 flex-col gap-0.5">
 							<dt class="text-[15px] text-muted-foreground">{m.requests_student()}</dt>
 							<dd class="font-bold break-words">
-								{request.student.name}{#if request.student.year !== null}, {m.year_option({
-										year: request.student.year
-									})}{/if}
+								{#if request.student.id}
+									<a
+										class="underline"
+										href={resolve('/(app)/admin/students/[id]', { id: request.student.id })}
+									>
+										{request.student.name}
+									</a>{:else}{request.student.name}{/if}{#if request.student.year !== null}, {m.year_option(
+										{
+											year: request.student.year
+										}
+									)}{/if}
 							</dd>
 						</div>
 						<div class="flex min-w-0 flex-col gap-0.5">

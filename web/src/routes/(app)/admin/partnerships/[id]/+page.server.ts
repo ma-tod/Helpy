@@ -33,6 +33,7 @@ export const load: PageServerLoad = async ({ fetch, locals, params }) => {
 	return {
 		partnership: {
 			...toPartnershipView(partnership, label),
+			studentId: partnership.student.id,
 			tutor: person(partnership.member),
 			owner: person(partnership.student_owner)
 		},

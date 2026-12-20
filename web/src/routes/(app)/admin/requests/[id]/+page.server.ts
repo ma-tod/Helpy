@@ -34,7 +34,11 @@ export const load: PageServerLoad = async ({ fetch, locals, params }) => {
 			id: request.id,
 			state: requestState(request),
 			placed: request.successful === true,
-			student: { name: student?.name ?? '?', year: student?.year ?? null },
+			student: {
+				id: student?.id ?? null,
+				name: student?.name ?? '?',
+				year: student?.year ?? null
+			},
 			owner: owner ? { id: owner.id, name: owner.name, list: listOf(owner.privileges) } : null,
 			subjects: request.subjects.map((s) => ({ label: label(s.subject_id), hours: s.hours })),
 			info: request.public_info,
