@@ -26,7 +26,7 @@ export async function adminToken(): Promise<string> {
 	return access_token;
 }
 
-/** A fresh address per test run, so the database never has to be emptied. */
+/** A fresh address every time: all tests of a run share one database. */
 export const uniqueEmail = (name: string, domain = 'outside.example.com') =>
 	`${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@${domain}`;
 
