@@ -39,10 +39,6 @@ jobs:
       DEFAULT_ADMIN_EMAIL: admin@example.com
       DEFAULT_ADMIN_PASSWORD: ci-admin-password
       SEND_EMAILS: "False"
-      TEST_EMAIL: test@example.com
-      EMAIL_SENDER: noreply@example.com
-      EMAIL_PASSWORD: unused
-      EMAIL_PASSWORD_API: unused
     defaults:
       run:
         working-directory: api
@@ -120,10 +116,6 @@ jobs:
       DEFAULT_ADMIN_EMAIL: admin@example.com
       DEFAULT_ADMIN_PASSWORD: ci-admin-password
       SEND_EMAILS: "False"
-      TEST_EMAIL: test@example.com
-      EMAIL_SENDER: noreply@example.com
-      EMAIL_PASSWORD: unused
-      EMAIL_PASSWORD_API: unused
     defaults:
       run:
         working-directory: web

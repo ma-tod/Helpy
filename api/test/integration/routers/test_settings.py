@@ -112,3 +112,17 @@ async def test_public_settings_without_login_show_only_what_forms_need(client):
         "lesson_minutes": 45,
     }
     assert (await client.get("/settings/feature-flags")).status_code == 401
+
+
+async def test_email_language_defaults_to_german_and_can_be_changed(client):
+    admin = await _admin()
+    assert (await client.get("/settings/feature-flags", headers=_auth(admin))).json()["email_language"] == "de"
+
+    response = await client.patch("/settings/feature-flags", json={"email_language": "en"}, headers=_auth(admin))
+    assert response.status_code == 200, response.text
+    assert response.json()["email_language"] == "en"
+    assert (await FeatureFlags.get_or_create()).email_language == "en"
+
+    invalid = await client.patch("/settings/feature-flags", json={"email_language": "fr"}, headers=_auth(admin))
+    assert invalid.status_code == 422
+    assert "email_language" not in (await client.get("/settings/public")).json()

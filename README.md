@@ -116,6 +116,7 @@ Admins change these at runtime via `GET/PATCH /api/v1/settings/feature-flags`, n
 | `allow_member_hours` | `true` | members may choose how many of the requested hours they cover |
 | `allow_member_price` | `true` | members may propose an hourly price |
 | `lesson_minutes` | `45` | how many minutes one tutoring hour stands for (15-120); running partnerships keep the value they started with |
+| `email_language` | `de` | language of every mail (`de` or `en`) |
 | `visible_contacts` | `false` | partnership parties see the student's and the student owner's email |
 | `allow_outside_accounts` | `false` | users outside the school (e.g. parents) may register, pending admin approval |
 | `outside_account_email_domains` | `[]` | mail domains whose users are approved automatically, e.g. `["school.de"]` |
@@ -129,7 +130,21 @@ Admins change these at runtime via `GET/PATCH /api/v1/settings/feature-flags`, n
 
 Deployment settings come from `.env` or environment variables, see [`.env.example`](.env.example): the database
 connection, the JWT secret and token lifetimes, the default admin seeded on first start, the MongoDB credentials for
-Docker, and email settings (sending emails isn't implemented yet).
+Docker, and the email settings below.
+
+### Email
+
+Mails go out over plain SMTP, so any provider works (IServ, Gmail, the school's own server). With `SEND_EMAILS=False`
+(the default) they are only logged. Their language is the `email_language` flag; `SCHOOL_NAME` names the software in
+every mail, `WEBSITE_URL` is used for links.
+
+| Provider | `SMTP_HOST` | `SMTP_PORT` | `SMTP_SECURITY` | `SMTP_USER` / `SMTP_PASSWORD` |
+|---|---|---|---|---|
+| Mailpit (testing) | `localhost` (`mailpit` from the `api` container) | `1025` | `none` | empty |
+| Gmail | `smtp.gmail.com` | `587` | `starttls` | the Gmail address / an [app password](https://myaccount.google.com/apppasswords) |
+
+`docker compose up` also starts [Mailpit](https://mailpit.axllent.org/), which catches every mail instead of
+delivering it: set `SEND_EMAILS=True` and read them at <http://localhost:8025>.
 
 ## Architecture
 
