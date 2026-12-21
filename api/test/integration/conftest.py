@@ -13,10 +13,22 @@ from app.src.domain.request.models import Request
 from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
+from app.src.domain.token.models import AccountToken
 
 # Mirrors main.py's document_models list - every Beanie Document that needs wiping between tests.
 # Scoped to test/integration only - unit tests never touch the DB, so they don't need this at all.
-_COLLECTIONS = [Account, Subject, Student, Request, Offer, Partnership, PartnershipDraft, FeatureFlags, Event]
+_COLLECTIONS = [
+    Account,
+    Subject,
+    Student,
+    Request,
+    Offer,
+    Partnership,
+    PartnershipDraft,
+    FeatureFlags,
+    Event,
+    AccountToken,
+]
 
 
 @pytest_asyncio.fixture(scope="session")

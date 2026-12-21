@@ -111,6 +111,16 @@ class PasswordChange(BaseModel):
     new_password: str = Field(min_length=8)
 
 
+class TokenIn(BaseModel):
+    """The token from a mailed link."""
+
+    token: str = Field(min_length=1, max_length=200)
+
+
+class EmailIn(BaseModel):
+    email: EmailStr
+
+
 # --- Output ---------------------------------------------------------------------------------------
 
 
@@ -129,6 +139,7 @@ class AccountOut(BaseModel):
     application: str = restricted(Privileges.ADMIN)
     last_online: datetime = restricted(Privileges.ADMIN, self_visible=True)
     tos_agreed: bool
+    email_verified: bool = restricted(Privileges.ADMIN)
     created_at: datetime
     deleted: bool = restricted(Privileges.ADMIN)
     deleted_at: datetime | None = restricted(Privileges.ADMIN)
@@ -152,6 +163,7 @@ class AccountOut(BaseModel):
             application=account.application,
             last_online=account.last_online,
             tos_agreed=account.tos_agreed,
+            email_verified=account.email_verified,
             created_at=account.created_at,
             deleted=account.deleted,
             deleted_at=account.deleted_at,
@@ -161,6 +173,10 @@ class AccountOut(BaseModel):
         )
         hidden = hidden_fields(AccountOut, viewer=viewer.privileges, is_self=account.is_self(viewer))
         return out.model_dump(mode="json", exclude=hidden)
+
+
+class VerificationOut(BaseModel):
+    approved: bool = Field()
 
 
 class AccountListOut(BaseModel):

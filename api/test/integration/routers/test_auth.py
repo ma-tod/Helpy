@@ -70,3 +70,19 @@ async def test_refresh_returns_new_token_pair(client):
 async def test_refresh_without_token_is_rejected(client):
     response = await client.post("/auth/refresh")
     assert response.status_code in (401, 403)
+
+
+async def test_login_rejects_unconfirmed_address(client):
+    await make_account(Privileges.USER, email="unconfirmed@example.com", email_verified=False)
+    response = await client.post("/auth/login", json={"email": "unconfirmed@example.com", "password": "password123"})
+    assert response.status_code == 401
+
+
+async def test_refresh_rejects_deleted_account(client):
+    account = await make_account(Privileges.USER, email="leaving@example.com")
+    login = await client.post("/auth/login", json={"email": "leaving@example.com", "password": "password123"})
+    refresh_token = login.json()["refresh_token"]
+    await account.set({"deleted": True})
+
+    response = await client.post("/auth/refresh", headers={"Authorization": f"Bearer {refresh_token}"})
+    assert response.status_code == 401

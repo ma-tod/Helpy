@@ -13,7 +13,8 @@ admin forwarded the offer) accepts one, which turns it into a **partnership**.
 
 - **Accounts and roles**: admins, members (student tutors), teachers and users (e.g. parents). Self-registration
   with admin approval for members, teachers and outside accounts; accounts from the school's mail domains can be
-  approved automatically. Every account accepts the terms of service before using the API.
+  approved automatically. Everyone who registers confirms their email address via a mailed link before they can log
+  in, and every account accepts the terms of service before using the API.
 - **Students**: private profiles, only visible to whoever created them and to admins.
 - **Requests**: tutoring requests for a student with subjects and hours. Admins decide whether a request is public
   and keep internal notes.
@@ -119,7 +120,7 @@ Admins change these at runtime via `GET/PATCH /api/v1/settings/feature-flags`, n
 | `email_language` | `de` | language of every mail (`de` or `en`) |
 | `visible_contacts` | `false` | partnership parties see the student's and the student owner's email |
 | `allow_outside_accounts` | `false` | users outside the school (e.g. parents) may register, pending admin approval |
-| `outside_account_email_domains` | `[]` | mail domains whose users are approved automatically, e.g. `["school.de"]` |
+| `outside_account_email_domains` | `[]` | mail domains whose users are approved automatically once they confirm their address, e.g. `["school.de"]` |
 | `allow_teacher_accounts` | `false` | teachers may register |
 | `event_visibility` | all types for all roles | which event types non-admins see in a timeline (admins see everything) |
 | `show_event_actors` | `false` | non-admins see who triggered an event |

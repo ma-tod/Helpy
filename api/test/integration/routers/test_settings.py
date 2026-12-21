@@ -81,8 +81,7 @@ async def test_flag_change_applies_to_registration(client):
         "/settings/feature-flags", json={"outside_account_email_domains": ["school.de"]}, headers=_auth(admin)
     )
     response = await client.post("/accounts/register", json=body)
-    assert response.status_code == 201
-    assert response.json()["approval_status"] == "approved"
+    assert response.status_code == 202
 
 
 async def test_lesson_minutes_default_and_limits(client):

@@ -1,12 +1,14 @@
 from typing import Any
 
 from beanie import PydanticObjectId
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
 from pymongo.errors import DuplicateKeyError
 from starlette.status import (
     HTTP_200_OK,
     HTTP_201_CREATED,
+    HTTP_202_ACCEPTED,
     HTTP_204_NO_CONTENT,
+    HTTP_400_BAD_REQUEST,
     HTTP_403_FORBIDDEN,
     HTTP_404_NOT_FOUND,
     HTTP_409_CONFLICT,
@@ -21,13 +23,20 @@ from app.src.domain.account.schemas import (
     AccountOut,
     AccountRegister,
     AccountSelfUpdate,
+    EmailIn,
     PasswordChange,
+    TokenIn,
+    VerificationOut,
 )
+from app.src.domain.common import link_id
 from app.src.domain.data.approval_status import ApprovalStatus
 from app.src.domain.data.privileges import Privileges
+from app.src.domain.data.token_purpose import TokenPurpose
 from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
+from app.src.domain.token.models import AccountToken
+from app.src.services.account import answer_repeated_registration, confirm_email, notify_approved, send_verification
 from app.src.services.auth.dependency import get_account, get_account_without_tos_check, get_admin_acc
 from app.src.services.auth.password import get_password_hash, verify_password
 from app.src.services.deletion import soft_delete_account
@@ -37,6 +46,7 @@ from resources.strings import (
     CANNOT_DELETE_LAST_ADMIN,
     EMAIL_ALREADY_REGISTERED,
     FIELD_NOT_APPLICABLE,
+    INVALID_TOKEN,
     NOT_ALLOWED_TO_DELETE_ACCOUNT,
     REGISTRATION_NOT_ALLOWED,
     STUDENT_NOT_FOUND,
@@ -56,48 +66,32 @@ async def _get_or_404(account_id: PydanticObjectId, viewer: Account) -> Account:
     return account
 
 
-async def _registration_status(payload: AccountRegister) -> ApprovalStatus:
-    """Approval status a self-registration starts with, or 403 if this account type can't sign up right now."""
+async def _check_registration_allowed(payload: AccountRegister) -> None:
     flags = await FeatureFlags.get_or_create()
     match payload.privileges:
-        case Privileges.MEMBER:
-            return ApprovalStatus.PENDING
-        case Privileges.TEACHER:
-            if not flags.allow_teacher_accounts:
-                raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=REGISTRATION_NOT_ALLOWED)
-            return ApprovalStatus.PENDING
-        case Privileges.USER:
-            # School-domain users are approved right away; anyone else is an outside account.
-            if flags.is_auto_approved_email(payload.email):
-                return ApprovalStatus.APPROVED
-            if not flags.allow_outside_accounts:
-                raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=REGISTRATION_NOT_ALLOWED)
-            return ApprovalStatus.PENDING
+        case Privileges.TEACHER if not flags.allow_teacher_accounts:
+            raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=REGISTRATION_NOT_ALLOWED)
+        # Users with a school address may always sign up; anyone else is an outside account.
+        case Privileges.USER if not (flags.is_auto_approved_email(payload.email) or flags.allow_outside_accounts):
+            raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=REGISTRATION_NOT_ALLOWED)
 
 
-async def _insert_new_account(
-    payload: AccountCreate | AccountRegister, approval_status: ApprovalStatus, tos_agreed: bool
+async def _build_account(
+    payload: AccountCreate | AccountRegister, approval_status: ApprovalStatus, tos_agreed: bool, email_verified: bool
 ) -> Account:
-    if await Account.find_one(Account.email == payload.email, with_children=True) is not None:
-        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=EMAIL_ALREADY_REGISTERED)
-
     data = payload.model_dump(exclude={"password", "subjects", "tos_agreed"})
     if "subjects" in type(payload).model_fields:
         data["subjects"] = [await Subject.get_active_or_404(sid) for sid in payload.subjects]
 
-    account = ACCOUNT_CLASSES[payload.privileges](
+    return ACCOUNT_CLASSES[payload.privileges](
         **data,
         secret=get_password_hash(payload.password),
         admin_notes="",
         admin_info="",
         approval_status=approval_status,
         tos_agreed=tos_agreed,
+        email_verified=email_verified,
     )
-    try:
-        return await account.insert()
-    except DuplicateKeyError as err:
-        # Lost a race against a concurrent signup with the same email - the unique index caught it.
-        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=EMAIL_ALREADY_REGISTERED) from err
 
 
 async def _apply_update(account: Account, payload: AccountSelfUpdate) -> None:
@@ -119,19 +113,63 @@ async def _apply_update(account: Account, payload: AccountSelfUpdate) -> None:
     await account.save()
 
 
-@router.post(
-    "/register", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: _ACCOUNT_RESPONSE}
-)
-async def register(payload: AccountRegister) -> dict[str, Any]:
-    """Public self-signup. Members/teachers/outside users start as pending until an admin approves them."""
-    approval_status = await _registration_status(payload)
-    account = await _insert_new_account(payload, approval_status, tos_agreed=True)
-    return AccountOut.serialize(account, viewer=account)
+@router.post("/register", status_code=HTTP_202_ACCEPTED, response_class=Response)
+async def register(payload: AccountRegister, background_tasks: BackgroundTasks) -> Response:
+    """
+    Public self-signup. Answers the same whether the address is taken or not, so nobody can find out which addresses
+    have an account - the mail tells the holder (a confirmation link, or that they have an account already).
+    Every new account starts pending with an unconfirmed address: confirming it approves users with a school address,
+    everyone else waits for an admin.
+    """
+    await _check_registration_allowed(payload)
+    account = await _build_account(payload, ApprovalStatus.PENDING, tos_agreed=True, email_verified=False)
+    existing = await Account.find_one(Account.email == payload.email, with_children=True)
+    if existing is not None:
+        await answer_repeated_registration(existing, background_tasks)
+        return Response(status_code=HTTP_202_ACCEPTED)
+    try:
+        await account.insert()
+    except DuplicateKeyError:
+        # Lost a race against a concurrent signup with the same email, which sends its own mail.
+        return Response(status_code=HTTP_202_ACCEPTED)
+    await send_verification(account, background_tasks)
+    return Response(status_code=HTTP_202_ACCEPTED)
+
+
+@router.post("/verify", response_model=VerificationOut, status_code=HTTP_200_OK)
+async def verify_email(payload: TokenIn) -> VerificationOut:
+    """Confirms the address with the token from the mailed link. Opening the link again later still succeeds."""
+    token = await AccountToken.find_by_token(payload.token, TokenPurpose.VERIFY_EMAIL)
+    account = await Account.get(link_id(token.account), with_children=True) if token is not None else None
+    if account is None or account.deleted:
+        raise HTTPException(status_code=HTTP_400_BAD_REQUEST, detail=INVALID_TOKEN)
+    if not account.email_verified:
+        if not await token.use():
+            raise HTTPException(status_code=HTTP_400_BAD_REQUEST, detail=INVALID_TOKEN)
+        await confirm_email(account)
+    return VerificationOut(approved=account.approval_status == ApprovalStatus.APPROVED)
+
+
+@router.post("/verify/resend", status_code=HTTP_202_ACCEPTED, response_class=Response)
+async def resend_verification(payload: EmailIn, background_tasks: BackgroundTasks) -> Response:
+    """Sends a new confirmation link. Answers the same whether the address has an account or not."""
+    account = await Account.find_one(Account.email == payload.email, with_children=True)
+    if account is not None:
+        await send_verification(account, background_tasks)
+    return Response(status_code=HTTP_202_ACCEPTED)
 
 
 @router.post("", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: _ACCOUNT_RESPONSE})
 async def create_account(payload: AccountCreate, admin: Account = Depends(get_admin_acc)) -> dict[str, Any]:
-    account = await _insert_new_account(payload, ApprovalStatus.APPROVED, tos_agreed=False)
+    """Admins create approved accounts with a confirmed address."""
+    if await Account.find_one(Account.email == payload.email, with_children=True) is not None:
+        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=EMAIL_ALREADY_REGISTERED)
+    account = await _build_account(payload, ApprovalStatus.APPROVED, tos_agreed=False, email_verified=True)
+    try:
+        await account.insert()
+    except DuplicateKeyError as err:
+        # Lost a race against a concurrent signup with the same email - the unique index caught it.
+        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=EMAIL_ALREADY_REGISTERED) from err
     return AccountOut.serialize(account, viewer=admin)
 
 
@@ -188,12 +226,18 @@ async def get_account_by_id(account_id: PydanticObjectId, viewer: Account = Depe
 
 @router.patch("/{account_id}", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _ACCOUNT_RESPONSE})
 async def update_account(
-    account_id: PydanticObjectId, payload: AccountAdminUpdate, admin: Account = Depends(get_admin_acc)
+    account_id: PydanticObjectId,
+    payload: AccountAdminUpdate,
+    background_tasks: BackgroundTasks,
+    admin: Account = Depends(get_admin_acc),
 ) -> dict[str, Any]:
     account = await _get_or_404(account_id, admin)
     if payload.approval_status is not None and not account.can_change_approval_to(payload.approval_status):
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=APPROVAL_ALREADY_DECIDED)
+    was_approved = account.approval_status == ApprovalStatus.APPROVED
     await _apply_update(account, payload)
+    if not was_approved and account.approval_status == ApprovalStatus.APPROVED:
+        await notify_approved(account, background_tasks)
     return AccountOut.serialize(account, viewer=admin)
 
 

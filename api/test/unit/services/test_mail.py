@@ -4,7 +4,7 @@ import pytest
 
 from app.config import MAIL_SETTINGS
 from app.src.domain.data.email_language import EmailLanguage
-from app.src.services.mail import Action, render, send_mail, sender, website_link
+from app.src.services.mail import Action, accounts, render, send_mail, sender, website_link
 
 # The real delivery, taken before the autouse `outbox` fixture replaces it.
 real_deliver = sender._deliver
@@ -130,3 +130,19 @@ def test_render_without_action_in_english():
     assert "This email was sent automatically by" in text
     assert "One.\n\nTwo.\n" in text
     assert html.count("<a ") == 1  # only the footer link
+
+
+@pytest.mark.parametrize("language", list(EmailLanguage))
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda language: accounts.verification_mail(language, "Mira", "abc"),
+        lambda language: accounts.already_registered_mail(language, "Mira"),
+        lambda language: accounts.approved_mail(language, "Mira"),
+    ],
+)
+def test_account_mails_exist_in_every_language(build, language):
+    subject, text, html = build(language)
+    assert subject and subject in text
+    assert "Mira" in text and "Mira" in html
+    assert f'<html lang="{language}">' in html

@@ -16,6 +16,7 @@ from app.src.domain.request.models import Request
 from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
+from app.src.domain.token.models import AccountToken
 from app.src.routers.account import router as account_router
 from app.src.routers.auth import router as auth_router
 from app.src.routers.draft import router as draft_router
@@ -50,6 +51,7 @@ async def lifespan(app: FastAPI):
                 PartnershipDraft,
                 FeatureFlags,
                 Event,
+                AccountToken,
             ],
         )
         await Account.ensure_default_admin()

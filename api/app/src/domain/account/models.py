@@ -33,6 +33,7 @@ class Account(Document):
     )
     last_online: datetime = Field(default_factory=utc_now)
     tos_agreed: bool = Field(default=False)
+    email_verified: bool = Field(default=True)
     deleted: bool = Field(default=False)
     deleted_at: datetime | None = Field(default=None)
     created_at: datetime = Field(default_factory=utc_now)
@@ -40,6 +41,10 @@ class Account(Document):
     @property
     def isAdmin(self) -> bool:
         return self.privileges == Privileges.ADMIN
+
+    @property
+    def can_log_in(self) -> bool:
+        return not self.deleted and self.approval_status == ApprovalStatus.APPROVED and self.email_verified
 
     def is_self(self, other: "Account") -> bool:
         return self.id == other.id
