@@ -139,6 +139,7 @@ def test_render_without_action_in_english():
         lambda language: accounts.verification_mail(language, "Mira", "abc"),
         lambda language: accounts.already_registered_mail(language, "Mira"),
         lambda language: accounts.approved_mail(language, "Mira"),
+        lambda language: accounts.password_reset_mail(language, "Mira", "abc"),
     ],
 )
 def test_account_mails_exist_in_every_language(build, language):

@@ -43,6 +43,13 @@ class AccountToken(Document):
         found = await cls.find_one({"account.$id": account.id, "purpose": purpose, "created_at": {"$gt": since}})
         return found is not None
 
+    @classmethod
+    async def use_all(cls, account: Account, purpose: TokenPurpose) -> None:
+        """Marks every unused token of the account for this purpose used, so older links stop working."""
+        await cls.get_pymongo_collection().update_many(
+            {"account.$id": account.id, "purpose": purpose, "used_at": None}, {"$set": {"used_at": utc_now()}}
+        )
+
     async def use(self) -> bool:
         """Two concurrent uses can't both succeed. Returns whether this call used it."""
         now = utc_now()

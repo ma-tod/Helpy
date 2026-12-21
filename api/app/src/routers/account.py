@@ -25,6 +25,7 @@ from app.src.domain.account.schemas import (
     AccountSelfUpdate,
     EmailIn,
     PasswordChange,
+    PasswordResetIn,
     TokenIn,
     VerificationOut,
 )
@@ -36,7 +37,14 @@ from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
 from app.src.domain.token.models import AccountToken
-from app.src.services.account import answer_repeated_registration, confirm_email, notify_approved, send_verification
+from app.src.services.account import (
+    answer_repeated_registration,
+    confirm_email,
+    notify_approved,
+    reset_password,
+    send_password_reset,
+    send_verification,
+)
 from app.src.services.auth.dependency import get_account, get_account_without_tos_check, get_admin_acc
 from app.src.services.auth.password import get_password_hash, verify_password
 from app.src.services.deletion import soft_delete_account
@@ -157,6 +165,23 @@ async def resend_verification(payload: EmailIn, background_tasks: BackgroundTask
     if account is not None:
         await send_verification(account, background_tasks)
     return Response(status_code=HTTP_202_ACCEPTED)
+
+
+@router.post("/password-reset", status_code=HTTP_202_ACCEPTED, response_class=Response)
+async def request_password_reset(payload: EmailIn, background_tasks: BackgroundTasks) -> Response:
+    account = await Account.find_one(Account.email == payload.email, with_children=True)
+    if account is not None:
+        await send_password_reset(account, background_tasks)
+    return Response(status_code=HTTP_202_ACCEPTED)
+
+
+@router.post("/password-reset/confirm", status_code=HTTP_204_NO_CONTENT)
+async def confirm_password_reset(payload: PasswordResetIn) -> None:
+    token = await AccountToken.find_by_token(payload.token, TokenPurpose.RESET_PASSWORD)
+    account = await Account.get(link_id(token.account), with_children=True) if token is not None else None
+    if account is None or account.deleted or not await token.use():
+        raise HTTPException(status_code=HTTP_400_BAD_REQUEST, detail=INVALID_TOKEN)
+    await reset_password(account, payload.password)
 
 
 @router.post("", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: _ACCOUNT_RESPONSE})

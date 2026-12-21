@@ -117,6 +117,10 @@ class TokenIn(BaseModel):
     token: str = Field(min_length=1, max_length=200)
 
 
+class PasswordResetIn(TokenIn):
+    password: str = Field(min_length=8)
+
+
 class EmailIn(BaseModel):
     email: EmailStr
 
