@@ -6,6 +6,7 @@ import { createApi, type Api } from '#lib/server/api/client.js';
 import { loadAll, subjectLabel } from '#lib/server/api/load.js';
 import { offerRows, priceText, toOfferBody } from '#lib/offers/offer-form.js';
 import type { Actions, PageServerLoad } from './$types';
+import { requestStudent } from '#lib/requests/request-student.js';
 
 const schema = zod4(offerSchema);
 
@@ -32,7 +33,8 @@ async function loadRequest(api: Api, id: string) {
 				label: label(s.subject_id),
 				hours: s.hours
 			})),
-			info: request.public_info
+			info: request.public_info,
+			student: requestStudent(request)
 		},
 		rows: offerRows(request.subjects, label),
 		allowHours: settings.allow_member_hours,

@@ -1,5 +1,6 @@
 import { ACTIVE_OFFER } from '#lib/offers/my-offer.js';
 import type { Offer, Request } from '#lib/server/api/client.js';
+import { requestStudent } from '#lib/requests/request-student.js';
 
 /** The requests a tutor can make an offer on, newest first, with their own active offer if there is one. */
 export function toOpenRequests(
@@ -22,6 +23,7 @@ export function toOpenRequests(
 				hours: s.hours
 			})),
 			info: r.public_info,
+			student: requestStudent(r),
 			offerId: myOffer.get(r.id) ?? null
 		}));
 }

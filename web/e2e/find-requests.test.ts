@@ -25,7 +25,8 @@ test('tutor finds a request and makes an offer', async ({ page }) => {
 	const card = page.locator('[data-slot=card]', { hasText: info });
 	const mathsOnly = page.locator('[data-slot=card]', { hasText: mathsInfo });
 	await expect(card).toContainText('2 h open');
-	// No names: who is behind it comes only with an accepted offer.
+	// Year and gender, but no name: anonymize_student_names is on by default.
+	await expect(card).toContainText('For a boy in year 7');
 	await expect(card).not.toContainText('Emil');
 
 	// Several subjects at once: requests that need at least one of them.

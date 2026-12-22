@@ -5,6 +5,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { studentLine, type RequestStudent } from '#lib/requests/request-student.js';
 
 	let {
 		request
@@ -13,6 +14,7 @@
 			id: string;
 			subjects: { id: string; label: string; hours: number }[];
 			info: string;
+			student: RequestStudent | null;
 			/** The member's own active offer on it, if any. */
 			offerId: string | null;
 		};
@@ -23,6 +25,9 @@
 
 <Card.Root size="sm">
 	<Card.Content class="h-full gap-[18px]">
+		{#if request.student}
+			<p class="font-semibold">{studentLine(request.student)}</p>
+		{/if}
 		<SubjectHoursList
 			subjects={request.subjects}
 			detail={(hours: string) => m.find_hours_open({ hours })}

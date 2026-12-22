@@ -4,6 +4,7 @@ import { offerTimeline } from '#lib/events.js';
 import { changeOffer } from '#lib/offers/actions.server.js';
 import { offerNotice, toMyOffer } from '#lib/offers/my-offer.js';
 import type { Actions, PageServerLoad } from './$types';
+import { requestStudent } from '#lib/requests/request-student.js';
 
 export const load: PageServerLoad = async ({ fetch, locals, params }) => {
 	const api = createApi(fetch, locals.token);
@@ -30,7 +31,8 @@ export const load: PageServerLoad = async ({ fetch, locals, params }) => {
 		request: request
 			? {
 					subjects: request.subjects.map((s) => ({ label: label(s.subject_id), hours: s.hours })),
-					info: request.public_info
+					info: request.public_info,
+					student: requestStudent(request)
 				}
 			: null,
 		timeline: offerTimeline(events.events, { subjectLabel: label, me: locals.account?.id ?? '' })

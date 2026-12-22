@@ -14,6 +14,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import OfferChangeForm from '../offer-change-form.svelte';
 	import type { PageProps } from './$types';
+	import { studentLine } from '#lib/requests/request-student.js';
 
 	let { data }: PageProps = $props();
 
@@ -105,6 +106,9 @@
 				<Card.Root>
 					<Card.Header><Card.Title>{m.offer_the_request()}</Card.Title></Card.Header>
 					<Card.Content class="gap-4">
+						{#if data.request.student}
+							<p class="font-semibold">{studentLine(data.request.student)}</p>
+						{/if}
 						<SubjectHoursList
 							subjects={data.request.subjects}
 							detail={(hours: string) => m.find_hours_open({ hours })}
