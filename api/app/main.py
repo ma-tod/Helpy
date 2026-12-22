@@ -6,6 +6,7 @@ from beanie import init_beanie
 from fastapi import APIRouter, FastAPI
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo.errors import PyMongoError
+from slowapi.errors import RateLimitExceeded
 
 from app.config import API_V1_PREFIX, CONFIG
 from app.src.domain.account.models import Account, Member, Teacher, User
@@ -29,6 +30,7 @@ from app.src.routers.request import router as request_router
 from app.src.routers.settings import router as settings_router
 from app.src.routers.student import router as student_router
 from app.src.routers.subject import router as subject_router
+from app.src.services.rate_limit import limiter, too_many_requests
 from app.src.services.reminders import run_reminders
 
 logger = structlog.get_logger()
@@ -75,6 +77,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Helpy", lifespan=lifespan)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, too_many_requests)
 
 api_v1 = APIRouter(prefix=API_V1_PREFIX)
 api_v1.include_router(auth_router)

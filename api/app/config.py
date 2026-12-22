@@ -1,7 +1,7 @@
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from decouple import config
+from decouple import Csv, config
 from pydantic import BaseModel, ConfigDict, field_validator
 
 
@@ -18,6 +18,11 @@ class Settings(BaseModel):
     testing: bool = False  # set by the tests: no background reminder check
     database_url: str = config("DATABASE_URL")
     database_name: str = config("DATABASE_NAME")
+    # Limits on login, registration and the other public routes, per client IP. Off until the website passes the
+    # browser's IP on (X-Forwarded-For).
+    rate_limit_enabled: bool = config("RATE_LIMIT_ENABLED", default=False, cast=bool)
+    # Only requests from these IPs (e.g. the website's server) may name the client in X-Forwarded-For.
+    trusted_proxies: list[str] = config("TRUSTED_PROXIES", default="", cast=Csv())
     # The school's time zone, e.g. for sending reminders in the afternoon there (servers usually run on UTC).
     time_zone: str = config("TIME_ZONE", default="Europe/Berlin")
 

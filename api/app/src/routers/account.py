@@ -1,7 +1,7 @@
 from typing import Any
 
 from beanie import PydanticObjectId
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response
 from pymongo.errors import DuplicateKeyError
 from starlette.status import (
     HTTP_200_OK,
@@ -50,6 +50,7 @@ from app.src.services.auth.dependency import get_account, get_account_without_to
 from app.src.services.auth.password import get_password_hash, verify_password
 from app.src.services.deletion import soft_delete_account
 from app.src.services.notifications import notify_offers_deleted
+from app.src.services.rate_limit import MAIL_LIMIT, TOKEN_LIMIT, limiter
 from resources.strings import (
     ACCOUNT_NOT_FOUND,
     APPROVAL_ALREADY_DECIDED,
@@ -140,7 +141,8 @@ async def _apply_update(account: Account, payload: AccountSelfUpdate) -> None:
 
 
 @router.post("/register", status_code=HTTP_202_ACCEPTED, response_class=Response)
-async def register(payload: AccountRegister, background_tasks: BackgroundTasks) -> Response:
+@limiter.limit(MAIL_LIMIT)
+async def register(request: Request, payload: AccountRegister, background_tasks: BackgroundTasks) -> Response:
     """
     Public self-signup. Answers the same whether the address is taken or not, so nobody can find out which addresses
     have an account - the mail tells the holder (a confirmation link, or that they have an account already).
@@ -165,7 +167,8 @@ async def register(payload: AccountRegister, background_tasks: BackgroundTasks) 
 
 
 @router.post("/verify", response_model=VerificationOut, status_code=HTTP_200_OK)
-async def verify_email(payload: TokenIn) -> VerificationOut:
+@limiter.limit(TOKEN_LIMIT)
+async def verify_email(request: Request, payload: TokenIn) -> VerificationOut:
     """Confirms the address with the token from the mailed link. Opening the link again later still succeeds."""
     token = await AccountToken.find_by_token(payload.token, TokenPurpose.VERIFY_EMAIL)
     account = await Account.get(link_id(token.account), with_children=True) if token is not None else None
@@ -179,7 +182,8 @@ async def verify_email(payload: TokenIn) -> VerificationOut:
 
 
 @router.post("/verify/resend", status_code=HTTP_202_ACCEPTED, response_class=Response)
-async def resend_verification(payload: EmailIn, background_tasks: BackgroundTasks) -> Response:
+@limiter.limit(MAIL_LIMIT)
+async def resend_verification(request: Request, payload: EmailIn, background_tasks: BackgroundTasks) -> Response:
     """Sends a new confirmation link. Answers the same whether the address has an account or not."""
     account = await Account.find_one(Account.email == payload.email, with_children=True)
     if account is not None:
@@ -188,7 +192,8 @@ async def resend_verification(payload: EmailIn, background_tasks: BackgroundTask
 
 
 @router.post("/password-reset", status_code=HTTP_202_ACCEPTED, response_class=Response)
-async def request_password_reset(payload: EmailIn, background_tasks: BackgroundTasks) -> Response:
+@limiter.limit(MAIL_LIMIT)
+async def request_password_reset(request: Request, payload: EmailIn, background_tasks: BackgroundTasks) -> Response:
     account = await Account.find_one(Account.email == payload.email, with_children=True)
     if account is not None:
         await send_password_reset(account, background_tasks)
@@ -196,7 +201,8 @@ async def request_password_reset(payload: EmailIn, background_tasks: BackgroundT
 
 
 @router.post("/password-reset/confirm", status_code=HTTP_204_NO_CONTENT)
-async def confirm_password_reset(payload: PasswordResetIn) -> None:
+@limiter.limit(TOKEN_LIMIT)
+async def confirm_password_reset(request: Request, payload: PasswordResetIn) -> None:
     token = await AccountToken.find_by_token(payload.token, TokenPurpose.RESET_PASSWORD)
     account = await Account.get(link_id(token.account), with_children=True) if token is not None else None
     if account is None or account.deleted or not await token.use():

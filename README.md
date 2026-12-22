@@ -137,6 +137,14 @@ Deployment settings come from `.env` or environment variables, see [`.env.exampl
 connection, the JWT secret and token lifetimes, the default admin seeded on first start, the MongoDB credentials for
 Docker, and the email settings below.
 
+### Rate limits
+
+`RATE_LIMIT_ENABLED=True` limits the routes anyone can call without logging in, per client IP: login 10 per minute,
+confirming a mailed link 10, registering and asking for a mail again 5 (`429` with `Retry-After` above that). The
+counters live in memory, so this assumes a single API instance. Behind the website (or another proxy) the API only sees
+that server's IP: list it in `TRUSTED_PROXIES`, so the browser's IP from `X-Forwarded-For` is used - from anyone else
+the header is ignored. Off by default until the website passes that header on.
+
 ### Email
 
 Mails go out over plain SMTP, so any provider works (IServ, Gmail, the school's own server). With `SEND_EMAILS=False`
