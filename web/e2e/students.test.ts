@@ -35,6 +35,14 @@ test('parent adds, edits and deletes a student', async ({ page }) => {
 	await expect(card).toContainText('Year 8');
 	await expect(card).toContainText('emil@school.example.com');
 
+	// Emptied, the address is gone again.
+	await card.getByRole('button', { name: 'Edit' }).click();
+	await dialog.getByLabel('Email address (optional)').fill('');
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog).toBeHidden();
+	await expect(card).not.toContainText('emil@school.example.com');
+	await expect(card).toContainText('Not given');
+
 	// Deleting asks first.
 	await card.getByRole('button', { name: 'Delete Emil Krüger' }).click();
 	const confirm = page.getByRole('alertdialog');

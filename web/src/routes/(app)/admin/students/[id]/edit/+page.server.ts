@@ -40,17 +40,14 @@ export const actions: Actions = {
 
 		const api = createApi(fetch, locals.token);
 		const { name, gender, year, email, admin_notes } = form.data;
-		// The API would keep the old address and still answer that all went well.
-		if (!email && (await loadStudent(api, params.id)).email) {
-			return setError(form, 'email', 'email_not_removable');
-		}
 		const { response } = await api.PATCH('/api/v1/students/{student_id}', {
 			params: { path: { student_id: params.id } },
 			body: {
 				name,
 				gender: gender as Gender,
 				year: year as number,
-				email: email || undefined,
+				// Emptied removes the address.
+				email: email || null,
 				admin_notes
 			}
 		});

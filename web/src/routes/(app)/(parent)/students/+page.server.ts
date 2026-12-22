@@ -47,7 +47,8 @@ export const actions: Actions = {
 		const { data, response } = id
 			? await api.PATCH('/api/v1/students/{student_id}', {
 					params: { path: { student_id: id } },
-					body: { ...fields, email: email || undefined }
+					// Emptied removes the address.
+					body: { ...fields, email: email || null }
 				})
 			: await api.POST('/api/v1/students', {
 					body: { ...fields, email: email || null, link_to_me }

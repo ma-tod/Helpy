@@ -142,13 +142,6 @@ test('admin adds a student and edits them', async ({ page }) => {
 	await expect(title).toHaveText('Edit student');
 	await page.getByLabel('School year').selectOption('7');
 	await page.getByLabel('Admin notes').fill('Only on Tuesdays.');
-	// Removing the address isn't possible in the API yet; it must not look as if it worked.
-	await page.getByLabel('Email address').fill('');
-	await page.getByRole('button', { name: 'Save changes' }).click();
-	await expect(page.getByLabel('Email address')).toHaveAccessibleDescription(
-		"An email address can't be removed yet, only changed."
-	);
-	await expect(page.getByLabel('Admin notes')).toHaveValue('Only on Tuesdays.');
 	await page.getByLabel('Email address').fill(`nele.s-${run}@outside.example.com`);
 	await page.getByRole('button', { name: 'Save changes' }).click();
 	await expect(page.getByText('Changes saved.')).toBeVisible();
@@ -157,10 +150,12 @@ test('admin adds a student and edits them', async ({ page }) => {
 	await expect(page.getByText(`nele.s-${run}@outside.example.com`)).toBeVisible();
 	await expect(page.getByText('Only on Tuesdays.')).toBeVisible();
 
-	// Notes can be emptied again.
+	// Notes and the address can be emptied again.
 	await page.getByRole('link', { name: 'Edit' }).click();
 	await page.getByLabel('Admin notes').fill('');
+	await page.getByLabel('Email address').fill('');
 	await page.getByRole('button', { name: 'Save changes' }).click();
 	await expect(title).toHaveText(`Nele ${run}`);
 	await expect(page.getByText('Only on Tuesdays.')).toHaveCount(0);
+	await expect(page.getByText(`nele.s-${run}@outside.example.com`)).toHaveCount(0);
 });

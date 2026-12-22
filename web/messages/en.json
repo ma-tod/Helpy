@@ -61,7 +61,6 @@
 	"year_option": "Year {year}",
 	"error_required": "Please fill this in.",
 	"error_email_invalid": "This doesn't look like an email address.",
-	"error_email_not_removable": "An email address can't be removed yet, only changed.",
 	"error_email_taken": "There already is an account with this address.",
 	"error_password_short": "That's too short. Use at least 8 characters.",
 	"error_price_invalid": "Enter a price like 10 or 10.50.",
