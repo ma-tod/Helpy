@@ -66,7 +66,11 @@ async def update_student(
 ) -> dict[str, Any]:
     student = await _get_visible_or_404(student_id, account)
 
-    provided = payload.model_dump(exclude_unset=True, exclude_none=True)
+    provided = {
+        field: value
+        for field, value in payload.model_dump(exclude_unset=True).items()
+        if value is not None or field in StudentUpdate.NULLABLE_FIELDS
+    }
     if not account.isAdmin and StudentUpdate.ADMIN_ONLY_FIELDS & provided.keys():
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_EDIT_ADMIN_FIELDS)
 
