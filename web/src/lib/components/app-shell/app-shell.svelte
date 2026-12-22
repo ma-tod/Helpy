@@ -8,6 +8,7 @@
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { navigation, type Role } from '#lib/navigation.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import LegalLinks from '#lib/legal/legal-links.svelte';
 	import AccountFooter from './account-footer.svelte';
 	import NavList from './nav-list.svelte';
 
@@ -69,11 +70,14 @@
 		<div class="px-1.5"><Logo /></div>
 		<NavList {items} {counts} />
 		<AccountFooter {name} {role} />
+		<LegalLinks class="px-1.5" />
 	</aside>
 
 	<main class="min-w-0 flex-1 px-4 pt-6 pb-12 desktop:px-12 desktop:pt-11 desktop:pb-16">
 		<div class="mx-auto flex max-w-[1072px] flex-col gap-7">
 			{@render children()}
+			<!-- On the phone at the end of the page; from 861px under the sidebar. -->
+			<LegalLinks class="mt-6 border-t pt-5 desktop:hidden" />
 		</div>
 	</main>
 </div>

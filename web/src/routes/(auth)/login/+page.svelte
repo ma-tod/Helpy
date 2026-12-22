@@ -6,6 +6,7 @@
 	import LanguageSwitch from '#lib/components/language-switch.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import LegalLinks from '#lib/legal/legal-links.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { PageProps } from './$types';
 
@@ -142,5 +143,6 @@
 				</a>
 			</p>
 		</div>
+		<LegalLinks />
 	</main>
 </div>

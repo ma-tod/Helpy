@@ -2,12 +2,16 @@ import { error, redirect } from '@sveltejs/kit';
 import { fail, superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import { tosSchema } from '#lib/account/schema.js';
+import { loadLegal } from '#lib/legal/legal.server.js';
 import { createApi } from '#lib/server/api/client.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const schema = zod4(tosSchema);
 
-export const load: PageServerLoad = async () => ({ form: await superValidate(schema) });
+export const load: PageServerLoad = async ({ fetch }) => ({
+	form: await superValidate(schema),
+	legal: await loadLegal(fetch)
+});
 
 export const actions: Actions = {
 	default: async ({ request, fetch, locals }) => {

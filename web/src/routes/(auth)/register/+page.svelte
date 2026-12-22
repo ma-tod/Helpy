@@ -248,6 +248,12 @@
 						</a>{m.register_tos_after()}
 					</span>
 				</label>
+				<p class="text-[15px] text-muted-foreground">
+					{m.register_privacy_before()}
+					<a href={resolve('/privacy')} target="_blank" class="underline underline-offset-2">
+						{m.register_privacy_link()}
+					</a>{m.register_privacy_after()}
+				</p>
 				{#if $errors.tos}
 					<p id="tos-error" class="font-semibold text-destructive-text">{errorText($errors.tos)}</p>
 				{/if}
