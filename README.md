@@ -5,9 +5,9 @@
 ![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-Backend for coordinating tutoring at a school. Parents, teachers and admins post **requests** for tutoring help
-for a student, student tutors (**members**) respond with **offers**, and an admin (or the request owner, once an
-admin forwarded the offer) accepts one, which turns it into a **partnership**.
+Coordinating tutoring at a school: a FastAPI backend (`api/`) and a SvelteKit website (`web/`). Parents, teachers and
+admins post **requests** for tutoring help for a student, student tutors (**members**) respond with **offers**, and an
+admin (or the request owner, once an admin forwarded the offer) accepts one, which turns it into a **partnership**.
 
 ## Features
 
@@ -26,6 +26,11 @@ admin forwarded the offer) accepts one, which turns it into a **partnership**.
   a reason.
 - **Event log**: a timeline per request, offer, partnership and draft, e.g. "subjects changed from ... to ...",
   "seen by an admin", "declined because another offer was accepted".
+- **Emails**: confirming the address, a new password, approval, and notifications about what concerns the recipient
+  (new requests in a tutor's subjects, forwarded and decided offers, partnerships, reports). Admins remind tutors about
+  an open request by hand, or automatically every few days.
+- **Legal pages**: legal notice, privacy policy and terms of use, each our fixed part plus the school's own text;
+  changed terms make everyone agree again.
 
 ## Tech stack
 
@@ -137,13 +142,25 @@ Deployment settings come from `.env` or environment variables, see [`.env.exampl
 connection, the JWT secret and token lifetimes, the default admin seeded on first start, the MongoDB credentials for
 Docker, and the email settings below.
 
+### Legal texts
+
+The website shows `/imprint`, `/privacy` and `/terms` to everyone, linked in the footer of every page. Privacy policy
+and terms start with a fixed part that describes what Helpy does (`web/src/lib/legal/platform/`, German and English);
+the school adds its own plain text below it - and writes the whole legal notice - under *Settings → Legal* on the
+website (`GET/PATCH /api/v1/settings/legal`). Changing the school's terms raises `terms_version`, and every account
+agrees again before it can go on.
+
+The fixed parts are drafts, not legal advice: have them and the school's texts checked (e.g. by the school's data
+protection officer) before going live. In its privacy additions the school names at least its contact, the legal
+basis and how long data and server logs are kept.
+
 ### Rate limits
 
 `RATE_LIMIT_ENABLED=True` limits the routes anyone can call without logging in, per client IP: login 10 per minute,
-confirming a mailed link 10, registering and asking for a mail again 5 (`429` with `Retry-After` above that). The
-counters live in memory, so this assumes a single API instance. Behind the website (or another proxy) the API only sees
-that server's IP: list it in `TRUSTED_PROXIES`, so the browser's IP from `X-Forwarded-For` is used - from anyone else
-the header is ignored. Off by default until the website passes that header on.
+confirming a mailed link 10, registering and asking for a mail again 5 (`429` with `Retry-After` above that). Behind
+the website (or another proxy) the API only sees that server's IP: list it in `TRUSTED_PROXIES`, so the browser's IP
+from `X-Forwarded-For` is used - from anyone else the header is ignored. Off by default until the website passes that
+header on.
 
 ### Email
 
