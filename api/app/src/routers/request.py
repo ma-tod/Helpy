@@ -27,6 +27,7 @@ from app.src.domain.request.schemas import (
     RequestOut,
     RequestUpdate,
 )
+from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
 from app.src.domain.visibility import hidden_fields
@@ -54,8 +55,13 @@ from resources.strings import (
 router = APIRouter(prefix="/requests", tags=["requests"])
 
 
+async def _anonymize_names() -> bool:
+    return (await FeatureFlags.get_or_create()).anonymize_student_names
+
+
 async def _serialize(request: Request, account: Account) -> dict[str, Any]:
-    return RequestOut.serialize(request, account, await Student.get(link_id(request.student)))
+    student = await Student.get(link_id(request.student))
+    return RequestOut.serialize(request, account, student, await _anonymize_names())
 
 
 async def _get_visible_or_404(request_id: PydanticObjectId, account: Account) -> Request:
@@ -88,7 +94,7 @@ async def create_request(
     inserted = await request.insert()
     await record_event(EventType.REQUEST_CREATED, inserted.id, account)
     await notify_request_created(inserted, account, background_tasks)
-    return RequestOut.serialize(inserted, account, student)
+    return RequestOut.serialize(inserted, account, student, await _anonymize_names())
 
 
 @router.get("", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": RequestListOut}})
@@ -114,7 +120,8 @@ async def list_requests(own: bool = False, account: Account = Depends(get_accoun
     requests = await Request.find(*filters).to_list()
     student_ids = list({link_id(request.student) for request in requests})
     students = {s.id: s for s in await Student.find({"_id": {"$in": student_ids}}).to_list()}
-    results = [RequestOut.serialize(r, account, students[link_id(r.student)]) for r in requests]
+    anonymize = await _anonymize_names()
+    results = [RequestOut.serialize(r, account, students[link_id(r.student)], anonymize) for r in requests]
     return {"requests": results}
 
 

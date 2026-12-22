@@ -28,7 +28,8 @@ class FeatureFlags(Document):
         "the student's name and the member's email are always visible to them",
     )
     anonymize_student_names: bool = Field(
-        default=True, description="hide the student's name until their offer is accepted"
+        default=True,
+        description="tutors don't see the student's name on requests (only in a partnership); mails never name it",
     )
     allow_outside_accounts: bool = Field(
         default=False, description="allow accounts from outside the school, e.g. parents"
