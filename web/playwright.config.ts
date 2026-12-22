@@ -19,7 +19,16 @@ export default defineConfig({
 	retries: process.env.CI ? 1 : 0,
 	reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
 	use: { baseURL: WEB, locale: 'en-US', trace: 'retain-on-failure' },
-	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+	projects: [
+		{ name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: 'new-terms.test.ts' },
+		// New terms make every account agree again, so this runs once all others are done.
+		{
+			name: 'new-terms',
+			use: { ...devices['Desktop Chrome'] },
+			testMatch: 'new-terms.test.ts',
+			dependencies: ['chromium']
+		}
+	],
 	webServer: [
 		{
 			// Emptied first: the admin pages load whole lists, so leftovers of many runs make the tests time out.

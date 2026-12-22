@@ -18,7 +18,11 @@
 <svelte:head><title>{m.terms_accept_title()} · {m.app_name()}</title></svelte:head>
 
 <SimplePage>
-	<PageHeader title={m.terms_accept_title()} intro={m.terms_accept_intro()} />
+	{#if data.updated}
+		<PageHeader title={m.terms_updated_title()} intro={m.terms_updated_intro()} />
+	{:else}
+		<PageHeader title={m.terms_accept_title()} intro={m.terms_accept_intro()} />
+	{/if}
 
 	<form method="POST" use:enhance class="flex flex-col gap-7">
 		<Card.Root>

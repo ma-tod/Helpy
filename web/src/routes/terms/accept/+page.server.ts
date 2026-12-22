@@ -8,9 +8,11 @@ import type { Actions, PageServerLoad } from './$types';
 
 const schema = zod4(tosSchema);
 
-export const load: PageServerLoad = async ({ fetch }) => ({
+export const load: PageServerLoad = async ({ fetch, locals }) => ({
 	form: await superValidate(schema),
-	legal: await loadLegal(fetch)
+	legal: await loadLegal(fetch),
+	// Agreed to an older version before (accounts an admin created never have).
+	updated: locals.account?.tos_version != null
 });
 
 export const actions: Actions = {

@@ -1,7 +1,9 @@
 <script lang="ts">
+	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { toast } from 'svelte-sonner';
+	import { resolve } from '$app/paths';
 	import { intProxy, superForm } from 'sveltekit-superforms';
 	import CheckInput from '#lib/components/check-input.svelte';
 	import Field from '#lib/components/field.svelte';
@@ -378,6 +380,22 @@
 					</tbody>
 				</table>
 			{/each}
+		</Card.Content>
+	</Card.Root>
+
+	<!-- Only a link: changed terms make everyone agree again, so they are saved on their own page. -->
+	<Card.Root>
+		<Card.Header><Card.Title>{m.legal_nav()}</Card.Title></Card.Header>
+		<Card.Content class="flex flex-wrap items-center justify-between gap-4">
+			<div class="flex flex-col gap-0.5">
+				<span class="font-semibold">{m.legal_card_text({ version: data.termsVersion })}</span>
+				{#if data.imprintMissing}
+					<span class="text-[15px] text-muted-foreground">{m.legal_card_no_imprint()}</span>
+				{/if}
+			</div>
+			<Button variant="outline" href={resolve('/(app)/admin/settings/legal')}>
+				<PencilIcon />{m.legal_card_edit()}
+			</Button>
 		</Card.Content>
 	</Card.Root>
 

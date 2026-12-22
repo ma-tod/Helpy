@@ -10,6 +10,7 @@ export type FieldError =
 	| 'password_wrong'
 	| 'password_mismatch'
 	| 'too_long'
+	| 'legal_too_long'
 	| 'subject_twice'
 	| 'subject_exists'
 	| 'subject_exists_off'
@@ -30,6 +31,7 @@ export const fieldErrors: Record<FieldError, () => string> = {
 	password_wrong: m.error_password_wrong,
 	password_mismatch: m.error_password_mismatch,
 	too_long: m.error_too_long,
+	legal_too_long: m.error_legal_too_long,
 	subject_twice: m.error_subject_twice,
 	subject_exists: m.error_subject_exists,
 	subject_exists_off: m.error_subject_exists_off,
