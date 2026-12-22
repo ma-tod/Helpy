@@ -8,6 +8,7 @@ import { toCreateBody } from '#lib/account/registration.js';
 import { createAccountSchema } from '#lib/account/schema.js';
 import { createApi } from '#lib/server/api/client.js';
 import type { Actions, PageServerLoad } from './$types';
+import { isYearRefused } from '#lib/years.js';
 
 export const load: PageServerLoad = async ({ fetch, url }) => {
 	const options = await loadSchoolOptions(fetch);
@@ -31,12 +32,17 @@ export const actions: Actions = {
 		form.data.password = '';
 		if (!form.valid) return fail(400, { form });
 
-		const { data, response } = await createApi(fetch, locals.token).POST('/api/v1/accounts', {
+		const {
+			data,
+			error: failure,
+			response
+		} = await createApi(fetch, locals.token).POST('/api/v1/accounts', {
 			body
 		});
 		if (!data) {
 			if (response.status === 409) return setError(form, 'email', 'email_taken', { status: 409 });
 			// The API checks email addresses more strictly; the form has already checked everything else.
+			if (isYearRefused(failure)) return setError(form, 'year', 'year_not_allowed');
 			if (response.status === 422) return setError(form, 'email', 'email_invalid');
 			// A subject was turned off meanwhile.
 			if (response.status === 404) return message(form, 'changed', { status: 409 });

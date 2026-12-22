@@ -6,6 +6,7 @@ import { createApi, type PublicSettings } from '#lib/server/api/client.js';
 import { loadAll, pickableSubjects } from '#lib/server/api/load.js';
 import { toRegisterBody } from '#lib/account/registration.js';
 import type { Actions, PageServerLoad } from './$types';
+import { isYearRefused } from '#lib/years.js';
 
 async function loadOptions(fetch: typeof globalThis.fetch) {
 	const api = createApi(fetch);
@@ -13,7 +14,12 @@ async function loadOptions(fetch: typeof globalThis.fetch) {
 		api.GET('/api/v1/settings/public'),
 		api.GET('/api/v1/subjects')
 	]);
-	return { settings, subjects: pickableSubjects(subjects) };
+	return {
+		settings,
+		subjects: pickableSubjects(subjects),
+		// For the year select, like the app layout gives it to every app page.
+		yearRange: { min: settings.min_year, max: settings.max_year }
+	};
 }
 
 const schema = (settings: PublicSettings) =>
@@ -43,10 +49,11 @@ export const actions: Actions = {
 
 		const api = createApi(fetch);
 		// Answers the same whether the address is taken or not.
-		const { response } = await api.POST('/api/v1/accounts/register', { body });
+		const { error: failure, response } = await api.POST('/api/v1/accounts/register', { body });
 		if (response.status !== 202) {
 			// The API checks email addresses more strictly (e.g. reserved domains); the form has
 			// already checked everything else.
+			if (isYearRefused(failure)) return setError(form, 'year', 'year_not_allowed');
 			if (response.status === 422) return setError(form, 'email', 'email_invalid');
 			// Teachers turned off meanwhile, or an outside address the school doesn't allow.
 			if (response.status === 403) return message(form, 'not_allowed', { status: 403 });

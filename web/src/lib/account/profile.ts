@@ -1,6 +1,7 @@
 import { parsePrice } from '#lib/fields.js';
 import type { Gender } from '#lib/forms.js';
 import { priceText } from '#lib/offers/offer-form.js';
+import { apiYear, EXTERNAL } from '#lib/years.js';
 import type { Account } from '#lib/server/api/client.js';
 import type { ProfileData } from './schema';
 
@@ -22,7 +23,8 @@ export function profileData(account: Account): ProfileData {
 		gender: account.gender,
 		public_bio: account.public_bio,
 		admin_info: account.admin_info ?? '',
-		year: account.year ?? undefined,
+		// A tutor without a year is from outside the school; other accounts have none.
+		year: account.privileges === 'member' ? (account.year ?? EXTERNAL) : undefined,
 		price: priceText(account.price),
 		subjects: account.subjects ?? []
 	};
@@ -44,7 +46,7 @@ export function toProfileBody(
 		// The schema only lets known genders through.
 		gender: data.gender as Gender,
 		public_bio: data.public_bio,
-		...(isTutor ? { year: data.year } : {}),
+		...(isTutor ? { year: apiYear(data.year) } : {}),
 		// 0 is the API's "no price", so an emptied field clears it.
 		...(allowPrice ? { price: parsePrice(data.price) ?? 0 } : {}),
 		...(subjectsChanged ? { subjects: data.subjects } : {})

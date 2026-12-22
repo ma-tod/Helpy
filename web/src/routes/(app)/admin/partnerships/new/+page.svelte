@@ -11,6 +11,7 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { errorText } from '#lib/forms.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { tutorYearLabel } from '#lib/years.js';
 	import StudentPicker from '#lib/students/student-picker.svelte';
 	import type { PageProps } from './$types';
 
@@ -30,10 +31,7 @@
 		data.tutors.map(({ id, name, year, subjects }) => ({
 			id,
 			name,
-			about: [
-				...(year === null ? [] : [m.year_option({ year })]),
-				subjects.join(', ') || m.tutor_picker_no_subjects()
-			].join(' · ')
+			about: [tutorYearLabel(year), subjects.join(', ') || m.tutor_picker_no_subjects()].join(' · ')
 		}))
 	);
 

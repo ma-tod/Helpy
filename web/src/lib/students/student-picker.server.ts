@@ -4,6 +4,7 @@ import { zod4 } from 'sveltekit-superforms/adapters';
 import type { Gender } from '#lib/forms.js';
 import { createApi, type Account, type Student } from '#lib/server/api/client.js';
 import { studentSchema } from './schema';
+import { isYearRefused } from '#lib/years.js';
 
 const schema = zod4(studentSchema);
 
@@ -33,7 +34,11 @@ export async function addStudent({ request, fetch, locals }: RequestEvent) {
 	if (!form.valid) return fail(400, { form });
 
 	const { name, gender, year, email } = form.data;
-	const { data, response } = await createApi(fetch, locals.token).POST('/api/v1/students', {
+	const {
+		data,
+		error: failure,
+		response
+	} = await createApi(fetch, locals.token).POST('/api/v1/students', {
 		body: {
 			name,
 			gender: gender as Gender,
@@ -44,6 +49,7 @@ export async function addStudent({ request, fetch, locals }: RequestEvent) {
 	});
 	if (!data) {
 		// The API checks email addresses more strictly; the form has checked everything else.
+		if (isYearRefused(failure)) return setError(form, 'year', 'year_not_allowed');
 		if (response.status === 422) return setError(form, 'email', 'email_invalid');
 		error(502, `API answered ${response.status} when adding a student`);
 	}

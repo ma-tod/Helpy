@@ -24,7 +24,13 @@ test('admin finds tutors by status and search', async ({ page }) => {
 		year: 10
 	});
 	const aylin = await newMember(`Aylin ${run}`);
-	await api('PATCH', '/accounts/me', { subjects: [await subjectId('Maths')] }, aylin.token);
+	// From outside the school: no year.
+	await api(
+		'PATCH',
+		'/accounts/me',
+		{ subjects: [await subjectId('Maths')], year: null },
+		aylin.token
+	);
 	const parent = await newParent();
 	for (const title of ['first', 'second']) {
 		const request = await publicRequest(parent.token, [{ label: 'Maths', hours: 1 }], title);
@@ -49,6 +55,7 @@ test('admin finds tutors by status and search', async ({ page }) => {
 	await expect(rows.nth(1)).toContainText(waiting);
 	await expect(rows.nth(1)).toContainText('Waiting for approval');
 	await expect(rows.nth(2)).toContainText('Approved');
+	await expect(rows.nth(2)).toContainText('External');
 	const cells = rows.nth(2).getByRole('cell');
 	await expect(cells.nth(0)).toHaveText('Maths');
 	await expect(cells.nth(1)).toHaveText('1');

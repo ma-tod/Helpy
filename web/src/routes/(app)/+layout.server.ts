@@ -1,3 +1,4 @@
+import { error } from '@sveltejs/kit';
 import { createApi } from '#lib/server/api/client.js';
 import { PARENT_ROLES } from '#lib/server/auth/guard.js';
 import { countForwardedOffers } from '#lib/offers/forwarded.server.js';
@@ -11,6 +12,8 @@ export const load: LayoutServerLoad = async ({ fetch, locals, url }) => {
 	void url.pathname;
 	const counts: Record<string, number> = {};
 	const api = createApi(fetch, locals.token);
+	// For the year selects (`year-select.svelte`); public, and small.
+	const settings = api.GET('/api/v1/settings/public');
 	if (PARENT_ROLES.includes(account.privileges)) {
 		counts['/offers'] = await countForwardedOffers(api);
 	}
@@ -29,5 +32,11 @@ export const load: LayoutServerLoad = async ({ fetch, locals, url }) => {
 		counts['/admin/offers'] = offers.data?.offers.length ?? 0;
 		counts['/admin/reports'] = reports.data?.drafts.length ?? 0;
 	}
-	return { account: { name: account.name, privileges: account.privileges }, counts };
+	const { data: flags } = await settings;
+	if (!flags) error(502, 'API answered without the public settings');
+	return {
+		account: { name: account.name, privileges: account.privileges },
+		counts,
+		yearRange: { min: flags.min_year, max: flags.max_year }
+	};
 };

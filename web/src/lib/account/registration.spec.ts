@@ -49,6 +49,12 @@ describe('registration form', () => {
 		});
 	});
 
+	test('a tutor from outside the school has no year', async () => {
+		const form = await validate({ ...valid, privileges: 'member', year: '0' });
+		expect(form.valid).toBe(true);
+		expect(toRegisterBody(form.data, options)).toMatchObject({ year: null });
+	});
+
 	test('no price when the school turned it off', async () => {
 		const opts = { ...options, allowPrice: false };
 		const form = await validate({ ...valid, privileges: 'member', year: '11', price: 'x' }, opts);
@@ -93,7 +99,7 @@ describe('registration form', () => {
 			email: 'no-at-sign',
 			password: 'short',
 			public_bio: 'x'.repeat(301),
-			year: '4',
+			year: '',
 			price: '-1',
 			application: 'x'.repeat(1001)
 		});

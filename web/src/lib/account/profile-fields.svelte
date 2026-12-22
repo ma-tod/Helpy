@@ -9,7 +9,8 @@
 	import NativeSelect from '#lib/components/native-select.svelte';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
-	import { BIO_MAX, GENDERS, YEARS, errorText, genderLabels } from '#lib/forms.js';
+	import YearSelect from '#lib/components/year-select.svelte';
+	import { BIO_MAX, GENDERS, errorText, genderLabels } from '#lib/forms.js';
 	import { m } from '#lib/paraglide/messages.js';
 
 	/**
@@ -73,12 +74,7 @@
 {#if isTutor}
 	<Field id="year" label={m.field_year()} error={errorText(problems.year)}>
 		{#snippet children(props)}
-			<NativeSelect {...props} name="year" value={$form.year?.toString() ?? ''}>
-				<option value="" disabled>{m.select_placeholder()}</option>
-				{#each YEARS as year (year)}
-					<option value={String(year)}>{m.year_option({ year })}</option>
-				{/each}
-			</NativeSelect>
+			<YearSelect {...props} name="year" value={$form.year?.toString() ?? ''} external />
 		{/snippet}
 	</Field>
 	{#if allowPrice}

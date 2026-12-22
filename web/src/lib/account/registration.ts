@@ -2,6 +2,7 @@ import type { Gender } from '#lib/forms.js';
 import { parsePrice } from '#lib/fields.js';
 import type { CreateAccountData, RegisterData, RegisterOptions } from '#lib/account/schema.js';
 import type { CreateBody, RegisterBody } from '#lib/server/api/client.js';
+import { apiYear } from '#lib/years.js';
 
 /** Builds the API payload for the chosen account type from the validated registration form. */
 export function toRegisterBody(data: RegisterData, options: RegisterOptions): RegisterBody {
@@ -18,7 +19,7 @@ export function toRegisterBody(data: RegisterData, options: RegisterOptions): Re
 		return {
 			...base,
 			privileges: 'member',
-			year: data.year as number,
+			year: apiYear(data.year) as number | null,
 			subjects: data.subjects,
 			application: data.application,
 			price: options.allowPrice ? (parsePrice(data.price) ?? 0) : 0
@@ -47,7 +48,7 @@ export function toCreateBody(
 			return {
 				...base,
 				privileges: 'member',
-				year: data.year as number,
+				year: apiYear(data.year) as number | null,
 				subjects: data.subjects,
 				price: allowPrice ? (parsePrice(data.price) ?? 0) : 0
 			};

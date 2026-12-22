@@ -52,7 +52,7 @@ test('parent edits the profile and changes the password', async ({ page }) => {
 test('tutor changes year, price and subjects', async ({ page }) => {
 	const { email, token } = await newMember('Jonas Weber');
 	const me = () =>
-		api<{ year: number; price: number; subjects: string[] }>(
+		api<{ year: number | null; price: number; subjects: string[] }>(
 			'GET',
 			'/accounts/me',
 			undefined,
@@ -88,6 +88,15 @@ test('tutor changes year, price and subjects', async ({ page }) => {
 	await page.getByRole('button', { name: 'Save changes' }).click();
 	await expect(page.getByText('Changes saved.')).toBeVisible();
 	expect(await me()).toMatchObject({ year: 12, price: 0, subjects: [german] });
+
+	// Left the school, still tutoring: no year, shown as external.
+	await page.reload();
+	await page.getByLabel('School year').selectOption('External (not at the school)');
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByText('Changes saved.')).toBeVisible();
+	expect(await me()).toMatchObject({ year: null });
+	await page.reload();
+	await expect(page.getByLabel('School year')).toHaveValue('0');
 });
 
 test('teacher changes only the subjects', async ({ page }) => {

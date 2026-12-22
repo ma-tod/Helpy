@@ -9,6 +9,7 @@
 	import NativeSelect from '#lib/components/native-select.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import SimplePage from '#lib/components/simple-page.svelte';
+	import YearSelect from '#lib/components/year-select.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -18,7 +19,6 @@
 		BIO_MAX,
 		GENDERS,
 		PASSWORD_MIN,
-		YEARS,
 		errorText,
 		genderLabels,
 		type RegisterRole
@@ -170,12 +170,12 @@
 							<div class="grid gap-5 desktop:grid-cols-2">
 								<Field id="year" label={m.field_year()} error={errorText($errors.year)}>
 									{#snippet children(props)}
-										<NativeSelect {...props} name="year" value={$form.year?.toString() ?? ''}>
-											<option value="" disabled>{m.select_placeholder()}</option>
-											{#each YEARS as year (year)}
-												<option value={String(year)}>{m.year_option({ year })}</option>
-											{/each}
-										</NativeSelect>
+										<YearSelect
+											{...props}
+											name="year"
+											value={$form.year?.toString() ?? ''}
+											external
+										/>
 									{/snippet}
 								</Field>
 								{#if data.settings.allow_member_price}

@@ -7,6 +7,7 @@ import { createApi } from '#lib/server/api/client.js';
 import { loadAll, subjectLabel } from '#lib/server/api/load.js';
 import { summarize } from '#lib/students/summary.js';
 import type { Actions, PageServerLoad } from './$types';
+import { isYearRefused } from '#lib/years.js';
 
 const schema = zod4(studentSchema);
 
@@ -44,7 +45,11 @@ export const actions: Actions = {
 		const { id, name, gender, year, email, link_to_me } = form.data;
 		const fields = { name, gender: gender as Gender, year: year as number };
 		const api = createApi(fetch, locals.token);
-		const { data, response } = id
+		const {
+			data,
+			error: failure,
+			response
+		} = id
 			? await api.PATCH('/api/v1/students/{student_id}', {
 					params: { path: { student_id: id } },
 					// Emptied removes the address.
@@ -55,6 +60,7 @@ export const actions: Actions = {
 				});
 		if (!data) {
 			// The API checks email addresses more strictly; the form has checked everything else.
+			if (isYearRefused(failure)) return setError(form, 'year', 'year_not_allowed');
 			if (response.status === 422) return setError(form, 'email', 'email_invalid');
 			if (response.status === 404) error(404, 'Student not found');
 			error(502, `API answered ${response.status} when saving a student`);

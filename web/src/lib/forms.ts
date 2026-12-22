@@ -3,6 +3,7 @@ import { m } from '#lib/paraglide/messages.js';
 /** Problems found in a form field (the messages of the Zod schemas in `schemas.ts`); shown below the field. */
 export type FieldError =
 	| 'required'
+	| 'year_not_allowed'
 	| 'email_invalid'
 	| 'email_taken'
 	| 'password_short'
@@ -20,6 +21,7 @@ export type FieldError =
 
 export const fieldErrors: Record<FieldError, () => string> = {
 	required: m.error_required,
+	year_not_allowed: m.error_year_not_allowed,
 	email_invalid: m.error_email_invalid,
 	email_taken: m.error_email_taken,
 	password_short: m.error_password_short,
@@ -56,9 +58,6 @@ export const INFO_MAX = 300;
 /** Hours per week a form offers for one subject (whole hours; the API also takes fractions). */
 export const HOURS_MIN = 1;
 export const HOURS_MAX = 10;
-
-/** School years a tutor can pick. */
-export const YEARS = [5, 6, 7, 8, 9, 10, 11, 12, 13];
 
 export const GENDERS = ['female', 'male', 'diverse'] as const;
 export type Gender = (typeof GENDERS)[number];
