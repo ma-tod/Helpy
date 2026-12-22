@@ -6,6 +6,7 @@
 	import BackLink from '#lib/components/back-link.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import Picker from '#lib/components/picker.svelte';
+	import MemberMessageField from '#lib/components/member-message-field.svelte';
 	import SubjectRows from '#lib/components/subject-rows.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -74,6 +75,17 @@
 		</Card.Root>
 
 		<SubjectRows {superform} subjects={data.subjects} />
+
+		<Card.Root>
+			<Card.Header><Card.Title>{m.partnership_new_for_tutor()}</Card.Title></Card.Header>
+			<Card.Content>
+				<MemberMessageField
+					bind:value={$form.member_message}
+					hint={m.member_message_hint_accept()}
+					error={$errors.member_message}
+				/>
+			</Card.Content>
+		</Card.Root>
 
 		<div class="flex flex-wrap items-center gap-3 max-desktop:*:w-full">
 			<Button type="submit" disabled={$submitting}>

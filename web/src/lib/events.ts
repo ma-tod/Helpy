@@ -46,6 +46,13 @@ export interface TimelineEntry {
 	note?: string;
 }
 
+/**
+ * The admin's text for the tutor, kept with forwarding/accepting and creating a partnership.*/
+function memberMessage(event: ApiEvent): string | undefined {
+	const text = event.data.member_message;
+	return typeof text === 'string' && text ? m.event_member_message({ text }) : undefined;
+}
+
 interface Change<T> {
 	before: T;
 	after: T;
@@ -204,9 +211,9 @@ export function offerTimeline(
 			case 'offer.updated':
 				return { ...plain('changed', m.event_offer_updated()), changes: offerChanges(event) };
 			case 'offer.forwarded':
-				return plain('forwarded', m.event_offer_forwarded());
+				return { ...plain('forwarded', m.event_offer_forwarded()), note: memberMessage(event) };
 			case 'offer.accepted':
-				return plain('partnership', m.event_offer_accepted());
+				return { ...plain('partnership', m.event_offer_accepted()), note: memberMessage(event) };
 			case 'offer.declined':
 				return event.data.caused_by
 					? { ...plain('declined', m.event_offer_declined_automatically()), byYou: false }
@@ -283,7 +290,12 @@ export function reportTimeline(
 					changes: reportChanges(event)
 				};
 			case 'draft.accepted':
-				return { ...base, icon: 'partnership', title: m.event_report_accepted() };
+				return {
+					...base,
+					icon: 'partnership',
+					title: m.event_report_accepted(),
+					note: memberMessage(event)
+				};
 			case 'draft.declined':
 				return { ...base, icon: 'declined', title: m.event_report_declined() };
 			case 'draft.withdrawn':
@@ -315,7 +327,13 @@ export function partnershipTimeline(
 		};
 		switch (event.type) {
 			case 'partnership.created':
-				return { ...base, icon: 'partnership', title: m.event_partnership_created(), changes: [] };
+				return {
+					...base,
+					icon: 'partnership',
+					title: m.event_partnership_created(),
+					changes: [],
+					note: memberMessage(event)
+				};
 			case 'partnership.subjects_changed': {
 				const changes = (event.data.changes ?? {}) as Record<string, Change<unknown>>;
 				const lines = changes.subjects

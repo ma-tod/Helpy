@@ -67,7 +67,9 @@
 								{#if entry.byYou}· {m.timeline_you()}{:else if entry.by}· {entry.by}{/if}
 							</span>
 							{#if entry.note}
-								<p class="mt-1 rounded-xl bg-muted px-3.5 py-2.5 text-[15px] text-pretty">
+								<p
+									class="mt-1 rounded-xl bg-muted px-3.5 py-2.5 text-[15px] text-pretty break-words whitespace-pre-line"
+								>
 									{entry.note}
 								</p>
 							{/if}

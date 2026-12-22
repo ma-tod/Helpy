@@ -55,6 +55,8 @@ export const SCHOOL_INFO_MAX = 300;
 export const ADMIN_NOTES_MAX = 300;
 /** Public info text of a request. */
 export const INFO_MAX = 300;
+/** The admin's text for the tutor, mailed with a new partnership (`member_message`). */
+export const MEMBER_MESSAGE_MAX = 2000;
 /** Hours per week a form offers for one subject (whole hours; the API also takes fractions). */
 export const HOURS_MIN = 1;
 export const HOURS_MAX = 10;

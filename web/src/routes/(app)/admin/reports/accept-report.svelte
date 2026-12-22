@@ -4,6 +4,7 @@
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import ChoiceCard from '#lib/components/choice-card.svelte';
+	import MemberMessageField from '#lib/components/member-message-field.svelte';
 	import Picker from '#lib/components/picker.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
@@ -123,6 +124,7 @@
 			{m.report_accept_missing()}
 		</p>
 	{/if}
+	<MemberMessageField hint={m.member_message_hint_accept()} />
 	<Dialog.Footer>
 		<Dialog.Close>
 			{#snippet child({ props })}

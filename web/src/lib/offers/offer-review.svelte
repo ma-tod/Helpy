@@ -12,6 +12,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Avatar from '#lib/components/avatar.svelte';
+	import MemberMessageField from '#lib/components/member-message-field.svelte';
 	import StatusBadge from '#lib/components/status-badge.svelte';
 	import SubjectHoursList from '#lib/components/subject-hours-list.svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
@@ -48,15 +49,22 @@
 	let asked = $state.raw<{
 		offer: ReviewOffer;
 		request: ReviewRequest;
-		action: 'accept' | 'decline';
+		action: 'forward' | 'accept' | 'decline';
 		effects: ReturnType<typeof acceptEffects>;
 	} | null>(null);
 	let open = $state(false);
 	let sending = $state(false);
+	let memberMessage = $state('');
 
-	function ask(offer: ReviewOffer, request: ReviewRequest, action: 'accept' | 'decline') {
+	function ask(
+		offer: ReviewOffer,
+		request: ReviewRequest,
+		action: 'forward' | 'accept' | 'decline'
+	) {
 		// Worked out now: the data behind it changes before the dialog is gone.
 		asked = { offer, request, action, effects: acceptEffects(offer, request, all) };
+		// Accepting a forwarded offer starts with the text written then; a new one replaces it.
+		memberMessage = action === 'accept' ? offer.memberMessage : '';
 		open = true;
 	}
 
@@ -150,21 +158,13 @@
 			{/if}
 			<div class="flex flex-wrap items-center gap-2">
 				{#if forward}
-					<form
-						method="POST"
-						action="?/forward"
-						use:enhance={submit(m.review_forwarded({ name: request.owner ?? '' }))}
+					<Button
+						size="sm"
+						aria-label={m.review_forward_label({ name })}
+						onclick={() => ask(offer, request, 'forward')}
 					>
-						<input type="hidden" name="id" value={offer.id} />
-						<Button
-							type="submit"
-							size="sm"
-							disabled={sending}
-							aria-label={m.review_forward_label({ name })}
-						>
-							<SendIcon />{m.review_forward()}
-						</Button>
-					</form>
+						<SendIcon />{m.review_forward()}
+					</Button>
 				{/if}
 				{#if fits}
 					<Button
@@ -217,10 +217,16 @@
 			{@const name = firstName(offer.member.name)}
 			<AlertDialog.Header>
 				<AlertDialog.Title>
-					{action === 'accept' ? m.offer_accept_title({ name }) : m.offer_decline_title({ name })}
+					{action === 'forward'
+						? m.review_forward_title({ name })
+						: action === 'accept'
+							? m.offer_accept_title({ name })
+							: m.offer_decline_title({ name })}
 				</AlertDialog.Title>
 				<AlertDialog.Description>
-					{#if action === 'decline'}
+					{#if action === 'forward'}
+						{m.review_forward_text({ name: request.owner ?? '' })}
+					{:else if action === 'decline'}
 						{m.review_decline_text({ name })}
 					{:else if request.forwardable}
 						{m.review_accept_for({ name: request.owner ?? '' })}
@@ -281,20 +287,33 @@
 				action="?/{action}"
 				use:enhance={(input) =>
 					submit(
-						action === 'accept'
-							? m.review_accepted_done({ name: offer.member.name })
-							: m.offer_declined()
+						action === 'forward'
+							? m.review_forwarded({ name: request.owner ?? '' })
+							: action === 'accept'
+								? m.review_accepted_done({ name: offer.member.name })
+								: m.offer_declined()
 					)(input)}
+				class="flex flex-col gap-5"
 			>
 				<input type="hidden" name="id" value={offer.id} />
+				{#if action !== 'decline'}
+					<MemberMessageField
+						bind:value={memberMessage}
+						hint={action === 'forward'
+							? m.member_message_hint_forward()
+							: m.member_message_hint_accept()}
+					/>
+				{/if}
 				<AlertDialog.Footer>
 					<AlertDialog.Cancel>{m.cancel()}</AlertDialog.Cancel>
 					<Button
 						type="submit"
-						variant={action === 'accept' ? 'default' : 'destructive'}
+						variant={action === 'decline' ? 'destructive' : 'default'}
 						disabled={sending}
 					>
-						{#if action === 'accept'}<CheckIcon />{m.accept()}{:else}<XIcon />{m.decline()}{/if}
+						{#if action === 'forward'}<SendIcon />{m.review_forward()}
+						{:else if action === 'accept'}<CheckIcon />{m.accept()}
+						{:else}<XIcon />{m.decline()}{/if}
 					</Button>
 				</AlertDialog.Footer>
 			</form>
