@@ -154,7 +154,7 @@ def test_render_without_action_in_english():
     "build",
     [
         lambda language: accounts.verification_mail(language, "Mira", "abc"),
-        lambda language: accounts.already_registered_mail(language, "Mira"),
+        lambda language: accounts.already_registered_mail(language, "Mira", "abc"),
         lambda language: accounts.approved_mail(language, "Mira"),
         lambda language: accounts.password_reset_mail(language, "Mira", "abc"),
     ],

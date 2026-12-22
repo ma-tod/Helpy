@@ -39,13 +39,19 @@ async def touch_last_online(account: Account) -> None:
     await account.set({Account.last_online: now})
 
 
+async def _token_unless_recent(account: Account, purpose: TokenPurpose, valid_for: timedelta) -> str | None:
+    """A new token for a mailed link - or none if one went out in the last MAIL_COOLDOWN."""
+    if await AccountToken.issued_since(account, purpose, since=utc_now() - MAIL_COOLDOWN):
+        return None
+    return await AccountToken.issue(account, purpose, valid_for=valid_for)
+
+
 async def send_verification(account: Account, background_tasks: BackgroundTasks) -> None:
     if account.deleted or account.email_verified:
         return
-    purpose = TokenPurpose.VERIFY_EMAIL
-    if await AccountToken.issued_since(account, purpose, since=utc_now() - MAIL_COOLDOWN):
+    token = await _token_unless_recent(account, TokenPurpose.VERIFY_EMAIL, VERIFICATION_VALIDITY)
+    if token is None:
         return
-    token = await AccountToken.issue(account, purpose, valid_for=VERIFICATION_VALIDITY)
     flags = await FeatureFlags.get_or_create()
     background_tasks.add_task(send_mail, account.email, *verification_mail(flags.email_language, account.name, token))
 
@@ -56,8 +62,13 @@ async def answer_repeated_registration(account: Account, background_tasks: Backg
     if not account.email_verified:
         await send_verification(account, background_tasks)
         return
+    # Carries a reset link and shares its cooldown, so registering again and again can't flood the holder's inbox.
+    token = await _token_unless_recent(account, TokenPurpose.RESET_PASSWORD, PASSWORD_RESET_VALIDITY)
+    if token is None:
+        return
     flags = await FeatureFlags.get_or_create()
-    background_tasks.add_task(send_mail, account.email, *already_registered_mail(flags.email_language, account.name))
+    mail = already_registered_mail(flags.email_language, account.name, token)
+    background_tasks.add_task(send_mail, account.email, *mail)
 
 
 async def confirm_email(account: Account) -> None:
@@ -82,10 +93,9 @@ async def notify_approved(account: Account, background_tasks: BackgroundTasks) -
 async def send_password_reset(account: Account, background_tasks: BackgroundTasks) -> None:
     if account.deleted:
         return
-    purpose = TokenPurpose.RESET_PASSWORD
-    if await AccountToken.issued_since(account, purpose, since=utc_now() - MAIL_COOLDOWN):
+    token = await _token_unless_recent(account, TokenPurpose.RESET_PASSWORD, PASSWORD_RESET_VALIDITY)
+    if token is None:
         return
-    token = await AccountToken.issue(account, purpose, valid_for=PASSWORD_RESET_VALIDITY)
     flags = await FeatureFlags.get_or_create()
     background_tasks.add_task(send_mail, account.email, *password_reset_mail(flags.email_language, account.name, token))
 

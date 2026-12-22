@@ -211,6 +211,26 @@ async def test_registering_a_confirmed_address_mails_the_holder(client, outbox):
     assert "Hallo Jonas," in _text(mail)  # the holder's name, not the one typed in
     assert "/login" in _text(mail)
 
+    # The mail carries a working reset link.
+    token = re.search(r"/reset-password\?token=([\w-]+)", _text(mail)).group(1)
+    body = {"token": token, "password": "a-new-password"}
+    assert (await client.post("/accounts/password-reset/confirm", json=body)).status_code == 204
+
+
+async def test_registering_a_confirmed_address_again_and_again_mails_once(client, outbox):
+    await _set_flags(outside_account_email_domains=["school.de"])
+    await make_account(Privileges.USER, email="new@school.de")
+
+    await _register(client)
+    await _register(client)
+    # Shares the cooldown with "forgot password".
+    await client.post("/accounts/password-reset", json={"email": "new@school.de"})
+    assert len(outbox) == 1
+
+    await _age_tokens(minutes=6)
+    await _register(client)
+    assert len(outbox) == 2
+
 
 async def test_registering_an_unconfirmed_address_again_sends_a_new_link(client, outbox):
     await _set_flags(outside_account_email_domains=["school.de"])

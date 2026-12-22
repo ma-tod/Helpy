@@ -38,8 +38,10 @@ def verification_mail(language: EmailLanguage, name: str, token: str) -> MailCon
     )
 
 
-def already_registered_mail(language: EmailLanguage, name: str) -> MailContent:
+def already_registered_mail(language: EmailLanguage, name: str, token: str) -> MailContent:
+    """Carries a password reset link: whoever registers again has usually forgotten their password."""
     school = MAIL_SETTINGS.school_name
+    reset = website_link(f"/reset-password?token={token}")
     if language == EmailLanguage.DE:
         return _mail(
             language,
@@ -49,7 +51,7 @@ def already_registered_mail(language: EmailLanguage, name: str) -> MailContent:
                 f"gerade wollte sich jemand mit dieser E-Mail-Adresse bei {school} registrieren. Für diese Adresse "
                 "gibt es aber schon ein Konto.",
                 "Wenn du das warst, melde dich einfach an. Wenn nicht, kannst du diese E-Mail ignorieren.",
-                f"Passwort vergessen? Hier kannst du ein neues festlegen: {website_link('/forgot-password')}",
+                f"Passwort vergessen? Über diesen Link kannst du in der nächsten Stunde ein neues festlegen: {reset}",
             ],
             Action("Anmelden", "/login"),
         )
@@ -60,7 +62,7 @@ def already_registered_mail(language: EmailLanguage, name: str) -> MailContent:
             f"Hello {name},",
             f"someone just tried to register at {school} with this email address, but it already has an account.",
             "If that was you, just log in. If not, you can ignore this email.",
-            f"Forgot your password? You can set a new one here: {website_link('/forgot-password')}",
+            f"Forgot your password? You can set a new one with this link within the next hour: {reset}",
         ],
         Action("Log in", "/login"),
     )
