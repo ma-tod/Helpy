@@ -126,7 +126,7 @@ Admins change these at runtime via `GET/PATCH /api/v1/settings/feature-flags`, n
 | `allow_teacher_accounts` | `false` | teachers may register |
 | `event_visibility` | all types for all roles | which event types non-admins see in a timeline (admins see everything) |
 | `show_event_actors` | `false` | non-admins see who triggered an event |
-| `anonymize_student_names` | `true` | not wired up yet |
+| `anonymize_student_names` | `true` | tutors don't see the student's name on requests, only once a partnership exists; owners and admins always do. Mails never name the student |
 | `auto_reminders_enabled` | `false` | every `reminder_interval_days` each tutor gets one mail summing up the open requests that suit them (same rule as `new_request_recipients`, none they already have an offer on), sent between 15:00 and 19:00 in `TIME_ZONE` |
 | `reminder_interval_days` | `7` | days between two reminder rounds (1-60) |
 | `reminder_max_count` | none | how many automatic reminders a request gets at most; `null` = no limit. Admins can also remind the tutors of one request by hand (`POST /requests/{id}/remind`), which doesn't count |
