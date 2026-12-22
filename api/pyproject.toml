@@ -17,6 +17,8 @@ dependencies = [
     "pwdlib[argon2]~=0.4.2",
     "python-decouple~=3.8",
     "structlog~=26.1.0",
+    # Time zone data for TIME_ZONE - Windows and slim images have none of their own.
+    "tzdata~=2026.6",
 ]
 
 [project.optional-dependencies]

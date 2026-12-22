@@ -209,7 +209,8 @@ async def test_actor_only_shown_to_non_admins_with_flag(client):
 async def test_feature_flags_expose_event_settings(client):
     body = (await client.get("/settings/feature-flags", headers=_auth(await _admin()))).json()
     assert body["show_event_actors"] is False
-    assert set(body["event_visibility"]) == {t.value for t in EventType}
+    # Reminders are the school's business: admin-only unless the admins share them.
+    assert set(body["event_visibility"]) == {t.value for t in EventType} - {EventType.REQUEST_REMINDED}
 
 
 # --- offers ---------------------------------------------------------------------------------------

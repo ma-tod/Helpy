@@ -126,7 +126,9 @@ Admins change these at runtime via `GET/PATCH /api/v1/settings/feature-flags`, n
 | `event_visibility` | all types for all roles | which event types non-admins see in a timeline (admins see everything) |
 | `show_event_actors` | `false` | non-admins see who triggered an event |
 | `anonymize_student_names` | `true` | not wired up yet |
-| `auto_reminders_enabled` | `false` | not wired up yet (reminder emails are planned) |
+| `auto_reminders_enabled` | `false` | every `reminder_interval_days` each tutor gets one mail summing up the open requests that suit them (same rule as `new_request_recipients`, none they already have an offer on), sent between 15:00 and 19:00 in `TIME_ZONE` |
+| `reminder_interval_days` | `7` | days between two reminder rounds (1-60) |
+| `reminder_max_count` | none | how many automatic reminders a request gets at most; `null` = no limit. Admins can also remind the tutors of one request by hand (`POST /requests/{id}/remind`), which doesn't count |
 
 ### Configuration
 
@@ -138,7 +140,8 @@ Docker, and the email settings below.
 
 Mails go out over plain SMTP, so any provider works (IServ, Gmail, the school's own server). With `SEND_EMAILS=False`
 (the default) they are only logged. Their language is the `email_language` flag; `SCHOOL_NAME` names the software in
-every mail, `WEBSITE_URL` is used for links.
+every mail, `WEBSITE_URL` is used for links. `TIME_ZONE` (default `Europe/Berlin`) is the school's time zone, so
+reminders go out in its afternoon even when the server runs on UTC.
 
 | Provider | `SMTP_HOST` | `SMTP_PORT` | `SMTP_SECURITY` | `SMTP_USER` / `SMTP_PASSWORD` |
 |---|---|---|---|---|

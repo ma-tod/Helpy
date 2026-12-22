@@ -33,7 +33,12 @@ from app.src.domain.visibility import hidden_fields
 from app.src.services.auth.dependency import get_account, get_admin_acc
 from app.src.services.deletion import soft_delete_request
 from app.src.services.events import record_changes, record_event, record_seen_by_admin, timeline
-from app.src.services.notifications import notify_offers_deleted, notify_request_created, notify_request_published
+from app.src.services.notifications import (
+    notify_offers_deleted,
+    notify_request_created,
+    notify_request_published,
+    notify_request_reminded,
+)
 from app.src.services.offer import close_request
 from resources.strings import (
     NOT_ALLOWED_TO_DELETE_REQUEST,
@@ -42,6 +47,7 @@ from resources.strings import (
     REQUEST_CHANGED_CONCURRENTLY,
     REQUEST_NOT_FOUND,
     REQUEST_NOT_OPEN,
+    REQUEST_NOT_PUBLIC,
     STUDENT_NOT_FOUND,
 )
 
@@ -208,6 +214,26 @@ async def close(
         await close_request(request, payload.successful, admin, background_tasks)
     except RevisionIdWasChanged as err:
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=REQUEST_CHANGED_CONCURRENTLY) from err
+    return await _serialize(request, admin)
+
+
+@router.post(
+    "/{request_id}/remind", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": RequestOut}}
+)
+async def remind(
+    request_id: PydanticObjectId, background_tasks: BackgroundTasks, admin: Account = Depends(get_admin_acc)
+) -> dict[str, Any]:
+    """Reminds the tutors about this request now (those it suits, without an offer in play on it). Doesn't count
+    towards `reminder_max_count`, and works with automatic reminders switched off too."""
+    request = await _get_visible_or_404(request_id, admin)
+    if request.closed:
+        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=REQUEST_NOT_OPEN)
+    if request.visibility_status != RequestVisibility.PUBLIC:
+        raise HTTPException(status_code=HTTP_409_CONFLICT, detail=REQUEST_NOT_PUBLIC)
+    recipients = await notify_request_reminded(request, background_tasks)
+    request.last_notified_at = utc_now()
+    await Request.find_one(Request.id == request.id).update({"$set": {"last_notified_at": request.last_notified_at}})
+    await record_event(EventType.REQUEST_REMINDED, request.id, admin, {"recipients": recipients})
     return await _serialize(request, admin)
 
 

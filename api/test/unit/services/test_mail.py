@@ -171,6 +171,11 @@ def test_account_mails_exist_in_every_language(build, language):
     "build",
     [
         lambda language: notifications.request_published_mail(language, "Mira", 7, Gender.FEMALE, [("Math", 2)]),
+        lambda language: notifications.request_published_mail(
+            language, "Mira", 7, Gender.MALE, [("Math", 2)], reminder=True
+        ),
+        lambda language: notifications.reminder_digest_mail(language, "Mira", 1, [("Math", 1)]),
+        lambda language: notifications.reminder_digest_mail(language, "Mira", 3, [("Math", 2), ("Latin", 1)]),
         lambda language: notifications.request_created_mail(language, "Mira", "Sabine", "r1"),
         lambda language: notifications.offer_created_mail(language, "Mira", "Jonas", "r1", resubmitted=False),
         lambda language: notifications.offer_created_mail(language, "Mira", "Jonas", "r1", resubmitted=True),

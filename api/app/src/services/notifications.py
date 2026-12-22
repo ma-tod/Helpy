@@ -2,7 +2,10 @@
 background task after the response. Recipients that can't log in (deleted, not approved, address unconfirmed) are
 skipped."""
 
-from beanie import Link
+from collections import Counter
+
+from beanie import Link, PydanticObjectId
+from beanie.operators import In
 from fastapi import BackgroundTasks
 
 from app.src.domain.account.models import Account
@@ -41,28 +44,89 @@ def _queue(background_tasks: BackgroundTasks, queued: list[Mail]) -> None:
         background_tasks.add_task(send_mails, queued)
 
 
-async def notify_request_published(request: Request, background_tasks: BackgroundTasks) -> None:
-    """Tells the tutors about a request that was just published for the first time."""
+def _suits(tutor: Account, request: Request, flags: FeatureFlags) -> bool:
+    """Whether the tutor hears about the request: not their own, and with a subject they give (or any, by the flag)."""
+    if request.is_owner(tutor):
+        return False
+    if flags.new_request_recipients == NewRequestRecipients.ALL:
+        return True
+    return bool({link_id(s.subject) for s in request.subjects} & {link_id(s) for s in tutor.subjects})
+
+
+async def _active_offers_by(requests: list[Request]) -> set[tuple[PydanticObjectId, PydanticObjectId]]:
+    """(member id, request id) for every offer still in play on the requests - those tutors aren't reminded."""
+    offers = await Offer.find(
+        {"request.$id": {"$in": [r.id for r in requests]}},
+        Offer.deleted == False,
+        In(Offer.status, list(Offer.ACTIVE_STATUSES)),
+    ).to_list()
+    return {(link_id(o.member), link_id(o.request)) for o in offers}
+
+
+async def _labels(requests: list[Request]) -> dict[PydanticObjectId, str]:
+    ids = list({link_id(s.subject) for r in requests for s in r.subjects})
+    return {s.id: s.label for s in await Subject.find({"_id": {"$in": ids}}).to_list()}
+
+
+async def _request_mails(request: Request, reminder: bool) -> list[Mail]:
     flags = await FeatureFlags.get_or_create()
-    requested = [link_id(s.subject) for s in request.subjects]
-    tutors = await _accounts(Privileges.MEMBER)
-    if flags.new_request_recipients == NewRequestRecipients.MATCHING_SUBJECTS:
-        tutors = [t for t in tutors if set(requested) & {link_id(s) for s in t.subjects}]
     student = await Student.get(link_id(request.student))
     if student is None:
-        return
-    labels = {s.id: s.label for s in await Subject.find({"_id": {"$in": requested}}).to_list()}
+        return []
+    offering = await _active_offers_by([request]) if reminder else set()
+    tutors = [
+        t
+        for t in await _accounts(Privileges.MEMBER)
+        if _suits(t, request, flags) and (t.id, request.id) not in offering
+    ]
+    labels = await _labels([request])
     subjects = [(labels[link_id(s.subject)], s.hours) for s in request.subjects if link_id(s.subject) in labels]
-    _queue(
-        background_tasks,
-        [
-            (
-                t.email,
-                *mails.request_published_mail(flags.email_language, t.name, student.year, student.gender, subjects),
-            )
-            for t in tutors
-        ],
-    )
+    return [
+        (
+            t.email,
+            *mails.request_published_mail(
+                flags.email_language, t.name, student.year, student.gender, subjects, reminder=reminder
+            ),
+        )
+        for t in tutors
+    ]
+
+
+async def notify_request_published(request: Request, background_tasks: BackgroundTasks) -> None:
+    """Tells the tutors about a request that was just published for the first time."""
+    _queue(background_tasks, await _request_mails(request, reminder=False))
+
+
+async def notify_request_reminded(request: Request, background_tasks: BackgroundTasks) -> int:
+    """An admin's reminder about one request, to the tutors it suits who have no offer in play on it. Returns how
+    many tutors are mailed."""
+    queued = await _request_mails(request, reminder=True)
+    _queue(background_tasks, queued)
+    return len(queued)
+
+
+async def reminder_digests(requests: list[Request]) -> tuple[list[Mail], dict[PydanticObjectId, int]]:
+    """One mail per tutor about all the given requests that suit them (without an offer of theirs in play), with the
+    number per subject. Also returns how many tutors each request reached - those not reached aren't in any mail."""
+    flags = await FeatureFlags.get_or_create()
+    offering = await _active_offers_by(requests)
+    labels = await _labels(requests)
+    queued: list[Mail] = []
+    reached: dict[PydanticObjectId, int] = {}
+    for tutor in await _accounts(Privileges.MEMBER):
+        suiting = [r for r in requests if _suits(tutor, r, flags) and (tutor.id, r.id) not in offering]
+        if not suiting:
+            continue
+        per_subject = Counter(
+            labels[link_id(s.subject)] for r in suiting for s in r.subjects if link_id(s.subject) in labels
+        )
+        ordered = sorted(per_subject.items(), key=lambda item: (-item[1], item[0]))
+        queued.append(
+            (tutor.email, *mails.reminder_digest_mail(flags.email_language, tutor.name, len(suiting), ordered))
+        )
+        for r in suiting:
+            reached[r.id] = reached.get(r.id, 0) + 1
+    return queued, reached
 
 
 async def notify_request_created(request: Request, owner: Account, background_tasks: BackgroundTasks) -> None:

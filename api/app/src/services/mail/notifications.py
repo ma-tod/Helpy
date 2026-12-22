@@ -32,26 +32,62 @@ def _hours(language: EmailLanguage, hours: float) -> str:
 
 
 def request_published_mail(
-    language: EmailLanguage, name: str, year: int, gender: Gender, subjects: list[tuple[str, float]]
+    language: EmailLanguage,
+    name: str,
+    year: int,
+    gender: Gender,
+    subjects: list[tuple[str, float]],
+    reminder: bool = False,
 ) -> MailContent:
-    """Tells a tutor enough to see whether the request suits them."""
     labels = ", ".join(label for label, _ in subjects)
     wanted = ", ".join(f"{label} ({_hours(language, hours)})" for label, hours in subjects)
     student = _STUDENT[language][gender]
+    school = MAIL_SETTINGS.school_name
+    if reminder:
+        subject = _pick(language, f"Noch offen: {labels}, Jahrgang {year}", f"Still open: {labels}, year {year}")
+        text = _pick(
+            language,
+            f"bei {school} wartet eine Anfrage für {student} aus Jahrgang {year} noch auf Nachhilfe: {wanted}. "
+            "Vielleicht passt das zu dir?",
+            f"a request at {school} for {student} in year {year} is still waiting for tutoring: {wanted}. "
+            "Maybe it suits you?",
+        )
+    else:
+        subject = _pick(language, f"Neue Anfrage: {labels}, Jahrgang {year}", f"New request: {labels}, year {year}")
+        text = _pick(
+            language,
+            f"bei {school} gibt es eine neue Anfrage für {student} aus Jahrgang {year}: {wanted}. "
+            "Vielleicht passt das zu dir?",
+            f"there is a new request at {school} for {student} in year {year}: {wanted}. Maybe it suits you?",
+        )
     return _mail(
-        language,
-        _pick(language, f"Neue Anfrage: {labels}, Jahrgang {year}", f"New request: {labels}, year {year}"),
-        name,
-        [
-            _pick(
-                language,
-                f"bei {MAIL_SETTINGS.school_name} gibt es eine neue Anfrage für {student} aus Jahrgang {year}: "
-                f"{wanted}. Vielleicht passt das zu dir?",
-                f"there is a new request at {MAIL_SETTINGS.school_name} for {student} in year {year}: {wanted}. "
-                "Maybe it suits you?",
-            )
-        ],
-        Action(_pick(language, "Anfragen ansehen", "See requests"), "/find-requests"),
+        language, subject, name, [text], Action(_pick(language, "Anfragen ansehen", "See requests"), "/find-requests")
+    )
+
+
+def reminder_digest_mail(
+    language: EmailLanguage, name: str, count: int, per_subject: list[tuple[str, int]]
+) -> MailContent:
+    summary = ", ".join(f"{n}× {label}" for label, n in per_subject)
+    if count == 1:
+        subject = _pick(language, "1 offene Nachhilfe-Anfrage", "1 open tutoring request")
+        text = _pick(
+            language,
+            f"bei {MAIL_SETTINGS.school_name} wartet noch 1 Anfrage auf Nachhilfe: {summary}. "
+            "Vielleicht passt sie zu dir?",
+            f"1 request at {MAIL_SETTINGS.school_name} is still waiting for tutoring: {summary}. Maybe it suits you?",
+        )
+    else:
+        subject = _pick(language, f"{count} offene Nachhilfe-Anfragen", f"{count} open tutoring requests")
+        text = _pick(
+            language,
+            f"bei {MAIL_SETTINGS.school_name} warten noch {count} Anfragen auf Nachhilfe: {summary}. "
+            "Vielleicht ist etwas für dich dabei?",
+            f"{count} requests at {MAIL_SETTINGS.school_name} are still waiting for tutoring: {summary}. "
+            "Maybe one suits you?",
+        )
+    return _mail(
+        language, subject, name, [text], Action(_pick(language, "Anfragen ansehen", "See requests"), "/find-requests")
     )
 
 

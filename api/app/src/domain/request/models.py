@@ -19,7 +19,8 @@ class Request(Document):
     admin_notes: str = Field(max_length=300, description="only visible by the admins")
     deleted: bool = Field(default=False)
     deleted_at: datetime | None = Field(default=None)
-    last_notified_at: datetime | None = Field(default=None, description="last time email support was notified")
+    last_notified_at: datetime | None = Field(default=None)
+    reminder_count: int = Field(default=0)
     created_at: datetime = Field(default_factory=utc_now)
     created_by: Link[Account]
     closed: bool = Field(default=False)

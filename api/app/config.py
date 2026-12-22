@@ -1,7 +1,8 @@
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from decouple import config
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 
 class SecuritySettings(BaseModel):
@@ -11,10 +12,24 @@ class SecuritySettings(BaseModel):
 
 
 class Settings(BaseModel):
+    model_config = ConfigDict(validate_default=True)
+
     development: bool = config("DEVELOPMENT", cast=bool)
-    testing: bool = False
+    testing: bool = False  # set by the tests: no background reminder check
     database_url: str = config("DATABASE_URL")
     database_name: str = config("DATABASE_NAME")
+    # The school's time zone, e.g. for sending reminders in the afternoon there (servers usually run on UTC).
+    time_zone: str = config("TIME_ZONE", default="Europe/Berlin")
+
+    @field_validator("time_zone")
+    @classmethod
+    def known_time_zone(cls, value: str) -> str:
+        ZoneInfo(value)  # a mistyped zone fails on startup, not on the first reminder
+        return value
+
+    @property
+    def zone(self) -> ZoneInfo:
+        return ZoneInfo(self.time_zone)
 
 
 class EmailSettings(BaseModel):

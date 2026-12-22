@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from pydantic import BaseModel, Field, field_validator
 
 from app.src.domain.data.email_language import EmailLanguage
@@ -16,6 +18,8 @@ class FeatureFlagsOut(BaseModel):
     outside_account_email_domains: list[str]
     allow_teacher_accounts: bool
     auto_reminders_enabled: bool
+    reminder_interval_days: int
+    reminder_max_count: int | None
     event_visibility: dict[EventType, list[Privileges]]
     show_event_actors: bool
     lesson_minutes: int
@@ -44,6 +48,9 @@ class PublicSettingsOut(BaseModel):
 class FeatureFlagsUpdate(BaseModel):
     """Partial update - only the given flags change. Admin-only."""
 
+    # Flags an explicit null resets (no maximum); a null for any other flag is ignored.
+    NULLABLE_FIELDS: ClassVar[frozenset[str]] = frozenset({"reminder_max_count"})
+
     allow_member_hours: bool | None = None
     allow_member_price: bool | None = None
     visible_contacts: bool | None = None
@@ -54,6 +61,8 @@ class FeatureFlagsUpdate(BaseModel):
     )
     allow_teacher_accounts: bool | None = None
     auto_reminders_enabled: bool | None = None
+    reminder_interval_days: int | None = Field(default=None, ge=1, le=60)
+    reminder_max_count: int | None = Field(default=None, ge=1, description="null removes the limit")
     event_visibility: dict[EventType, list[Privileges]] | None = Field(
         default=None, description="replaces the whole mapping; event types left out become admin-only"
     )

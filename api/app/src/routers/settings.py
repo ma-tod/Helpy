@@ -22,7 +22,8 @@ async def get_feature_flags(admin: Account = Depends(get_admin_acc)) -> FeatureF
 @router.patch("/feature-flags", response_model=FeatureFlagsOut, status_code=HTTP_200_OK)
 async def update_feature_flags(payload: FeatureFlagsUpdate, admin: Account = Depends(get_admin_acc)) -> FeatureFlagsOut:
     flags = await FeatureFlags.get_or_create()
-    for field, value in payload.model_dump(exclude_unset=True, exclude_none=True).items():
-        setattr(flags, field, value)
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        if value is not None or field in FeatureFlagsUpdate.NULLABLE_FIELDS:
+            setattr(flags, field, value)
     await flags.save()
     return FeatureFlagsOut.from_flags(flags)

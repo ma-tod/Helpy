@@ -16,6 +16,7 @@ class EventType(StrEnum):
     REQUEST_CLOSED = "request.closed"
     REQUEST_DELETED = "request.deleted"
     REQUEST_SEEN_BY_ADMIN = "request.seen_by_admin"
+    REQUEST_REMINDED = "request.reminded"
 
     OFFER_CREATED = "offer.created"
     OFFER_UPDATED = "offer.updated"

@@ -6,10 +6,14 @@ from app.src.domain.data.event_type import EventType
 from app.src.domain.data.new_request_recipients import NewRequestRecipients
 from app.src.domain.data.privileges import Privileges
 
+# Internal to the school, so admin-only unless the admins share them.
+ADMIN_ONLY_EVENTS = frozenset({EventType.REQUEST_REMINDED})
+
 
 def _default_event_visibility() -> dict[EventType, list[Privileges]]:
-    """Every event type visible to every non-admin who can view the item - narrowed later via the flag."""
-    return {t: [Privileges.USER, Privileges.MEMBER, Privileges.TEACHER] for t in EventType}
+    return {
+        t: [Privileges.USER, Privileges.MEMBER, Privileges.TEACHER] for t in EventType if t not in ADMIN_ONLY_EVENTS
+    }
 
 
 class FeatureFlags(Document):
@@ -33,6 +37,12 @@ class FeatureFlags(Document):
     allow_teacher_accounts: bool = Field(default=False, description="allow teachers to sign up")
     auto_reminders_enabled: bool = Field(
         default=False, description="send members automatic reminders about open requests"
+    )
+    reminder_interval_days: int = Field(
+        default=7, ge=1, le=60, description="days between two reminder mails (one per tutor, all open requests)"
+    )
+    reminder_max_count: int | None = Field(
+        default=None, ge=1, description="how many reminders a request gets at most - none means no limit"
     )
     event_visibility: dict[EventType, list[Privileges]] = Field(
         default_factory=_default_event_visibility,

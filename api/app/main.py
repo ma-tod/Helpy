@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 import structlog
 from beanie import init_beanie
@@ -12,6 +13,7 @@ from app.src.domain.draft.models import PartnershipDraft
 from app.src.domain.event.models import Event
 from app.src.domain.offer.models import Offer
 from app.src.domain.partnership.models import Partnership
+from app.src.domain.reminder.models import ReminderState
 from app.src.domain.request.models import Request
 from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
@@ -26,6 +28,7 @@ from app.src.routers.request import router as request_router
 from app.src.routers.settings import router as settings_router
 from app.src.routers.student import router as student_router
 from app.src.routers.subject import router as subject_router
+from app.src.services.reminders import run_reminders
 
 logger = structlog.get_logger()
 
@@ -52,13 +55,20 @@ async def lifespan(app: FastAPI):
                 FeatureFlags,
                 Event,
                 AccountToken,
+                ReminderState,
             ],
         )
         await Account.ensure_default_admin()
     except PyMongoError:
         logger.error("Database connection could not be established")
+    # Tests call the reminder check themselves, at the times they need.
+    reminders = None if CONFIG.testing else asyncio.create_task(run_reminders())
     logger.info("Startup completed")
     yield
+    if reminders is not None:
+        reminders.cancel()
+        with suppress(asyncio.CancelledError):
+            await reminders
     logger.info("Shutdown completed")
 
 

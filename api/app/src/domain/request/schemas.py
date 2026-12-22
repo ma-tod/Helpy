@@ -73,6 +73,7 @@ class RequestOut(BaseModel):
     successful: bool | None
     admin_notes: str = restricted(Privileges.ADMIN)
     last_notified_at: datetime | None = restricted(Privileges.ADMIN)
+    reminder_count: int = restricted(Privileges.ADMIN)
 
     # Never change after creation, so they are left out of the history.
     STUDENT_FIELDS: ClassVar[frozenset[str]] = frozenset({"student_year", "student_gender"})
@@ -96,6 +97,7 @@ class RequestOut(BaseModel):
             is_own=is_own,
             admin_notes=request.admin_notes,
             last_notified_at=request.last_notified_at,
+            reminder_count=request.reminder_count,
         )
 
     @staticmethod
