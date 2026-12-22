@@ -101,8 +101,8 @@ so the requests below can run one after another:
 4. As the admin: make the request public with **Update Request** (`"visibility_status": "public"`).
 5. Log in as the member, accept the ToS and **Create Offer** on the request.
 6. As the admin: **Forward Offer** to the parent.
-7. As the parent: **Accept** the offer. This creates a partnership: copy `partnership_id` from the response into the
-   collection variable, then **Get Partnership Events** shows its timeline.
+7. As the parent: **Accept** the offer. This creates a partnership and stores its `partnership_id`, so
+   **Get Partnership Events** shows its timeline right away.
 
 All routes live under `/api/v1`.
 
