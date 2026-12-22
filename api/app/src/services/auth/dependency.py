@@ -6,6 +6,7 @@ from starlette.status import HTTP_401_UNAUTHORIZED, HTTP_403_FORBIDDEN
 
 from app.src.domain.account.models import Account
 from app.src.domain.data.privileges import Privileges
+from app.src.domain.legal.models import LegalTexts
 from app.src.services.account import touch_last_online
 from app.src.services.auth.jwt import access_security
 from resources.strings import NOT_ALLOWED_TO_ACCESS, TOS_NOT_ACCEPTED
@@ -35,10 +36,10 @@ async def get_account(
     account: Account = Depends(get_account_without_tos_check),
 ) -> Account:
     """
-    Returns the currently authenticated account, throws a 403 if it hasn't accepted the ToS yet
-    (e.g. an account an admin created on someone's behalf, before its owner's first agreement).
+    Returns the currently authenticated account, throws a 403 if it hasn't accepted the current ToS version yet
+    (e.g. an account an admin created on someone's behalf, before its owner's first agreement, or after a change).
     """
-    if not account.tos_agreed:
+    if account.tos_version != await LegalTexts.current_terms_version():
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=TOS_NOT_ACCEPTED)
     return account
 

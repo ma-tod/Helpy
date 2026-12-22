@@ -53,7 +53,7 @@ async def test_register_starts_pending_and_unconfirmed_even_with_school_domain(c
     user = await _stored()
     assert user.approval_status == ApprovalStatus.PENDING  # approved once the address is confirmed
     assert user.email_verified is False
-    assert user.tos_agreed is True
+    assert user.tos_version == 1
 
 
 async def test_register_user_outside_domain_is_pending_when_outside_allowed(client):
@@ -386,14 +386,14 @@ async def test_admin_can_be_deleted_when_another_admin_exists(client):
 
 
 async def test_account_without_tos_is_blocked_from_other_routes(client):
-    user = await make_account(Privileges.USER, tos_agreed=False)
+    user = await make_account(Privileges.USER, tos_version=None)
 
     assert (await client.get("/requests", headers=_auth(user))).status_code == 403
     assert (await client.patch("/accounts/me", json={"public_bio": "x"}, headers=_auth(user))).status_code == 403
 
 
 async def test_account_without_tos_can_view_itself(client):
-    user = await make_account(Privileges.USER, tos_agreed=False)
+    user = await make_account(Privileges.USER, tos_version=None)
 
     response = await client.get("/accounts/me", headers=_auth(user))
     assert response.status_code == 200
@@ -401,7 +401,7 @@ async def test_account_without_tos_can_view_itself(client):
 
 
 async def test_accept_tos_unlocks_account(client):
-    user = await make_account(Privileges.USER, tos_agreed=False)
+    user = await make_account(Privileges.USER, tos_version=None)
 
     response = await client.post("/accounts/me/tos", headers=_auth(user))
     assert response.status_code == 200
@@ -410,7 +410,7 @@ async def test_accept_tos_unlocks_account(client):
 
 
 async def test_admin_without_tos_is_blocked_from_admin_routes(client):
-    admin = await make_account(Privileges.ADMIN, tos_agreed=False)
+    admin = await make_account(Privileges.ADMIN, tos_version=None)
 
     response = await client.get("/accounts", headers=_auth(admin))
     assert response.status_code == 403

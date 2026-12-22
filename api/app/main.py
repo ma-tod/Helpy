@@ -11,6 +11,7 @@ from app.config import API_V1_PREFIX, CONFIG
 from app.src.domain.account.models import Account, Member, Teacher, User
 from app.src.domain.draft.models import PartnershipDraft
 from app.src.domain.event.models import Event
+from app.src.domain.legal.models import LegalTexts
 from app.src.domain.offer.models import Offer
 from app.src.domain.partnership.models import Partnership
 from app.src.domain.reminder.models import ReminderState
@@ -56,6 +57,7 @@ async def lifespan(app: FastAPI):
                 Event,
                 AccountToken,
                 ReminderState,
+                LegalTexts,
             ],
         )
         await Account.ensure_default_admin()

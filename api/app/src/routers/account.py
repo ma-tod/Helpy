@@ -33,6 +33,7 @@ from app.src.domain.common import link_id
 from app.src.domain.data.approval_status import ApprovalStatus
 from app.src.domain.data.privileges import Privileges
 from app.src.domain.data.token_purpose import TokenPurpose
+from app.src.domain.legal.models import LegalTexts
 from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
@@ -67,6 +68,10 @@ router = APIRouter(prefix="/accounts", tags=["accounts"])
 _ACCOUNT_RESPONSE = {"model": AccountOut}
 
 
+async def _out(account: Account, viewer: Account) -> dict[str, Any]:
+    return AccountOut.serialize(account, viewer=viewer, terms_version=await LegalTexts.current_terms_version())
+
+
 async def _get_or_404(account_id: PydanticObjectId, viewer: Account) -> Account:
     account = await Account.get(account_id, with_children=True)
     # Deleted accounts are invisible to non-admins, same as missing ones.
@@ -86,7 +91,10 @@ async def _check_registration_allowed(payload: AccountRegister) -> None:
 
 
 async def _build_account(
-    payload: AccountCreate | AccountRegister, approval_status: ApprovalStatus, tos_agreed: bool, email_verified: bool
+    payload: AccountCreate | AccountRegister,
+    approval_status: ApprovalStatus,
+    tos_version: int | None,
+    email_verified: bool,
 ) -> Account:
     data = payload.model_dump(exclude={"password", "subjects", "tos_agreed"})
     if "subjects" in type(payload).model_fields:
@@ -98,7 +106,7 @@ async def _build_account(
         admin_notes="",
         admin_info="",
         approval_status=approval_status,
-        tos_agreed=tos_agreed,
+        tos_version=tos_version,
         email_verified=email_verified,
     )
 
@@ -131,7 +139,9 @@ async def register(payload: AccountRegister, background_tasks: BackgroundTasks) 
     everyone else waits for an admin.
     """
     await _check_registration_allowed(payload)
-    account = await _build_account(payload, ApprovalStatus.PENDING, tos_agreed=True, email_verified=False)
+    account = await _build_account(
+        payload, ApprovalStatus.PENDING, await LegalTexts.current_terms_version(), email_verified=False
+    )
     existing = await Account.find_one(Account.email == payload.email, with_children=True)
     if existing is not None:
         await answer_repeated_registration(existing, background_tasks)
@@ -190,33 +200,34 @@ async def create_account(payload: AccountCreate, admin: Account = Depends(get_ad
     """Admins create approved accounts with a confirmed address."""
     if await Account.find_one(Account.email == payload.email, with_children=True) is not None:
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=EMAIL_ALREADY_REGISTERED)
-    account = await _build_account(payload, ApprovalStatus.APPROVED, tos_agreed=False, email_verified=True)
+    account = await _build_account(payload, ApprovalStatus.APPROVED, tos_version=None, email_verified=True)
     try:
         await account.insert()
     except DuplicateKeyError as err:
         # Lost a race against a concurrent signup with the same email - the unique index caught it.
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=EMAIL_ALREADY_REGISTERED) from err
-    return AccountOut.serialize(account, viewer=admin)
+    return await _out(account, admin)
 
 
 @router.get("/me", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _ACCOUNT_RESPONSE})
 async def get_me(account: Account = Depends(get_account_without_tos_check)) -> dict[str, Any]:
-    # Reachable without accepted ToS, so the UI can see tos_agreed=false and show the agreement dialog.
-    return AccountOut.serialize(account, viewer=account)
+    # Reachable without the current ToS accepted, so the UI can see tos_agreed=false and show the agreement dialog.
+    return await _out(account, account)
 
 
 @router.post("/me/tos", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _ACCOUNT_RESPONSE})
 async def accept_tos(account: Account = Depends(get_account_without_tos_check)) -> dict[str, Any]:
-    if not account.tos_agreed:
-        account.tos_agreed = True
-        await account.set({Account.tos_agreed: True})
-    return AccountOut.serialize(account, viewer=account)
+    version = await LegalTexts.current_terms_version()
+    if account.tos_version != version:
+        account.tos_version = version
+        await account.set({Account.tos_version: version})
+    return AccountOut.serialize(account, viewer=account, terms_version=version)
 
 
 @router.patch("/me", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _ACCOUNT_RESPONSE})
 async def update_me(payload: AccountSelfUpdate, account: Account = Depends(get_account)) -> dict[str, Any]:
     await _apply_update(account, payload)
-    return AccountOut.serialize(account, viewer=account)
+    return await _out(account, account)
 
 
 @router.post("/me/password", status_code=HTTP_204_NO_CONTENT)
@@ -239,7 +250,8 @@ async def list_accounts(
         filters.append(Account.privileges == privileges)
 
     accounts = await Account.find(*filters, with_children=True).to_list()
-    return {"accounts": [AccountOut.serialize(account, viewer=admin) for account in accounts]}
+    version = await LegalTexts.current_terms_version()
+    return {"accounts": [AccountOut.serialize(account, viewer=admin, terms_version=version) for account in accounts]}
 
 
 @router.get("/{account_id}", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _ACCOUNT_RESPONSE})
@@ -247,7 +259,7 @@ async def get_account_by_id(account_id: PydanticObjectId, viewer: Account = Depe
     if not viewer.isAdmin and viewer.id != account_id:
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=ACCOUNT_NOT_FOUND)
     account = await _get_or_404(account_id, viewer)
-    return AccountOut.serialize(account, viewer=viewer)
+    return await _out(account, viewer)
 
 
 @router.patch("/{account_id}", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _ACCOUNT_RESPONSE})
@@ -264,7 +276,7 @@ async def update_account(
     await _apply_update(account, payload)
     if not was_approved and account.approval_status == ApprovalStatus.APPROVED:
         await notify_approved(account, background_tasks)
-    return AccountOut.serialize(account, viewer=admin)
+    return await _out(account, admin)
 
 
 @router.delete("/{account_id}", status_code=HTTP_204_NO_CONTENT)

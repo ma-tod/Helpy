@@ -7,6 +7,7 @@ from app.main import app
 from app.src.domain.account.models import Account
 from app.src.domain.draft.models import PartnershipDraft
 from app.src.domain.event.models import Event
+from app.src.domain.legal.models import LegalTexts
 from app.src.domain.offer.models import Offer
 from app.src.domain.partnership.models import Partnership
 from app.src.domain.reminder.models import ReminderState
@@ -32,6 +33,7 @@ _COLLECTIONS = [
     Event,
     AccountToken,
     ReminderState,
+    LegalTexts,
 ]
 
 
@@ -54,4 +56,4 @@ async def clean_db(client):
         await model.get_pymongo_collection().delete_many({})
     await Account.ensure_default_admin()
     # The seeded admin starts without accepted ToS like any real account; tests act as an admin who has agreed.
-    await Account.find_one({"privileges": "admin"}).update({"$set": {"tos_agreed": True}})
+    await Account.find_one({"privileges": "admin"}).update({"$set": {"tos_version": 1}})

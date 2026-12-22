@@ -32,7 +32,7 @@ class Account(Document):
         description="optional text a member sends with the registration, for the admin who approves it; admin-only",
     )
     last_online: datetime = Field(default_factory=utc_now)
-    tos_agreed: bool = Field(default=False)
+    tos_version: int | None = Field(default=None)
     email_verified: bool = Field(default=True)
     deleted: bool = Field(default=False)
     deleted_at: datetime | None = Field(default=None)

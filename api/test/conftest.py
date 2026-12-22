@@ -32,7 +32,7 @@ async def make_account(privileges: Privileges = Privileges.USER, **overrides) ->
         public_bio="",
         admin_notes="",
         admin_info="",
-        tos_agreed=True,
+        tos_version=1,  # the first terms version, current until a test changes the terms
     )
     if cls is Member:
         defaults.setdefault("year", 1)

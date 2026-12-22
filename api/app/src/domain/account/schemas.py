@@ -142,7 +142,8 @@ class AccountOut(BaseModel):
     admin_info: str = restricted(Privileges.ADMIN, self_visible=True)
     application: str = restricted(Privileges.ADMIN)
     last_online: datetime = restricted(Privileges.ADMIN, self_visible=True)
-    tos_agreed: bool
+    tos_agreed: bool = Field()
+    tos_version: int | None = Field()
     email_verified: bool = restricted(Privileges.ADMIN)
     created_at: datetime
     deleted: bool = restricted(Privileges.ADMIN)
@@ -152,7 +153,7 @@ class AccountOut(BaseModel):
     price: float | None = restricted(Privileges.ADMIN, self_visible=True, default=None)
 
     @staticmethod
-    def serialize(account: Account, viewer: Account) -> dict:
+    def serialize(account: Account, viewer: Account, terms_version: int) -> dict:
         subjects = getattr(account, "subjects", None)
         out = AccountOut(
             id=account.id,
@@ -166,7 +167,8 @@ class AccountOut(BaseModel):
             admin_info=account.admin_info,
             application=account.application,
             last_online=account.last_online,
-            tos_agreed=account.tos_agreed,
+            tos_agreed=account.tos_version == terms_version,
+            tos_version=account.tos_version,
             email_verified=account.email_verified,
             created_at=account.created_at,
             deleted=account.deleted,
