@@ -93,7 +93,7 @@ from app.src.domain.subject.models import Subject  # noqa: E402
 
 
 class Member(Account):
-    year: int
+    year: int | None = Field(description="school year, or none for a tutor from outside (e.g. a former student)")
     subjects: list[Link[Subject]]
     price: float = Field(default=0.0)
 

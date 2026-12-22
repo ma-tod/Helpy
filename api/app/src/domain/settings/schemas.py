@@ -23,6 +23,8 @@ class FeatureFlagsOut(BaseModel):
     event_visibility: dict[EventType, list[Privileges]]
     show_event_actors: bool
     lesson_minutes: int
+    min_year: int
+    max_year: int
     email_language: EmailLanguage
     new_request_recipients: NewRequestRecipients
 
@@ -39,6 +41,8 @@ class PublicSettingsOut(BaseModel):
     allow_member_hours: bool
     allow_member_price: bool
     lesson_minutes: int
+    min_year: int
+    max_year: int
 
     @staticmethod
     def from_flags(flags: FeatureFlags) -> "PublicSettingsOut":
@@ -68,6 +72,8 @@ class FeatureFlagsUpdate(BaseModel):
     )
     show_event_actors: bool | None = None
     lesson_minutes: int | None = Field(default=None, ge=15, le=120, description="only affects new partnerships")
+    min_year: int | None = Field(default=None, ge=1, le=15, description="only checked when a year is set")
+    max_year: int | None = Field(default=None, ge=1, le=15, description="only checked when a year is set")
     email_language: EmailLanguage | None = None
     new_request_recipients: NewRequestRecipients | None = None
 

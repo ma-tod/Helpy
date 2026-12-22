@@ -60,6 +60,7 @@ async def create_draft(payload: DraftCreate, account: Account = Depends(get_acco
     """A member reports tutoring they already give; an admin turns it into a partnership."""
     if account.privileges != Privileges.MEMBER:
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=ONLY_MEMBERS_CAN_DRAFT)
+    await FeatureFlags.require_allowed_year(payload.student_year)
 
     draft = await PartnershipDraft(
         **payload.model_dump(exclude={"subjects"}),
@@ -106,6 +107,7 @@ async def update_draft(
 
     before = DraftOut.from_draft(draft).model_dump(mode="json")
     provided = payload.model_dump(exclude_unset=True, exclude_none=True)
+    await FeatureFlags.require_allowed_year(provided.get("student_year"))
     if "subjects" in provided:
         draft.subjects = await PartnershipSubject.resolve(payload.subjects)
     for field in provided.keys() - {"subjects"}:

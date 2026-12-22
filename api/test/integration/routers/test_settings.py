@@ -109,6 +109,8 @@ async def test_public_settings_without_login_show_only_what_forms_need(client):
         "allow_member_hours": True,
         "allow_member_price": True,
         "lesson_minutes": 45,
+        "min_year": 5,
+        "max_year": 13,
     }
     assert (await client.get("/settings/feature-flags")).status_code == 401
 

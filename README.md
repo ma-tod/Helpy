@@ -117,6 +117,7 @@ Admins change these at runtime via `GET/PATCH /api/v1/settings/feature-flags`, n
 | `allow_member_hours` | `true` | members may choose how many of the requested hours they cover |
 | `allow_member_price` | `true` | members may propose an hourly price |
 | `lesson_minutes` | `45` | how many minutes one tutoring hour stands for (15-120); running partnerships keep the value they started with |
+| `min_year` / `max_year` | `5` / `13` | school years students (and tutors) can be in (1-15); the API refuses others. A tutor's year may be `null`: from outside the school, e.g. a former student |
 | `email_language` | `de` | language of every mail (`de` or `en`) |
 | `new_request_recipients` | `matching_subjects` | tutors mailed when a request is published: `all` approved ones, or only those with a requested subject |
 | `visible_contacts` | `false` | partnership parties see the student's and the student owner's email |

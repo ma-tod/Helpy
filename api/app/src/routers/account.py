@@ -96,6 +96,7 @@ async def _build_account(
     tos_version: int | None,
     email_verified: bool,
 ) -> Account:
+    await FeatureFlags.require_allowed_year(getattr(payload, "year", None))
     data = payload.model_dump(exclude={"password", "subjects", "tos_agreed"})
     if "subjects" in type(payload).model_fields:
         data["subjects"] = [await Subject.get_active_or_404(sid) for sid in payload.subjects]
@@ -112,16 +113,24 @@ async def _build_account(
 
 
 async def _apply_update(account: Account, payload: AccountSelfUpdate) -> None:
-    provided = payload.model_dump(exclude_unset=True, exclude_none=True)
+    fields = type(account).model_fields
+    provided = {
+        field: value
+        for field, value in payload.model_dump(exclude_unset=True).items()
+        # A null year only means something for tutors; for the others it is ignored like every other null.
+        if value is not None or (field in AccountSelfUpdate.NULLABLE_FIELDS and field in fields)
+    }
 
     # year/price/subjects only exist on some account types (e.g. a User has none of them).
-    not_applicable = provided.keys() - type(account).model_fields.keys()
+    not_applicable = provided.keys() - fields.keys()
     if not_applicable:
         raise HTTPException(
             status_code=HTTP_422_UNPROCESSABLE_CONTENT,
             detail=FIELD_NOT_APPLICABLE.format(fields=", ".join(sorted(not_applicable)), privileges=account.privileges),
         )
 
+    if "year" in provided:
+        await FeatureFlags.require_allowed_year(provided["year"])
     if "subjects" in provided:
         provided["subjects"] = [await Subject.get_active_or_404(sid) for sid in payload.subjects]
 

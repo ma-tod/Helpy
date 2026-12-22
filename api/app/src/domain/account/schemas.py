@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, ClassVar, Literal
 
 from beanie import PydanticObjectId
 from pydantic import BaseModel, EmailStr, Field
@@ -50,7 +50,7 @@ class TeacherCreate(_AccountCreateBase):
 
 class MemberCreate(_AccountCreateBase):
     privileges: Literal[Privileges.MEMBER]
-    year: int
+    year: int | None = Field(description="null for a tutor from outside the school, e.g. a former student")
     subjects: list[PydanticObjectId] = Field(default_factory=list)
     price: float = Field(default=0.0, ge=0)
 
@@ -87,11 +87,14 @@ class AccountSelfUpdate(BaseModel):
     are rejected by the router if the target account's type doesn't have them.
     """
 
+    # Fields an explicit null resets (`year`: the tutor is from outside the school); other nulls are ignored.
+    NULLABLE_FIELDS: ClassVar[frozenset[str]] = frozenset({"year"})
+
     name: str | None = Field(default=None, min_length=1, max_length=255)
     gender: Gender | None = None
     public_bio: str | None = Field(default=None, max_length=300)
     admin_info: str | None = Field(default=None, max_length=300)
-    year: int | None = None
+    year: int | None = Field(default=None, description="null: a tutor from outside the school")
     subjects: list[PydanticObjectId] | None = None
     price: float | None = Field(default=None, ge=0)
 

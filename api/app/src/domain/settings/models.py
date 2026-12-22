@@ -1,10 +1,13 @@
 from beanie import Document
+from fastapi import HTTPException
 from pydantic import Field
+from starlette.status import HTTP_422_UNPROCESSABLE_CONTENT
 
 from app.src.domain.data.email_language import EmailLanguage
 from app.src.domain.data.event_type import EventType
 from app.src.domain.data.new_request_recipients import NewRequestRecipients
 from app.src.domain.data.privileges import Privileges
+from resources.strings import YEAR_NOT_ALLOWED
 
 # Internal to the school, so admin-only unless the admins share them.
 ADMIN_ONLY_EVENTS = frozenset({EventType.REQUEST_REMINDED})
@@ -59,6 +62,8 @@ class FeatureFlags(Document):
         le=120,
         description="how many minutes one tutoring hour stands for",
     )
+    min_year: int = Field(default=5, ge=1, le=15, description="lowest school year a student (or tutor) can be in")
+    max_year: int = Field(default=13, ge=1, le=15, description="highest school year a student (or tutor) can be in")
     email_language: EmailLanguage = Field(default=EmailLanguage.DE)
     new_request_recipients: NewRequestRecipients = Field(default=NewRequestRecipients.MATCHING_SUBJECTS)
 
@@ -72,6 +77,18 @@ class FeatureFlags(Document):
         if flags is None:
             flags = await cls().insert()
         return flags
+
+    @classmethod
+    async def require_allowed_year(cls, year: int | None) -> None:
+        """422 for a year outside min_year..max_year. None (not given, or a tutor who left the school) passes."""
+        if year is None:
+            return
+        flags = await cls.get_or_create()
+        if not flags.min_year <= year <= flags.max_year:
+            raise HTTPException(
+                status_code=HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=YEAR_NOT_ALLOWED.format(min_year=flags.min_year, max_year=flags.max_year),
+            )
 
     def is_auto_approved_email(self, email: str) -> bool:
         """Whether the email's domain is on the auto-approve list (e.g. the school's own mail domain)."""

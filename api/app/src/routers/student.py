@@ -6,6 +6,7 @@ from starlette.status import HTTP_200_OK, HTTP_201_CREATED, HTTP_204_NO_CONTENT,
 
 from app.src.domain.account.models import Account
 from app.src.domain.data.privileges import Privileges
+from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
 from app.src.domain.student.schemas import StudentCreate, StudentListOut, StudentOut, StudentUpdate
 from app.src.services.auth.dependency import get_account
@@ -32,6 +33,7 @@ async def _get_visible_or_404(student_id: PydanticObjectId, account: Account) ->
 
 @router.post("", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: _STUDENT_RESPONSE})
 async def create_student(payload: StudentCreate, account: Account = Depends(get_account)) -> dict[str, Any]:
+    await FeatureFlags.require_allowed_year(payload.year)
     linked = account.privileges in _ALWAYS_LINKED or payload.link_to_me
     student = await Student(
         **payload.model_dump(exclude={"link_to_me"}),
@@ -73,6 +75,7 @@ async def update_student(
     }
     if not account.isAdmin and StudentUpdate.ADMIN_ONLY_FIELDS & provided.keys():
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_EDIT_ADMIN_FIELDS)
+    await FeatureFlags.require_allowed_year(provided.get("year"))
 
     for field, value in provided.items():
         setattr(student, field, value)
