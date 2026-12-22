@@ -235,7 +235,11 @@ async def update_offer(
     _require_open(request)
 
     before = OfferOut.snapshot(offer)
-    provided = payload.model_dump(exclude_unset=True, exclude_none=True)
+    provided = {
+        field: value
+        for field, value in payload.model_dump(exclude_unset=True).items()
+        if value is not None or field in OfferUpdate.NULLABLE_FIELDS
+    }
     subjects = await _resolve_offer_fields(request, payload.subjects, payload.price)
     if subjects is not None:
         offer.subjects = subjects

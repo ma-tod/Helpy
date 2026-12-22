@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import ClassVar
 
 from beanie import PydanticObjectId
 from pydantic import BaseModel, Field
@@ -40,8 +41,11 @@ class MemberMessageIn(BaseModel):
 class OfferUpdate(BaseModel):
     """Partial update of the member's own offer while it is still pending."""
 
+    # Fields an explicit null resets (no price asked for); a null for any other field is ignored.
+    NULLABLE_FIELDS: ClassVar[frozenset[str]] = frozenset({"price"})
+
     subjects: list[OfferedSubjectIn] | None = Field(default=None, min_length=1)
-    price: float | None = Field(default=None, ge=0)
+    price: float | None = Field(default=None, ge=0, description="null removes the price")
     additional_info: str | None = Field(default=None, max_length=300)
 
 
