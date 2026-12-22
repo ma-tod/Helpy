@@ -21,7 +21,10 @@ export function offerRows(
 	}));
 }
 
-/** The API payload's subjects and price. Without the school's permission neither hours nor a price is sent. */
+/**
+ * The API payload's subjects and price. Without the school's permission neither hours nor a price is sent (a price
+ * stays as it is).
+ */
 export function toOfferBody(
 	data: OfferData,
 	{ allowHours, allowPrice }: { allowHours: boolean; allowPrice: boolean }
@@ -31,11 +34,11 @@ export function toOfferBody(
 		.map((subject_id, i) => ({ subject_id, hours: data.hours[i] }))
 		.filter((s) => ticked.has(s.subject_id))
 		.map((s) => (allowHours ? s : { subject_id: s.subject_id }));
-	const price = allowPrice ? parsePrice(data.price) : null;
+	const price = parsePrice(data.price);
 	return {
 		subjects,
-		// Empty means no price at all, not 0.
-		price: price ? price : undefined,
+		// Empty means no price at all, not 0; `null` also removes one when editing.
+		price: allowPrice ? price || null : undefined,
 		additional_info: data.additional_info
 	};
 }

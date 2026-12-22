@@ -26,9 +26,9 @@ describe('offer form', () => {
 		});
 	});
 
-	test('an empty price is no price', () => {
+	test('an empty price is sent as none, so editing removes it', () => {
 		expect(toOfferBody({ ...data, price: '' }, { allowHours: true, allowPrice: true }).price).toBe(
-			undefined
+			null
 		);
 	});
 
