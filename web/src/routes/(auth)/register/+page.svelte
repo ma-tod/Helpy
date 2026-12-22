@@ -61,6 +61,8 @@
 			<Alert tone="error" title={m.register_not_allowed_title()}>
 				{m.register_not_allowed_text()}
 			</Alert>
+		{:else if $message === 'too_many'}
+			<Alert tone="error" title={m.too_many_title()}>{m.too_many_text()}</Alert>
 		{:else if hasErrors}
 			<Alert tone="error" title={m.register_errors_title()} />
 		{/if}

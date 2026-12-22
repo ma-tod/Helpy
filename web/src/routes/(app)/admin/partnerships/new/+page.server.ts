@@ -51,7 +51,9 @@ export const actions: Actions = {
 			body: {
 				student_id,
 				member_id,
-				subjects: subject_ids.map((subject_id, i) => ({ subject_id, hours: hours[i] }))
+				subjects: subject_ids.map((subject_id, i) => ({ subject_id, hours: hours[i] })),
+				// The text for the tutor's mail comes with step 4 of the email plan.
+				member_message: ''
 			}
 		});
 		if (!data) {

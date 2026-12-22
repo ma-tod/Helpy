@@ -17,6 +17,14 @@ export const loginSchema = z.object({
 
 export const tosSchema = z.object({ tos });
 
+export const emailSchema = z.object({ email });
+
+/** A new password with the token from the mailed link. */
+export const resetPasswordSchema = z.object({
+	token: z.string(),
+	password: z.string().min(PASSWORD_MIN, message('password_short'))
+});
+
 export const REGISTER_ROLES = ['member', 'user', 'teacher'] as const;
 
 export interface RegisterOptions {

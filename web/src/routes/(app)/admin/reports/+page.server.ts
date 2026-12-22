@@ -43,7 +43,8 @@ export const actions: Actions = {
 			'/api/v1/partnership-drafts/{draft_id}/accept',
 			{
 				params: { path: { draft_id: text('id') } },
-				body: choice === 'new' ? {} : { student_id }
+				// The text for the tutor's mail comes with step 4 of the email plan.
+				body: choice === 'new' ? { member_message: '' } : { student_id, member_message: '' }
 			}
 		);
 		if (response.ok) return { done: 'accept' };

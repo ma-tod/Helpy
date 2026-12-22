@@ -7,6 +7,7 @@ import {
 	newParent,
 	PASSWORD,
 	publicRequest,
+	registered,
 	subjectId
 } from './helpers';
 import { expect, test } from './test';
@@ -15,14 +16,12 @@ test('admin finds tutors by status and search', async ({ page }) => {
 	// Names of their own, so accounts of other tests don't get in the way.
 	const run = uniqueRun();
 	const waiting = uniqueEmail('waiting');
-	await api('POST', '/accounts/register', {
+	await registered({
 		privileges: 'member',
 		name: `Tom ${run}`,
 		email: waiting,
-		password: PASSWORD,
 		gender: 'male',
-		year: 10,
-		tos_agreed: true
+		year: 10
 	});
 	const aylin = await newMember(`Aylin ${run}`);
 	await api('PATCH', '/accounts/me', { subjects: [await subjectId('Maths')] }, aylin.token);
@@ -148,16 +147,14 @@ test('a tutor with many subjects: the first three and how many more', async ({ p
 test('admin declines a tutor, approves them after all and keeps notes', async ({ page }) => {
 	const run = uniqueRun();
 	const email = uniqueEmail('applicant');
-	const { id } = await api<{ id: string }>('POST', '/accounts/register', {
+	const id = await registered({
 		privileges: 'member',
 		name: `Tom ${run}`,
 		email,
-		password: PASSWORD,
 		gender: 'male',
 		year: 10,
 		subjects: [await subjectId('Maths')],
-		application: 'I like explaining things.',
-		tos_agreed: true
+		application: 'I like explaining things.'
 	});
 	await logIn(page, e2eAdmin.email, e2eAdmin.password);
 	await page.goto(`/admin/tutors?q=${run}`);
@@ -202,13 +199,11 @@ test('admin declines a tutor, approves them after all and keeps notes', async ({
 });
 
 test('two admins: the later decision is refused', async ({ page }) => {
-	const { id } = await api<{ id: string }>('POST', '/accounts/register', {
+	const id = await registered({
 		privileges: 'teacher',
 		name: 'Petra Vogel',
 		email: uniqueEmail('teacher'),
-		password: PASSWORD,
-		gender: 'female',
-		tos_agreed: true
+		gender: 'female'
 	});
 	await logIn(page, e2eAdmin.email, e2eAdmin.password);
 	await page.goto(`/admin/accounts/${id}`);

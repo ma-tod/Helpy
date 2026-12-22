@@ -125,6 +125,14 @@
 					{m.login_register()}
 				</a>
 			</p>
+			<p>
+				<a
+					href={resolve('/(auth)/verify/resend')}
+					class="text-muted-foreground underline underline-offset-2"
+				>
+					{m.login_resend()}
+				</a>
+			</p>
 		</div>
 	</main>
 </div>

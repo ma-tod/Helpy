@@ -12,7 +12,15 @@ declare global {
 		}
 		namespace Superforms {
 			/** Form-wide problems (`message(form, ...)`); the page shows them as an alert. */
-			type Message = 'not_allowed' | 'credentials' | 'changed' | 'closed' | 'saved';
+			type Message =
+				| 'not_allowed'
+				| 'credentials'
+				| 'changed'
+				| 'closed'
+				| 'saved'
+				| 'sent'
+				| 'too_many'
+				| 'invalid_link';
 		}
 	}
 }

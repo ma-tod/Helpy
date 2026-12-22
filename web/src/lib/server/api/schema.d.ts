@@ -49,9 +49,86 @@ export interface paths {
         put?: never;
         /**
          * Register
-         * @description Public self-signup. Members/teachers/outside users start as pending until an admin approves them.
+         * @description Public self-signup. Answers the same whether the address is taken or not, so nobody can find out which addresses
+         *     have an account - the mail tells the holder (a confirmation link, or that they have an account already).
+         *     Every new account starts pending with an unconfirmed address: confirming it approves users with a school address,
+         *     everyone else waits for an admin.
          */
         post: operations["register_api_v1_accounts_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Email
+         * @description Confirms the address with the token from the mailed link. Opening the link again later still succeeds.
+         */
+        post: operations["verify_email_api_v1_accounts_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/verify/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend Verification
+         * @description Sends a new confirmation link. Answers the same whether the address has an account or not.
+         */
+        post: operations["resend_verification_api_v1_accounts_verify_resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Password Reset */
+        post: operations["request_password_reset_api_v1_accounts_password_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/password-reset/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Password Reset */
+        post: operations["confirm_password_reset_api_v1_accounts_password_reset_confirm_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -68,7 +145,10 @@ export interface paths {
         /** List Accounts */
         get: operations["list_accounts_api_v1_accounts_get"];
         put?: never;
-        /** Create Account */
+        /**
+         * Create Account
+         * @description Admins create approved accounts with a confirmed address.
+         */
         post: operations["create_account_api_v1_accounts_post"];
         delete?: never;
         options?: never;
@@ -223,6 +303,27 @@ export interface paths {
          * @description Closes the request by hand, for good. Offers still in play are declined, partnerships go on.
          */
         post: operations["close_api_v1_requests__request_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requests/{request_id}/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remind
+         * @description Reminds the tutors about this request now (those it suits, without an offer in play on it). Doesn't count
+         *     towards `reminder_max_count`, and works with automatic reminders switched off too.
+         */
+        post: operations["remind_api_v1_requests__request_id__remind_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -410,7 +511,8 @@ export interface paths {
         put?: never;
         /**
          * Forward Offer
-         * @description Admin approves the offer and passes it on to the request owner, who then accepts or declines it.
+         * @description Admin approves the offer and passes it on to the request owner, who then accepts or declines it. The optional
+         *     `member_message` is kept on the offer and mailed to the member once the owner accepts.
          */
         post: operations["forward_offer_api_v1_offers__offer_id__forward_post"];
         delete?: never;
@@ -430,7 +532,8 @@ export interface paths {
         put?: never;
         /**
          * Accept
-         * @description Creates a partnership from the offer - see services.offer.accept_offer for what happens to the request.
+         * @description Creates a partnership from the offer - see services.offer.accept_offer for what happens to the request. An admin
+         *     may give a `member_message` for the member's mail; without one, the text written when forwarding is sent.
          */
         post: operations["accept_api_v1_offers__offer_id__accept_post"];
         delete?: never;
@@ -685,6 +788,24 @@ export interface paths {
         patch: operations["update_feature_flags_api_v1_settings_feature_flags_patch"];
         trace?: never;
     };
+    "/api/v1/settings/legal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Legal Texts */
+        get: operations["get_legal_texts_api_v1_settings_legal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Legal Texts */
+        patch: operations["update_legal_texts_api_v1_settings_legal_patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -702,7 +823,10 @@ export interface components {
             public_bio?: string | null;
             /** Admin Info */
             admin_info?: string | null;
-            /** Year */
+            /**
+             * Year
+             * @description null: a tutor from outside the school
+             */
             year?: number | null;
             /** Subjects */
             subjects?: components["schemas"]["PydanticObjectId"][] | null;
@@ -748,6 +872,10 @@ export interface components {
             last_online: string;
             /** Tos Agreed */
             tos_agreed: boolean;
+            /** Tos Version */
+            tos_version: number | null;
+            /** Email Verified */
+            email_verified: boolean;
             /**
              * Created At
              * Format: date-time
@@ -777,7 +905,10 @@ export interface components {
             public_bio?: string | null;
             /** Admin Info */
             admin_info?: string | null;
-            /** Year */
+            /**
+             * Year
+             * @description null: a tutor from outside the school
+             */
             year?: number | null;
             /** Subjects */
             subjects?: components["schemas"]["PydanticObjectId"][] | null;
@@ -816,6 +947,11 @@ export interface components {
         DraftAccept: {
             /** @description an existing student to use; omitted = a new student is created from the draft */
             student_id?: components["schemas"]["PydanticObjectId"] | null;
+            /**
+             * Member Message
+             * @default
+             */
+            member_message: string;
         };
         /** DraftCreate */
         DraftCreate: {
@@ -887,6 +1023,19 @@ export interface components {
             /** Info */
             info?: string | null;
         };
+        /** EmailIn */
+        EmailIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+        };
+        /**
+         * EmailLanguage
+         * @enum {string}
+         */
+        EmailLanguage: "de" | "en";
         /** EventListOut */
         EventListOut: {
             /** Events */
@@ -895,8 +1044,8 @@ export interface components {
         /**
          * EventOut
          * @description `actor_id` is gated by the `show_event_actors` feature flag (admins always see it), so it's excluded in
-         *     `serialize` instead of via `restricted(...)`. Fields in `data.changes` the viewer may not see on the item itself
-         *     (e.g. a request's `admin_notes`) are dropped.
+         *     `serialize` instead of via `restricted(...)`. Fields the viewer may not see on the item itself (e.g. a request's
+         *     `admin_notes`) are dropped from `data.changes`, and from `data` itself (e.g. an offer's `member_message`).
          */
         EventOut: {
             id: components["schemas"]["PydanticObjectId"];
@@ -917,7 +1066,7 @@ export interface components {
          * @description `<item type>.<what happened>`
          * @enum {string}
          */
-        EventType: "request.created" | "request.updated" | "request.closed" | "request.deleted" | "request.seen_by_admin" | "offer.created" | "offer.updated" | "offer.forwarded" | "offer.accepted" | "offer.declined" | "offer.withdrawn" | "offer.resubmitted" | "offer.shrunk" | "offer.deleted" | "offer.seen_by_admin" | "partnership.created" | "partnership.subjects_changed" | "partnership.notes_changed" | "partnership.ended" | "partnership.deleted" | "draft.created" | "draft.updated" | "draft.accepted" | "draft.declined" | "draft.withdrawn" | "draft.deleted";
+        EventType: "request.created" | "request.updated" | "request.closed" | "request.deleted" | "request.seen_by_admin" | "request.reminded" | "offer.created" | "offer.updated" | "offer.forwarded" | "offer.accepted" | "offer.declined" | "offer.withdrawn" | "offer.resubmitted" | "offer.shrunk" | "offer.deleted" | "offer.seen_by_admin" | "partnership.created" | "partnership.subjects_changed" | "partnership.notes_changed" | "partnership.ended" | "partnership.deleted" | "draft.created" | "draft.updated" | "draft.accepted" | "draft.declined" | "draft.withdrawn" | "draft.deleted";
         /** FeatureFlagsOut */
         FeatureFlagsOut: {
             /** Allow Member Hours */
@@ -936,6 +1085,10 @@ export interface components {
             allow_teacher_accounts: boolean;
             /** Auto Reminders Enabled */
             auto_reminders_enabled: boolean;
+            /** Reminder Interval Days */
+            reminder_interval_days: number;
+            /** Reminder Max Count */
+            reminder_max_count: number | null;
             /** Event Visibility */
             event_visibility: {
                 [key: string]: components["schemas"]["Privileges"][];
@@ -944,6 +1097,12 @@ export interface components {
             show_event_actors: boolean;
             /** Lesson Minutes */
             lesson_minutes: number;
+            /** Min Year */
+            min_year: number;
+            /** Max Year */
+            max_year: number;
+            email_language: components["schemas"]["EmailLanguage"];
+            new_request_recipients: components["schemas"]["NewRequestRecipients"];
         };
         /**
          * FeatureFlagsUpdate
@@ -969,6 +1128,13 @@ export interface components {
             allow_teacher_accounts?: boolean | null;
             /** Auto Reminders Enabled */
             auto_reminders_enabled?: boolean | null;
+            /** Reminder Interval Days */
+            reminder_interval_days?: number | null;
+            /**
+             * Reminder Max Count
+             * @description null removes the limit
+             */
+            reminder_max_count?: number | null;
             /**
              * Event Visibility
              * @description replaces the whole mapping; event types left out become admin-only
@@ -983,6 +1149,18 @@ export interface components {
              * @description only affects new partnerships
              */
             lesson_minutes?: number | null;
+            /**
+             * Min Year
+             * @description only checked when a year is set
+             */
+            min_year?: number | null;
+            /**
+             * Max Year
+             * @description only checked when a year is set
+             */
+            max_year?: number | null;
+            email_language?: components["schemas"]["EmailLanguage"] | null;
+            new_request_recipients?: components["schemas"]["NewRequestRecipients"] | null;
         };
         /**
          * Gender
@@ -993,6 +1171,35 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** LegalTextsOut */
+        LegalTextsOut: {
+            /** Imprint */
+            imprint: string;
+            /** Privacy School */
+            privacy_school: string;
+            /** Terms School */
+            terms_school: string;
+            /** Terms Version */
+            terms_version: number;
+        };
+        /**
+         * LegalTextsUpdate
+         * @description Partial update. Admin-only. Changed `terms_school` raises the terms version.
+         */
+        LegalTextsUpdate: {
+            /** Imprint */
+            imprint?: string | null;
+            /** Privacy School */
+            privacy_school?: string | null;
+            /** Terms School */
+            terms_school?: string | null;
+            /**
+             * New Terms Version
+             * @description raise the terms version anyway, e.g. after the fixed platform terms changed with an update
+             * @default false
+             */
+            new_terms_version: boolean;
         };
         /** LoginIn */
         LoginIn: {
@@ -1026,8 +1233,11 @@ export interface components {
              * @enum {string}
              */
             privileges: "member";
-            /** Year */
-            year: number;
+            /**
+             * Year
+             * @description null for a tutor from outside the school, e.g. a former student
+             */
+            year: number | null;
             /** Subjects */
             subjects?: components["schemas"]["PydanticObjectId"][];
             /**
@@ -1035,6 +1245,14 @@ export interface components {
              * @default 0
              */
             price: number;
+        };
+        /** MemberMessageIn */
+        MemberMessageIn: {
+            /**
+             * Member Message
+             * @default
+             */
+            member_message: string;
         };
         /** MemberRegister */
         MemberRegister: {
@@ -1063,8 +1281,11 @@ export interface components {
              * @enum {string}
              */
             privileges: "member";
-            /** Year */
-            year: number;
+            /**
+             * Year
+             * @description null for a tutor from outside the school, e.g. a former student
+             */
+            year: number | null;
             /** Subjects */
             subjects?: components["schemas"]["PydanticObjectId"][];
             /**
@@ -1078,6 +1299,11 @@ export interface components {
              */
             application: string;
         };
+        /**
+         * NewRequestRecipients
+         * @enum {string}
+         */
+        NewRequestRecipients: "all" | "matching_subjects";
         /** OfferAcceptOut */
         OfferAcceptOut: {
             id: components["schemas"]["PydanticObjectId"];
@@ -1092,6 +1318,8 @@ export interface components {
             price: number | null;
             /** Additional Info */
             additional_info: string;
+            /** Member Message */
+            member_message: string;
             status: components["schemas"]["OfferStatus"];
             /**
              * Created At
@@ -1147,6 +1375,8 @@ export interface components {
             price: number | null;
             /** Additional Info */
             additional_info: string;
+            /** Member Message */
+            member_message: string;
             status: components["schemas"]["OfferStatus"];
             /**
              * Created At
@@ -1168,7 +1398,10 @@ export interface components {
         OfferUpdate: {
             /** Subjects */
             subjects?: components["schemas"]["OfferedSubjectIn"][] | null;
-            /** Price */
+            /**
+             * Price
+             * @description null removes the price
+             */
             price?: number | null;
             /** Additional Info */
             additional_info?: string | null;
@@ -1208,6 +1441,11 @@ export interface components {
             member_id: components["schemas"]["PydanticObjectId"];
             /** Subjects */
             subjects: components["schemas"]["PartnershipSubjectIn"][];
+            /**
+             * Member Message
+             * @default
+             */
+            member_message: string;
         };
         /** PartnershipEnd */
         PartnershipEnd: {
@@ -1303,6 +1541,13 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** PasswordResetIn */
+        PasswordResetIn: {
+            /** Token */
+            token: string;
+            /** Password */
+            password: string;
+        };
         /**
          * Privileges
          * @enum {string}
@@ -1323,6 +1568,10 @@ export interface components {
             allow_member_price: boolean;
             /** Lesson Minutes */
             lesson_minutes: number;
+            /** Min Year */
+            min_year: number;
+            /** Max Year */
+            max_year: number;
         };
         /** @example 5eb7cf5a86d9755df3a6c593 */
         PydanticObjectId: string;
@@ -1351,6 +1600,11 @@ export interface components {
         RequestOut: {
             id: components["schemas"]["PydanticObjectId"];
             student_id: components["schemas"]["PydanticObjectId"];
+            /** Student Name */
+            student_name: string;
+            /** Student Year */
+            student_year: number;
+            student_gender: components["schemas"]["Gender"];
             /** Subjects */
             subjects: components["schemas"]["RequestedSubjectOut"][];
             visibility_status: components["schemas"]["RequestVisibility"];
@@ -1375,6 +1629,8 @@ export interface components {
             admin_notes: string;
             /** Last Notified At */
             last_notified_at: string | null;
+            /** Reminder Count */
+            reminder_count: number;
         };
         /**
          * RequestUpdate
@@ -1552,6 +1808,14 @@ export interface components {
             /** Subjects */
             subjects?: components["schemas"]["PydanticObjectId"][];
         };
+        /**
+         * TokenIn
+         * @description The token from a mailed link.
+         */
+        TokenIn: {
+            /** Token */
+            token: string;
+        };
         /** TokenOut */
         TokenOut: {
             /** Access Token */
@@ -1622,6 +1886,11 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VerificationOut */
+        VerificationOut: {
+            /** Approved */
+            approved: boolean;
         };
     };
     responses: never;
@@ -1699,13 +1968,137 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            201: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AccountOut"];
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    verify_email_api_v1_accounts_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_verification_api_v1_accounts_verify_resend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_password_reset_api_v1_accounts_password_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_password_reset_api_v1_accounts_password_reset_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -2189,6 +2582,37 @@ export interface operations {
                 "application/json": components["schemas"]["RequestClose"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remind_api_v1_requests__request_id__remind_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -2721,7 +3145,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MemberMessageIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2752,7 +3180,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MemberMessageIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -3350,6 +3782,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeatureFlagsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_legal_texts_api_v1_settings_legal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalTextsOut"];
+                };
+            };
+        };
+    };
+    update_legal_texts_api_v1_settings_legal_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LegalTextsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalTextsOut"];
                 };
             };
             /** @description Validation Error */

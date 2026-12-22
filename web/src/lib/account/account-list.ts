@@ -21,6 +21,8 @@ export function toAccountRow(a: Account) {
 		id: a.id,
 		name: a.name,
 		email: a.email ?? '',
+		/** Until the holder opens the link in the mail. */
+		emailConfirmed: a.email_verified ?? true,
 		role: a.privileges,
 		/** Tutors only. */
 		year: a.year ?? null,

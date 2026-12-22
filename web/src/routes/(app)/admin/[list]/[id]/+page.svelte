@@ -22,7 +22,10 @@
 
 	const facts = $derived([
 		{ label: m.accounts_role(), value: roleLabel[p.role]() },
-		{ label: m.profile_email(), value: p.email },
+		{
+			label: m.profile_email(),
+			value: p.emailConfirmed ? p.email : `${p.email} (${m.account_email_unconfirmed()})`
+		},
 		{ label: m.field_gender(), value: genderLabels[p.gender]() },
 		...(p.year !== null ? [{ label: m.field_year(), value: m.year_option({ year: p.year }) }] : []),
 		...(p.subjects ? [{ label: m.nav_subjects(), value: p.subjects.join(', ') || '–' }] : []),

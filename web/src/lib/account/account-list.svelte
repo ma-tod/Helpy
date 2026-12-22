@@ -68,7 +68,12 @@
 			</span>
 		{/if}
 	</span>
-	<span class="break-all text-muted-foreground">{account.email}</span>
+	<span class="break-all text-muted-foreground">
+		{account.email}
+		{#if !account.emailConfirmed}
+			<span class="block text-sm">{m.account_email_unconfirmed()}</span>
+		{/if}
+	</span>
 {/snippet}
 
 {#snippet open(account: AccountRow)}

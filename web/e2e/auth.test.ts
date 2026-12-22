@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { e2eAdmin } from '../playwright.config';
-import { adminToken, api, SCHOOL_DOMAIN, uniqueEmail } from './api';
+import { adminToken, api, mailedToken, SCHOOL_DOMAIN, uniqueEmail } from './api';
 import { expect, test } from './test';
 
 const PASSWORD = 'e2e-password-123';
@@ -31,14 +31,23 @@ test('app pages need a login and lead back to where you wanted to go', async ({ 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Hi, /);
 });
 
-test('school address: registered, logged in right away, then logged out', async ({ page }) => {
+test('school address: registered, confirmed, then logged in and out', async ({ page }) => {
+	const email = uniqueEmail('parent', SCHOOL_DOMAIN);
 	await page.goto('/register');
 	await page.getByText('Find tutoring').click();
 	await expect(page.getByLabel('School year')).toBeHidden();
-	await fillAboutYou(page, uniqueEmail('parent', SCHOOL_DOMAIN));
+	await fillAboutYou(page, email);
 	await page.getByLabel('I agree to the terms of use.').check();
 	await page.getByRole('button', { name: 'Create account' }).click();
 
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Almost done');
+	await expect(page.getByText(`We've sent a link to ${email}.`)).toBeVisible();
+
+	// The link from the mail.
+	await page.goto(`/verify?token=${mailedToken(email, 'verify_email')}`);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText("You're ready to go");
+	await page.getByRole('link', { name: 'Log in' }).click();
+	await logIn(page, email);
 	await expect(page).toHaveURL('/');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hi, Jonas');
 
@@ -48,7 +57,7 @@ test('school address: registered, logged in right away, then logged out', async 
 	await expect(page).toHaveURL(/\/login/);
 });
 
-test('tutor waits for approval and cannot log in yet', async ({ page }) => {
+test('tutor confirms the address, then waits for approval', async ({ page }) => {
 	const email = uniqueEmail('tutor');
 	await page.goto('/register');
 	await fillAboutYou(page, email);
@@ -58,25 +67,47 @@ test('tutor waits for approval and cannot log in yet', async ({ page }) => {
 	await page.getByLabel('Your application (optional)').fill('I am in 11b and good at maths.');
 	await page.getByLabel('I agree to the terms of use.').check();
 	await page.getByRole('button', { name: 'Create account' }).click();
-
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Almost done');
-	await expect(page.getByText(email)).toBeVisible();
 
-	// The application reaches the school (admins only).
+	// The application reaches the school (admins only), the address isn't confirmed yet.
 	const token = await adminToken();
-	const { accounts } = await api<{ accounts: { email: string; application: string }[] }>(
-		'GET',
-		'/accounts?approval_status=pending',
-		undefined,
-		token
-	);
-	expect(accounts.find((a) => a.email === email)?.application).toBe(
-		'I am in 11b and good at maths.'
-	);
+	const { accounts } = await api<{
+		accounts: { email: string; application: string; email_verified: boolean }[];
+	}>('GET', '/accounts?approval_status=pending', undefined, token);
+	const account = accounts.find((a) => a.email === email);
+	expect(account?.application).toBe('I am in 11b and good at maths.');
+	expect(account?.email_verified).toBe(false);
 
-	await page.getByRole('link', { name: 'Go to login' }).click();
+	await page.goto(`/verify?token=${mailedToken(email, 'verify_email')}`);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Email address confirmed');
+	await page.getByRole('link', { name: 'Back to login' }).click();
 	await logIn(page, email);
-	await expect(page.getByRole('alert')).toContainText("isn't approved yet");
+	await expect(page.getByRole('alert')).toContainText("isn't ready yet");
+});
+
+test('a broken link offers a new one, sent to any address alike', async ({ page }) => {
+	await page.goto('/verify?token=not-a-real-token');
+	await expect(page.getByRole('alert')).toContainText("This link doesn't work (any more)");
+	await page.getByRole('link', { name: 'Send the confirmation link again' }).click();
+
+	await page.getByLabel('Email address').fill('nobody@outside.example.com');
+	await page.getByRole('button', { name: 'Send link' }).click();
+	await expect(page.getByRole('status')).toContainText(
+		'If there is an account with nobody@outside.example.com'
+	);
+});
+
+test('"send again" right after registering', async ({ page }) => {
+	const email = uniqueEmail('again', SCHOOL_DOMAIN);
+	await page.goto('/register');
+	await page.getByText('Find tutoring').click();
+	await fillAboutYou(page, email);
+	await page.getByLabel('I agree to the terms of use.').check();
+	await page.getByRole('button', { name: 'Create account' }).click();
+	await page.getByRole('button', { name: 'Send again' }).click();
+
+	await expect(page).toHaveURL('/verify/resend');
+	await expect(page.getByRole('status')).toContainText(`If there is an account with ${email}`);
 });
 
 test('registration keeps the input and marks the problems', async ({ page }) => {
@@ -103,12 +134,11 @@ test('registration keeps the input and marks the problems', async ({ page }) => 
 	await expect(page.getByText('Find tutoring')).toBeVisible();
 	await expect(page.getByLabel('School year')).toBeHidden();
 
+	// A taken address looks like any other: the mail tells its holder.
 	await page.getByLabel('Password').fill(PASSWORD);
 	await page.getByLabel('I agree to the terms of use.').check();
 	await page.getByRole('button', { name: 'Create account' }).click();
-	await expect(page.getByLabel('Email address')).toHaveAccessibleDescription(
-		/already is an account/
-	);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Almost done');
 });
 
 test('account created by an admin has to accept the terms first', async ({ page }) => {

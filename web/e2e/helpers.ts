@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { adminToken, api, SCHOOL_DOMAIN, uniqueEmail } from './api';
+import { adminToken, api, mailedToken, SCHOOL_DOMAIN, uniqueEmail } from './api';
 
 export const PASSWORD = 'e2e-password-123';
 
@@ -13,17 +13,26 @@ export async function logIn(page: Page, email: string, password = PASSWORD) {
 	await expect(page).toHaveURL(/^[^/]+\/\/[^/]+\/(admin)?$/);
 }
 
-/** A parent account (school address, so approved right away) and its access token for test data. */
+/**
+ * Registers as the form does and confirms the address, as opening the mailed link would. Returns the account's id
+ * (the API doesn't tell on registering).
+ */
+export async function registered(body: Record<string, unknown> & { email: string }) {
+	await api('POST', '/accounts/register', { password: PASSWORD, tos_agreed: true, ...body });
+	await api('POST', '/accounts/verify', { token: mailedToken(body.email, 'verify_email') });
+	const { accounts } = await api<{ accounts: { id: string; email: string }[] }>(
+		'GET',
+		'/accounts',
+		undefined,
+		await adminToken()
+	);
+	return accounts.find((a) => a.email === body.email)!.id;
+}
+
+/** A parent account (school address, so approved once confirmed) and its access token for test data. */
 export async function newParent(name = 'Sabine Krüger') {
 	const email = uniqueEmail('parent', SCHOOL_DOMAIN);
-	await api('POST', '/accounts/register', {
-		privileges: 'user',
-		name,
-		email,
-		password: PASSWORD,
-		gender: 'female',
-		tos_agreed: true
-	});
+	await registered({ privileges: 'user', name, email, gender: 'female' });
 	const { access_token } = await api<{ access_token: string }>('POST', '/auth/login', {
 		email,
 		password: PASSWORD
