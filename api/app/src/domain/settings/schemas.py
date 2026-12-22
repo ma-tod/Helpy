@@ -2,6 +2,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.src.domain.data.email_language import EmailLanguage
 from app.src.domain.data.event_type import EventType
+from app.src.domain.data.new_request_recipients import NewRequestRecipients
 from app.src.domain.data.privileges import Privileges
 from app.src.domain.settings.models import FeatureFlags
 
@@ -19,6 +20,7 @@ class FeatureFlagsOut(BaseModel):
     show_event_actors: bool
     lesson_minutes: int
     email_language: EmailLanguage
+    new_request_recipients: NewRequestRecipients
 
     @staticmethod
     def from_flags(flags: FeatureFlags) -> "FeatureFlagsOut":
@@ -58,6 +60,7 @@ class FeatureFlagsUpdate(BaseModel):
     show_event_actors: bool | None = None
     lesson_minutes: int | None = Field(default=None, ge=15, le=120, description="only affects new partnerships")
     email_language: EmailLanguage | None = None
+    new_request_recipients: NewRequestRecipients | None = None
 
     @field_validator("outside_account_email_domains")
     @classmethod

@@ -121,6 +121,9 @@ async def test_list_requests_scopes_visibility_for_non_admin(client):
     listed = (await client.get("/requests", headers=_auth(member))).json()["requests"]
     assert [r["id"] for r in listed] == [public_by_b["id"]]
     assert "student_id" not in listed[0]
+    # Year and gender let tutors see whether a request suits them.
+    assert listed[0]["student_year"] == 5
+    assert listed[0]["student_gender"] == account_b.gender
 
 
 async def test_list_requests_admin_sees_everything(client):

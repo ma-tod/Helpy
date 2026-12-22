@@ -3,7 +3,7 @@ from typing import Any
 from beanie import PydanticObjectId
 from beanie.exceptions import RevisionIdWasChanged
 from beanie.operators import And, Or
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from starlette.status import (
     HTTP_200_OK,
     HTTP_201_CREATED,
@@ -22,6 +22,7 @@ from app.src.domain.data.visibility_status import RequestVisibility
 from app.src.domain.event.schemas import EventListOut
 from app.src.domain.offer.models import Offer, OfferedSubject
 from app.src.domain.offer.schemas import (
+    MemberMessageIn,
     OfferAcceptOut,
     OfferCreate,
     OfferedSubjectIn,
@@ -33,12 +34,14 @@ from app.src.domain.request.models import Request
 from app.src.domain.settings.models import FeatureFlags
 from app.src.services.auth.dependency import get_account, get_admin_acc
 from app.src.services.events import diff, record_changes, record_event, record_seen_by_admin, timeline
+from app.src.services.notifications import notify_offer_created, notify_offer_forwarded, notify_offers_changed
 from app.src.services.offer import accept_offer
 from resources.strings import (
     ACTIVE_OFFER_EXISTS,
     CANNOT_OFFER_ON_OWN_REQUEST,
     DUPLICATE_OFFERED_SUBJECT,
     MEMBER_HOURS_DISABLED,
+    MEMBER_MESSAGE_ONLY_FOR_ADMINS,
     MEMBER_PRICE_DISABLED,
     NOT_ALLOWED_TO_RESPOND_TO_OFFER,
     NOT_YOUR_OFFER,
@@ -143,7 +146,9 @@ def _can_respond(offer: Offer, request: Request, account: Account) -> bool:
 
 
 @router.post("", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: _OFFER_RESPONSE})
-async def create_offer(payload: OfferCreate, account: Account = Depends(get_account)) -> dict[str, Any]:
+async def create_offer(
+    payload: OfferCreate, background_tasks: BackgroundTasks, account: Account = Depends(get_account)
+) -> dict[str, Any]:
     if account.privileges != Privileges.MEMBER:
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=ONLY_MEMBERS_CAN_OFFER)
 
@@ -165,6 +170,7 @@ async def create_offer(payload: OfferCreate, account: Account = Depends(get_acco
         additional_info=payload.additional_info,
     ).insert()
     await record_event(EventType.OFFER_CREATED, offer.id, account)
+    await notify_offer_created(offer, account, background_tasks)
     return await _serialize(offer, request, account)
 
 
@@ -260,7 +266,9 @@ async def withdraw_offer(offer_id: PydanticObjectId, account: Account = Depends(
 @router.post(
     "/{offer_id}/resubmit", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _OFFER_RESPONSE}
 )
-async def resubmit_offer(offer_id: PydanticObjectId, account: Account = Depends(get_account)) -> dict[str, Any]:
+async def resubmit_offer(
+    offer_id: PydanticObjectId, background_tasks: BackgroundTasks, account: Account = Depends(get_account)
+) -> dict[str, Any]:
     """
     Puts the member's withdrawn offer back into play as `pending` (an admin reviews it again). Hours given to
     others in the meantime are taken off it, like for competing offers on accept; 409 if nothing is left.
@@ -287,14 +295,23 @@ async def resubmit_offer(offer_id: PydanticObjectId, account: Account = Depends(
     # Only what it was shrunk to - the status change is what the event itself says.
     changes = {k: v for k, v in diff(before, OfferOut.snapshot(offer)).items() if k not in {"status", "responded_at"}}
     await record_event(EventType.OFFER_RESUBMITTED, offer.id, account, {"changes": changes} if changes else None)
+    await notify_offer_created(offer, account, background_tasks, resubmitted=True)
     return await _serialize(offer, request, account)
 
 
 @router.post(
     "/{offer_id}/forward", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _OFFER_RESPONSE}
 )
-async def forward_offer(offer_id: PydanticObjectId, admin: Account = Depends(get_admin_acc)) -> dict[str, Any]:
-    """Admin approves the offer and passes it on to the request owner, who then accepts or declines it."""
+async def forward_offer(
+    offer_id: PydanticObjectId,
+    background_tasks: BackgroundTasks,
+    payload: MemberMessageIn | None = None,
+    admin: Account = Depends(get_admin_acc),
+) -> dict[str, Any]:
+    """
+    Admin approves the offer and passes it on to the request owner, who then accepts or declines it. The optional
+    `member_message` is kept on the offer and mailed to the member once the owner accepts.
+    """
     offer, request = await _get_visible_or_404(offer_id, admin)
     _require_status(offer, OfferStatus.PENDING)
     _require_open(request)
@@ -306,9 +323,14 @@ async def forward_offer(offer_id: PydanticObjectId, admin: Account = Depends(get
     if owner.deleted:
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=REQUEST_OWNER_DELETED)
 
+    member_message = payload.member_message if payload is not None else ""
     offer.status = OfferStatus.FORWARDED
+    offer.member_message = member_message
     await offer.save()
-    await record_event(EventType.OFFER_FORWARDED, offer.id, admin)
+    await record_event(
+        EventType.OFFER_FORWARDED, offer.id, admin, {"member_message": member_message} if member_message else None
+    )
+    await notify_offer_forwarded(request, background_tasks)
     return await _serialize(offer, request, admin)
 
 
@@ -318,16 +340,29 @@ async def forward_offer(offer_id: PydanticObjectId, admin: Account = Depends(get
     status_code=HTTP_200_OK,
     responses={HTTP_200_OK: {"model": OfferAcceptOut}},
 )
-async def accept(offer_id: PydanticObjectId, account: Account = Depends(get_account)) -> dict[str, Any]:
-    """Creates a partnership from the offer - see services.offer.accept_offer for what happens to the request."""
+async def accept(
+    offer_id: PydanticObjectId,
+    background_tasks: BackgroundTasks,
+    payload: MemberMessageIn | None = None,
+    account: Account = Depends(get_account),
+) -> dict[str, Any]:
+    """
+    Creates a partnership from the offer - see services.offer.accept_offer for what happens to the request. An admin
+    may give a `member_message` for the member's mail; without one, the text written when forwarding is sent.
+    """
     offer, request = await _get_visible_or_404(offer_id, account)
     if not _can_respond(offer, request, account):
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_RESPOND_TO_OFFER)
+    member_message = payload.member_message if payload is not None else ""
+    if member_message and not account.isAdmin:
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=MEMBER_MESSAGE_ONLY_FOR_ADMINS)
     _require_status(offer, *Offer.ACTIVE_STATUSES)
     _require_open(request)
 
     try:
-        partnership = await accept_offer(offer, request, accepted_by=account)
+        partnership = await accept_offer(
+            offer, request, account, background_tasks, member_message or offer.member_message
+        )
     except ValueError as err:
         raise HTTPException(status_code=HTTP_409_CONFLICT, detail=OFFER_NO_LONGER_FITS.format(reason=err)) from err
     except RevisionIdWasChanged as err:
@@ -338,7 +373,9 @@ async def accept(offer_id: PydanticObjectId, account: Account = Depends(get_acco
 @router.post(
     "/{offer_id}/decline", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _OFFER_RESPONSE}
 )
-async def decline(offer_id: PydanticObjectId, account: Account = Depends(get_account)) -> dict[str, Any]:
+async def decline(
+    offer_id: PydanticObjectId, background_tasks: BackgroundTasks, account: Account = Depends(get_account)
+) -> dict[str, Any]:
     offer, request = await _get_visible_or_404(offer_id, account)
     if not _can_respond(offer, request, account):
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_RESPOND_TO_OFFER)
@@ -348,4 +385,5 @@ async def decline(offer_id: PydanticObjectId, account: Account = Depends(get_acc
     offer.responded_at = utc_now()
     await offer.save()
     await record_event(EventType.OFFER_DECLINED, offer.id, account)
+    await notify_offers_changed([offer], background_tasks)
     return await _serialize(offer, request, account)

@@ -34,6 +34,8 @@ class DraftAccept(BaseModel):
     student_id: PydanticObjectId | None = Field(
         default=None, description="an existing student to use; omitted = a new student is created from the draft"
     )
+    # The admin's text for the member, mailed with the new partnership.
+    member_message: str = Field(default="", max_length=2000)
 
 
 class DraftOut(BaseModel):

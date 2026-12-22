@@ -4,7 +4,8 @@ import pytest
 
 from app.config import MAIL_SETTINGS
 from app.src.domain.data.email_language import EmailLanguage
-from app.src.services.mail import Action, accounts, render, send_mail, sender, website_link
+from app.src.domain.data.gender import Gender
+from app.src.services.mail import Action, accounts, notifications, render, send_mail, send_mails, sender, website_link
 
 # The real delivery, taken before the autouse `outbox` fixture replaces it.
 real_deliver = sender._deliver
@@ -15,6 +16,7 @@ class FakeSMTP:
 
     instances: list["FakeSMTP"] = []
     fail_with: Exception | None = None
+    refused: set[str] = set()
 
     def __init__(self, host, port, timeout=None, context=None):
         self.host, self.port, self.context = host, port, context
@@ -37,13 +39,15 @@ class FakeSMTP:
     def send_message(self, message):
         if FakeSMTP.fail_with is not None:
             raise FakeSMTP.fail_with
+        if message["To"] in FakeSMTP.refused:
+            raise smtplib.SMTPRecipientsRefused({message["To"]: (550, b"no such user")})
         self.sent.append(message)
 
 
 @pytest.fixture
 def smtp(monkeypatch):
     """Puts the real delivery back (instead of the outbox) and swaps in FakeSMTP for both connection types."""
-    FakeSMTP.instances, FakeSMTP.fail_with = [], None
+    FakeSMTP.instances, FakeSMTP.fail_with, FakeSMTP.refused = [], None, set()
     monkeypatch.setattr(sender, "_deliver", real_deliver)
     monkeypatch.setattr(MAIL_SETTINGS, "smtp_host", "mail.example.com")
     monkeypatch.setattr(MAIL_SETTINGS, "smtp_port", 587)
@@ -103,6 +107,19 @@ async def test_sending_errors_are_swallowed(smtp, error):
     await send_mail("a@example.com", "Hello", "text", "<p>html</p>")  # must not raise
 
 
+async def test_sends_many_mails_over_one_connection_past_a_refused_recipient(smtp):
+    smtp.refused = {"b@example.com"}
+    await send_mails([(f"{name}@example.com", "Hello", "text", "<p>html</p>") for name in ("a", "b", "c")])
+
+    [connection] = smtp.instances
+    assert [m["To"] for m in connection.sent] == ["a@example.com", "c@example.com"]
+
+
+async def test_no_connection_without_mails(smtp):
+    await send_mails([])
+    assert smtp.instances == []
+
+
 def test_website_link_joins_paths(monkeypatch):
     monkeypatch.setattr(MAIL_SETTINGS, "website_url", "https://helpy.school.de/")
     assert website_link("/verify?token=abc") == "https://helpy.school.de/verify?token=abc"
@@ -147,3 +164,43 @@ def test_account_mails_exist_in_every_language(build, language):
     assert subject and subject in text
     assert "Mira" in text and "Mira" in html
     assert f'<html lang="{language}">' in html
+
+
+@pytest.mark.parametrize("language", list(EmailLanguage))
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda language: notifications.request_published_mail(language, "Mira", 7, Gender.FEMALE, [("Math", 2)]),
+        lambda language: notifications.request_created_mail(language, "Mira", "Sabine", "r1"),
+        lambda language: notifications.offer_created_mail(language, "Mira", "Jonas", "r1", resubmitted=False),
+        lambda language: notifications.offer_created_mail(language, "Mira", "Jonas", "r1", resubmitted=True),
+        lambda language: notifications.offer_forwarded_mail(language, "Mira", "Emil"),
+        lambda language: notifications.partnership_mail(language, "Mira", "Emil", "/p/1", True, "Mondays\nat 3"),
+        lambda language: notifications.partnership_mail(language, "Mira", "Emil", "/p/1", False),
+        lambda language: notifications.offer_changed_mail(language, "Mira", "o1"),
+        lambda language: notifications.offer_deleted_mail(language, "Mira"),
+    ],
+)
+def test_notification_mails_exist_in_every_language(build, language):
+    subject, text, html = build(language)
+    assert subject and subject in text
+    assert "Mira" in text and "Mira" in html
+    assert f'<html lang="{language}">' in html
+
+
+@pytest.mark.parametrize(
+    ("language", "gender", "expected"),
+    [
+        (
+            EmailLanguage.DE,
+            Gender.MALE,
+            "für einen Jungen aus Jahrgang 7: Math (1 Stunde pro Woche), Latin (1,5 Stunden pro Woche).",
+        ),
+        (EmailLanguage.DE, Gender.DIVERSE, "für eine Person aus Jahrgang 7"),
+        (EmailLanguage.EN, Gender.FEMALE, "for a girl in year 7: Math (1 hour a week), Latin (1.5 hours a week)."),
+    ],
+)
+def test_request_published_mail_says_who_and_what(language, gender, expected):
+    subject, text, _ = notifications.request_published_mail(language, "Mira", 7, gender, [("Math", 1), ("Latin", 1.5)])
+    assert expected in text
+    assert "Math, Latin" in subject and "7" in subject

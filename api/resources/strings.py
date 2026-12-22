@@ -43,6 +43,7 @@ OFFER_NO_LONGER_FITS = "the offer no longer fits the request: {reason}"
 REQUEST_OWNER_DELETED = "the request owner's account was deleted - accept or decline the offer directly"
 REQUEST_BY_ADMIN_NOT_FORWARDABLE = "the request was created by an admin - accept or decline the offer directly"
 NOT_ALLOWED_TO_RESPOND_TO_OFFER = "not allowed to accept or decline this offer"
+MEMBER_MESSAGE_ONLY_FOR_ADMINS = "only admins can write a message for the member"
 NOT_YOUR_OFFER = "this is not your offer"
 
 # Partnership strings

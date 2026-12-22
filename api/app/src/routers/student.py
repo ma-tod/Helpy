@@ -1,7 +1,7 @@
 from typing import Any
 
 from beanie import PydanticObjectId
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from starlette.status import HTTP_200_OK, HTTP_201_CREATED, HTTP_204_NO_CONTENT, HTTP_403_FORBIDDEN, HTTP_404_NOT_FOUND
 
 from app.src.domain.account.models import Account
@@ -10,6 +10,7 @@ from app.src.domain.student.models import Student
 from app.src.domain.student.schemas import StudentCreate, StudentListOut, StudentOut, StudentUpdate
 from app.src.services.auth.dependency import get_account
 from app.src.services.deletion import soft_delete_student
+from app.src.services.notifications import notify_offers_deleted
 from resources.strings import NOT_ALLOWED_TO_EDIT_ADMIN_FIELDS, STUDENT_NOT_FOUND
 
 router = APIRouter(prefix="/students", tags=["students"])
@@ -76,7 +77,10 @@ async def update_student(
 
 
 @router.delete("/{student_id}", status_code=HTTP_204_NO_CONTENT)
-async def delete_student(student_id: PydanticObjectId, account: Account = Depends(get_account)) -> None:
+async def delete_student(
+    student_id: PydanticObjectId, background_tasks: BackgroundTasks, account: Account = Depends(get_account)
+) -> None:
     """Soft-deletes the student together with its requests, their offers and all of its partnerships."""
     student = await _get_visible_or_404(student_id, account)
-    await soft_delete_student(student, actor=account)
+    offers = await soft_delete_student(student, actor=account)
+    await notify_offers_deleted(offers, background_tasks)

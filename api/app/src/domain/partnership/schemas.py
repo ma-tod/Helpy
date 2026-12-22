@@ -29,6 +29,7 @@ class PartnershipCreate(BaseModel):
     student_id: PydanticObjectId
     member_id: PydanticObjectId
     subjects: list[PartnershipSubjectIn] = Field(min_length=1)
+    member_message: str = Field(default="", max_length=2000)
 
 
 class PartnershipUpdate(BaseModel):

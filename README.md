@@ -118,6 +118,7 @@ Admins change these at runtime via `GET/PATCH /api/v1/settings/feature-flags`, n
 | `allow_member_price` | `true` | members may propose an hourly price |
 | `lesson_minutes` | `45` | how many minutes one tutoring hour stands for (15-120); running partnerships keep the value they started with |
 | `email_language` | `de` | language of every mail (`de` or `en`) |
+| `new_request_recipients` | `matching_subjects` | tutors mailed when a request is published: `all` approved ones, or only those with a requested subject |
 | `visible_contacts` | `false` | partnership parties see the student's and the student owner's email |
 | `allow_outside_accounts` | `false` | users outside the school (e.g. parents) may register, pending admin approval |
 | `outside_account_email_domains` | `[]` | mail domains whose users are approved automatically once they confirm their address, e.g. `["school.de"]` |

@@ -55,5 +55,5 @@ def outbox(monkeypatch) -> list[EmailMessage]:
     assert on them, e.g. `mail["To"]` or `mail.get_body(("plain",)).get_content()`."""
     mails: list[EmailMessage] = []
     monkeypatch.setattr(MAIL_SETTINGS, "send_emails", True)
-    monkeypatch.setattr(sender, "_deliver", mails.append)
+    monkeypatch.setattr(sender, "_deliver", mails.extend)
     return mails

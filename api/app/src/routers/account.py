@@ -48,6 +48,7 @@ from app.src.services.account import (
 from app.src.services.auth.dependency import get_account, get_account_without_tos_check, get_admin_acc
 from app.src.services.auth.password import get_password_hash, verify_password
 from app.src.services.deletion import soft_delete_account
+from app.src.services.notifications import notify_offers_deleted
 from resources.strings import (
     ACCOUNT_NOT_FOUND,
     APPROVAL_ALREADY_DECIDED,
@@ -269,6 +270,7 @@ async def update_account(
 @router.delete("/{account_id}", status_code=HTTP_204_NO_CONTENT)
 async def delete_account(
     account_id: PydanticObjectId,
+    background_tasks: BackgroundTasks,
     delete_students: list[PydanticObjectId] = Query(
         default=[], description="students of this account (created by it) to delete along with it, chosen in the UI"
     ),
@@ -294,4 +296,5 @@ async def delete_account(
             raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=STUDENT_NOT_FOUND)
         students.append(student)
 
-    await soft_delete_account(account, students, actor=viewer)
+    offers = await soft_delete_account(account, students, actor=viewer)
+    await notify_offers_deleted(offers, background_tasks)

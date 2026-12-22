@@ -36,7 +36,9 @@ def render(
     text_parts += ["--", footer, home]
     text = "\n".join(text_parts) + "\n"
 
-    body = "".join(f'<p style="margin:0 0 16px">{escape(paragraph)}</p>' for paragraph in paragraphs)
+    body = "".join(
+        f'<p style="margin:0 0 16px;white-space:pre-line">{escape(paragraph)}</p>' for paragraph in paragraphs
+    )
     if action is not None:
         body += (
             f'<p style="margin:24px 0"><a href="{escape(website_link(action.path))}" '

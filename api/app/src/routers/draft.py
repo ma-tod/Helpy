@@ -1,7 +1,7 @@
 from typing import Any
 
 from beanie import PydanticObjectId
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from starlette.status import HTTP_200_OK, HTTP_201_CREATED, HTTP_403_FORBIDDEN, HTTP_404_NOT_FOUND, HTTP_409_CONFLICT
 
 from app.src.domain.account.models import Account
@@ -18,6 +18,7 @@ from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
 from app.src.services.auth.dependency import get_account, get_admin_acc
 from app.src.services.events import caused_by, record_changes, record_event, timeline
+from app.src.services.notifications import notify_partnership_created
 from resources.strings import (
     DRAFT_NOT_FOUND,
     DRAFT_STATUS_CONFLICT,
@@ -140,7 +141,10 @@ async def decline_draft(draft_id: PydanticObjectId, admin: Account = Depends(get
 
 @router.post("/{draft_id}/accept", response_model=DraftOut, status_code=HTTP_200_OK)
 async def accept_draft(
-    draft_id: PydanticObjectId, payload: DraftAccept, admin: Account = Depends(get_admin_acc)
+    draft_id: PydanticObjectId,
+    payload: DraftAccept,
+    background_tasks: BackgroundTasks,
+    admin: Account = Depends(get_admin_acc),
 ) -> DraftOut:
     """
     Creates a partnership (origin `draft`) between the member and the student: the given existing student, or a
@@ -174,7 +178,10 @@ async def accept_draft(
     _respond(draft, DraftStatus.ACCEPTED, admin)
     draft.partnership = partnership
     await draft.save()
-    await record_event(EventType.DRAFT_ACCEPTED, draft.id, admin, {"partnership_id": str(partnership.id)})
+    accepted_data = {"partnership_id": str(partnership.id)}
+    if payload.member_message:
+        accepted_data["member_message"] = payload.member_message
+    await record_event(EventType.DRAFT_ACCEPTED, draft.id, admin, accepted_data)
     # The partnership doesn't link back to its draft - the event does.
     await record_event(
         EventType.PARTNERSHIP_CREATED,
@@ -182,4 +189,5 @@ async def accept_draft(
         admin,
         {"origin": partnership.origin, **caused_by(EventItemType.DRAFT, draft.id)},
     )
+    await notify_partnership_created(partnership, background_tasks, payload.member_message)
     return DraftOut.from_draft(draft)

@@ -2,7 +2,7 @@ from typing import Any
 
 from beanie import PydanticObjectId
 from beanie.operators import Or
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from starlette.status import (
     HTTP_200_OK,
     HTTP_201_CREATED,
@@ -33,6 +33,7 @@ from app.src.domain.student.models import Student
 from app.src.domain.visibility import hidden_fields
 from app.src.services.auth.dependency import get_account, get_admin_acc
 from app.src.services.events import record_changes, record_event, timeline
+from app.src.services.notifications import notify_partnership_created
 from resources.strings import (
     MEMBER_NOT_FOUND,
     PARTNERSHIP_NOT_ACTIVE,
@@ -125,7 +126,9 @@ async def list_partnerships(
 
 
 @router.post("", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: _PARTNERSHIP_RESPONSE})
-async def create_partnership(payload: PartnershipCreate, admin: Account = Depends(get_admin_acc)) -> dict[str, Any]:
+async def create_partnership(
+    payload: PartnershipCreate, background_tasks: BackgroundTasks, admin: Account = Depends(get_admin_acc)
+) -> dict[str, Any]:
     """Direct creation by an admin, without request/offer."""
     student = await Student.get(payload.student_id)
     if student is None or student.deleted:
@@ -148,7 +151,11 @@ async def create_partnership(payload: PartnershipCreate, admin: Account = Depend
         lesson_minutes=(await FeatureFlags.get_or_create()).lesson_minutes,
         created_by=admin,
     ).insert()
-    await record_event(EventType.PARTNERSHIP_CREATED, partnership.id, admin, {"origin": partnership.origin})
+    created_data = {"origin": partnership.origin}
+    if payload.member_message:
+        created_data["member_message"] = payload.member_message
+    await record_event(EventType.PARTNERSHIP_CREATED, partnership.id, admin, created_data)
+    await notify_partnership_created(partnership, background_tasks, payload.member_message)
     return await _serialize(partnership, admin)
 
 
@@ -171,6 +178,9 @@ async def get_partnership_events(
 ) -> dict[str, Any]:
     partnership = await _get_visible_or_404(partnership_id, account)
     hidden = hidden_fields(PartnershipOut, viewer=account.privileges)
+    # The admin's text for the tutor in `partnership.created` (direct creation) - not for the student's side.
+    if not account.isAdmin and not partnership.is_member(account):
+        hidden.add("member_message")
     return await timeline(EventItemType.PARTNERSHIP, partnership.id, account, hidden)
 
 

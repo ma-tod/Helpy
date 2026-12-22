@@ -3,6 +3,7 @@ from pydantic import Field
 
 from app.src.domain.data.email_language import EmailLanguage
 from app.src.domain.data.event_type import EventType
+from app.src.domain.data.new_request_recipients import NewRequestRecipients
 from app.src.domain.data.privileges import Privileges
 
 
@@ -49,6 +50,7 @@ class FeatureFlags(Document):
         description="how many minutes one tutoring hour stands for",
     )
     email_language: EmailLanguage = Field(default=EmailLanguage.DE)
+    new_request_recipients: NewRequestRecipients = Field(default=NewRequestRecipients.MATCHING_SUBJECTS)
 
     class Settings:
         name = "feature_flags"

@@ -24,7 +24,8 @@ def build_message(to: str, subject: str, text: str, html: str) -> EmailMessage:
     return message
 
 
-def _deliver(message: EmailMessage) -> None:
+def _deliver(messages: list[EmailMessage]) -> None:
+    # One connection for all.
     settings = MAIL_SETTINGS
     if settings.smtp_security == "ssl":
         smtp: smtplib.SMTP = smtplib.SMTP_SSL(
@@ -37,15 +38,29 @@ def _deliver(message: EmailMessage) -> None:
             smtp.starttls(context=ssl.create_default_context())
         if settings.smtp_user:
             smtp.login(settings.smtp_user, settings.smtp_password)
-        smtp.send_message(message)
+        for message in messages:
+            try:
+                smtp.send_message(message)
+            except (smtplib.SMTPRecipientsRefused, smtplib.SMTPResponseException):
+                logger.exception("Mail could not be sent", to=message["To"], subject=message["Subject"])
+
+
+Mail = tuple[str, str, str, str]  # to, subject, text, html
+
+
+async def send_mails(mails: list[Mail]) -> None:
+    """Sends the mails, or only logs them while `SEND_EMAILS` is off. Errors are logged, never raised."""
+    if not mails:
+        return
+    if not MAIL_SETTINGS.send_emails:
+        for to, subject, _, _ in mails:
+            logger.info("Mail not sent (SEND_EMAILS is off)", to=to, subject=subject)
+        return
+    try:
+        await asyncio.to_thread(_deliver, [build_message(*mail) for mail in mails])
+    except (smtplib.SMTPException, OSError):
+        logger.exception("Mails could not be sent", count=len(mails))
 
 
 async def send_mail(to: str, subject: str, text: str, html: str) -> None:
-    """Sends one mail, or only logs it while `SEND_EMAILS` is off. Errors are logged, never raised."""
-    if not MAIL_SETTINGS.send_emails:
-        logger.info("Mail not sent (SEND_EMAILS is off)", to=to, subject=subject)
-        return
-    try:
-        await asyncio.to_thread(_deliver, build_message(to, subject, text, html))
-    except (smtplib.SMTPException, OSError):
-        logger.exception("Mail could not be sent", to=to, subject=subject)
+    await send_mails([(to, subject, text, html)])

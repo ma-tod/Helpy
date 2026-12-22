@@ -13,8 +13,8 @@ from app.src.domain.event.models import Event
 class EventOut(BaseModel):
     """
     `actor_id` is gated by the `show_event_actors` feature flag (admins always see it), so it's excluded in
-    `serialize` instead of via `restricted(...)`. Fields in `data.changes` the viewer may not see on the item itself
-    (e.g. a request's `admin_notes`) are dropped.
+    `serialize` instead of via `restricted(...)`. Fields the viewer may not see on the item itself (e.g. a request's
+    `admin_notes`) are dropped from `data.changes`, and from `data` itself (e.g. an offer's `member_message`).
     """
 
     id: PydanticObjectId
@@ -25,7 +25,7 @@ class EventOut(BaseModel):
 
     @staticmethod
     def serialize(event: Event, viewer: Account, show_actors: bool, hidden_changes: set[str]) -> dict:
-        data = dict(event.data)
+        data = {k: v for k, v in event.data.items() if k not in hidden_changes}
         if "changes" in data:
             data["changes"] = {k: v for k, v in data["changes"].items() if k not in hidden_changes}
         out = EventOut(
