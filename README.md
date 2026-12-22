@@ -159,8 +159,9 @@ basis and how long data and server logs are kept.
 `RATE_LIMIT_ENABLED=True` limits the routes anyone can call without logging in, per client IP: login 10 per minute,
 confirming a mailed link 10, registering and asking for a mail again 5 (`429` with `Retry-After` above that). Behind
 the website (or another proxy) the API only sees that server's IP: list it in `TRUSTED_PROXIES`, so the browser's IP
-from `X-Forwarded-For` is used - from anyone else the header is ignored. Off by default until the website passes that
-header on.
+from `X-Forwarded-For` is used - from anyone else the header is ignored. The website sends that header with every API
+call. Off by default (development, tests); switch it on in production together with `TRUSTED_PROXIES`, see
+[`web/README.md`](web/README.md) when a reverse proxy sits in front of the website.
 
 ### Email
 

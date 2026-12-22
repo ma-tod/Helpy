@@ -23,6 +23,11 @@ pnpm dev          # http://localhost:5173
 - **UI components**: `src/lib/components/ui` comes from shadcn-svelte, add more with
   `pnpm dlx shadcn-svelte@latest add <name>`.
 - **Configuration**: `API_URL`, see `.env.example`.
+- **Rate limits**: every call to the API carries the browser's IP as `X-Forwarded-For` (`handleFetch` in
+  `src/hooks.server.ts`), so the API can count its limits per person; it believes the header only from this server's
+  IP (`TRUSTED_PROXIES` in the root `.env`). Behind a reverse proxy (nginx etc.) the website itself only sees the
+  proxy: start it with `ADDRESS_HEADER=X-Forwarded-For XFF_DEPTH=1` (adapter-node), so it takes the browser's IP from
+  the proxy's header.
 - **Login**: the SvelteKit server keeps the API tokens in httpOnly cookies and loads the account in
   `src/hooks.server.ts`, which also decides who may see which pages (`src/lib/server/guard.ts`).
 

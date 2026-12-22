@@ -37,6 +37,8 @@ export default defineConfig({
 			url: `${API}/docs`,
 			env: {
 				DATABASE_NAME: 'helpy_e2e',
+				// The tests make hundreds of accounts from one IP; a local .env with limits on mustn't stop them.
+				RATE_LIMIT_ENABLED: 'False',
 				DEFAULT_ADMIN_EMAIL: e2eAdmin.email,
 				DEFAULT_ADMIN_PASSWORD: e2eAdmin.password
 			},

@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
-import { sequence, type Handle } from '@sveltejs/kit/hooks';
+import { API_URL } from '$app/env/private';
+import { sequence, type Handle, type HandleFetch } from '@sveltejs/kit/hooks';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
 import { guard } from '#lib/server/auth/guard.js';
@@ -30,3 +31,10 @@ const handleSession: Handle = async ({ event, resolve }) => {
 };
 
 export const handle = sequence(handleParaglide, handleSession);
+
+export const handleFetch: HandleFetch = ({ event, request, fetch }) => {
+	if (new URL(request.url).origin !== new URL(API_URL).origin) return fetch(request);
+	const headers = new Headers(request.headers);
+	headers.set('x-forwarded-for', event.getClientAddress());
+	return fetch(new Request(request, { headers }));
+};
