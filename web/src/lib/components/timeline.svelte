@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
+	import BellIcon from '@lucide/svelte/icons/bell';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import CircleStopIcon from '@lucide/svelte/icons/circle-stop';
 	import EyeIcon from '@lucide/svelte/icons/eye';
@@ -23,6 +24,7 @@
 
 	const icons: Record<TimelineIcon, Component> = {
 		created: PlusIcon,
+		reminded: BellIcon,
 		changed: PencilIcon,
 		placed: CheckIcon,
 		closed: LockIcon,

@@ -255,6 +255,7 @@
 	"timeline_title": "History",
 	"timeline_empty": "Nothing has happened yet.",
 	"timeline_you": "you",
+	"timeline_automatic": "automatically",
 	"timeline_changed_to": "changed to",
 	"timeline_not_included": "not included",
 	"timeline_empty_value": "empty",
@@ -264,6 +265,16 @@
 	"event_request_partly_placed": "Some hours were placed",
 	"event_request_placed": "All hours placed",
 	"event_request_closed": "Request closed",
+	"event_request_reminded": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Tutors reminded ({count} email)",
+				"countPlural=other": "Tutors reminded ({count} emails)"
+			}
+		}
+	],
 	"event_request_seen": "Seen by your school",
 	"accept": "Accept",
 	"decline": "Decline",
@@ -592,6 +603,11 @@
 	"request_publish": "Publish",
 	"request_published_done": "Published. Tutors can make offers now.",
 	"request_hide": "Hide",
+	"request_remind": "Remind tutors",
+	"request_remind_title": "Remind tutors about this request?",
+	"request_remind_text": "Every tutor it suits who hasn't made an offer on it yet gets an email now. This doesn't count towards the most automatic reminders a request gets.",
+	"request_remind_submit": "Send reminder",
+	"request_reminded_done": "Reminder sent.",
 	"request_hidden_done": "Hidden again. Running offers stay.",
 	"request_close": "Close",
 	"request_close_title": "Close this request?",

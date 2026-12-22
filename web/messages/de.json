@@ -255,6 +255,7 @@
 	"timeline_title": "Verlauf",
 	"timeline_empty": "Noch ist nichts passiert.",
 	"timeline_you": "du",
+	"timeline_automatic": "automatisch",
 	"timeline_changed_to": "geändert zu",
 	"timeline_not_included": "nicht dabei",
 	"timeline_empty_value": "leer",
@@ -264,6 +265,16 @@
 	"event_request_partly_placed": "Ein Teil der Stunden ist vermittelt",
 	"event_request_placed": "Alle Stunden vermittelt",
 	"event_request_closed": "Anfrage geschlossen",
+	"event_request_reminded": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Tutoren erinnert ({count} Mail)",
+				"countPlural=other": "Tutoren erinnert ({count} Mails)"
+			}
+		}
+	],
 	"event_request_seen": "Von deiner Schule angesehen",
 	"accept": "Annehmen",
 	"decline": "Ablehnen",
@@ -592,6 +603,11 @@
 	"request_publish": "Veröffentlichen",
 	"request_published_done": "Veröffentlicht. Tutoren können jetzt Angebote machen.",
 	"request_hide": "Verstecken",
+	"request_remind": "Tutoren erinnern",
+	"request_remind_title": "Tutoren an diese Anfrage erinnern?",
+	"request_remind_text": "Alle Tutoren, zu denen sie passt und die noch kein Angebot gemacht haben, bekommen jetzt eine Mail. Das zählt nicht zum Höchstwert der automatischen Erinnerungen.",
+	"request_remind_submit": "Erinnerung senden",
+	"request_reminded_done": "Erinnerung verschickt.",
 	"request_hidden_done": "Wieder versteckt. Laufende Angebote bleiben bestehen.",
 	"request_close": "Schließen",
 	"request_close_title": "Anfrage schließen?",

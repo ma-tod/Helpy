@@ -24,7 +24,8 @@ export type TimelineIcon =
 	| 'forwarded'
 	| 'declined'
 	| 'withdrawn'
-	| 'shrunk';
+	| 'shrunk'
+	| 'reminded';
 
 export interface TimelineChange {
 	label: string;
@@ -155,6 +156,15 @@ export function requestTimeline(
 				return event.data.successful
 					? { ...base, icon: 'placed', title: m.event_request_closed_placed(), changes: [] }
 					: { ...base, icon: 'closed', title: m.event_request_closed(), changes: [] };
+			// Admins only; without an actor it was the automatic reminder.
+			case 'request.reminded':
+				return {
+					...base,
+					by: base.by ?? m.timeline_automatic(),
+					icon: 'reminded',
+					title: m.event_request_reminded({ count: Number(event.data.recipients ?? 0) }),
+					changes: []
+				};
 			case 'request.seen_by_admin':
 				return names
 					? { ...base, icon: 'seen', title: m.event_request_seen_admin(), changes: [] }

@@ -89,6 +89,15 @@ test('admin publishes, hides and closes a request', async ({ page }) => {
 	// The history says who did it.
 	await expect(page.getByText(`· Sabine ${run}`)).toBeVisible();
 
+	// Reminding asks first; the history counts the mails (only tutors it suits, the test database has many).
+	await page.getByRole('button', { name: 'Remind tutors' }).click();
+	const reminder = page.getByRole('alertdialog');
+	await expect(reminder).toContainText('Remind tutors about this request?');
+	await reminder.getByRole('button', { name: 'Send reminder' }).click();
+	await expect(page.getByText('Reminder sent.')).toBeVisible();
+	await expect(reminder).toBeHidden();
+	await expect(page.getByText(/^Tutors reminded \(\d+ emails?\)$/)).toBeVisible();
+
 	// Closing needs an answer and declines the running offer.
 	const offer = await forwardedOffer(tutor.token, id, maths, 10);
 	await page.reload();
@@ -102,7 +111,9 @@ test('admin publishes, hides and closes a request', async ({ page }) => {
 	await expect(dialog).toBeHidden();
 	await expect(page.getByText('Successfully placed')).toBeVisible();
 	await expect(page.getByText('Closed, tutoring found')).toBeVisible();
-	await expect(page.getByRole('button', { name: /^(Hide|Publish|Close)$/ })).toHaveCount(0);
+	await expect(
+		page.getByRole('button', { name: /^(Hide|Publish|Close|Remind tutors)$/ })
+	).toHaveCount(0);
 	const { status } = await api<{ status: string }>('GET', `/offers/${offer}`, undefined, admin);
 	expect(status).toBe('declined');
 
