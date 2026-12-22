@@ -42,9 +42,11 @@ async def test_students_need_a_year_in_the_range(client):
 
     path = f"/students/{created.json()['id']}"
     assert (await client.patch(path, json={"year": 11}, headers=auth)).status_code == 422
-    # Only a given year is checked, so other changes still work after the range shrank.
+    # Only a changed year is checked, so other changes still work after the range shrank - also when a form sends
+    # the old year back.
     await _range(5, 9)
     assert (await client.patch(path, json={"name": "Emil B."}, headers=auth)).status_code == 200
+    assert (await client.patch(path, json={"name": "Emil C.", "year": 10}, headers=auth)).status_code == 200
 
 
 async def test_reports_need_a_student_year_in_the_range(client):
@@ -62,6 +64,8 @@ async def test_reports_need_a_student_year_in_the_range(client):
     assert created.status_code == 201, created.text
     path = f"/partnership-drafts/{created.json()['id']}"
     assert (await client.patch(path, json={"student_year": 4}, headers=member)).status_code == 422
+    await _range(5, 9)
+    assert (await client.patch(path, json={"student_year": 10}, headers=member)).status_code == 200
 
 
 async def test_tutors_can_be_from_outside_the_school(client):
@@ -88,6 +92,8 @@ async def test_tutors_can_be_from_outside_the_school(client):
     assert (await client.patch("/accounts/me", json={"year": 11}, headers=auth)).status_code == 422
     assert (await client.patch("/accounts/me", json={"year": None}, headers=auth)).json()["year"] is None
     assert (await client.patch("/accounts/me", json={"year": 9}, headers=auth)).json()["year"] == 9
+    await _range(5, 8)
+    assert (await client.patch("/accounts/me", json={"year": 9}, headers=auth)).status_code == 200
 
 
 async def test_a_null_year_is_ignored_for_other_accounts(client):

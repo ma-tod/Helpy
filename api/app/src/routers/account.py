@@ -131,7 +131,7 @@ async def _apply_update(account: Account, payload: AccountSelfUpdate) -> None:
         )
 
     if "year" in provided:
-        await FeatureFlags.require_allowed_year(provided["year"])
+        await FeatureFlags.require_allowed_year(provided["year"], before=getattr(account, "year", None))
     if "subjects" in provided:
         provided["subjects"] = [await Subject.get_active_or_404(sid) for sid in payload.subjects]
 

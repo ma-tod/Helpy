@@ -80,9 +80,10 @@ class FeatureFlags(Document):
         return flags
 
     @classmethod
-    async def require_allowed_year(cls, year: int | None) -> None:
-        """422 for a year outside min_year..max_year. None (not given, or a tutor who left the school) passes."""
-        if year is None:
+    async def require_allowed_year(cls, year: int | None, before: int | None = None) -> None:
+        """422 for a year outside min_year..max_year. None (not given, or a tutor who left the school) passes, and so
+        does the year an item already has (`before`): forms send it back unchanged after the range shrank."""
+        if year is None or year == before:
             return
         flags = await cls.get_or_create()
         if not flags.min_year <= year <= flags.max_year:

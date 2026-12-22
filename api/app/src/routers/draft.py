@@ -107,7 +107,7 @@ async def update_draft(
 
     before = DraftOut.from_draft(draft).model_dump(mode="json")
     provided = payload.model_dump(exclude_unset=True, exclude_none=True)
-    await FeatureFlags.require_allowed_year(provided.get("student_year"))
+    await FeatureFlags.require_allowed_year(provided.get("student_year"), before=draft.student_year)
     if "subjects" in provided:
         draft.subjects = await PartnershipSubject.resolve(payload.subjects)
     for field in provided.keys() - {"subjects"}:

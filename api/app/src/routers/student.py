@@ -75,7 +75,7 @@ async def update_student(
     }
     if not account.isAdmin and StudentUpdate.ADMIN_ONLY_FIELDS & provided.keys():
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=NOT_ALLOWED_TO_EDIT_ADMIN_FIELDS)
-    await FeatureFlags.require_allowed_year(provided.get("year"))
+    await FeatureFlags.require_allowed_year(provided.get("year"), before=student.year)
 
     for field, value in provided.items():
         setattr(student, field, value)
