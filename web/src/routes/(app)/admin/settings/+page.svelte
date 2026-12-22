@@ -2,16 +2,23 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { toast } from 'svelte-sonner';
-	import { superForm } from 'sveltekit-superforms';
+	import { intProxy, superForm } from 'sveltekit-superforms';
 	import CheckInput from '#lib/components/check-input.svelte';
 	import Field from '#lib/components/field.svelte';
+	import NativeSelect from '#lib/components/native-select.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { errorText } from '#lib/forms.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { LESSON_MINUTES_MAX, LESSON_MINUTES_MIN } from '#lib/settings/schema.js';
+	import {
+		LESSON_MINUTES_MAX,
+		LESSON_MINUTES_MIN,
+		REMINDER_INTERVAL_MAX,
+		YEAR_FIRST,
+		YEAR_LAST
+	} from '#lib/settings/schema.js';
 	import { EVENT_GROUPS, normalizeDomain, visibilityTick } from '#lib/settings/settings.js';
 	import SettingSwitch from './setting-switch.svelte';
 	import type { PageProps } from './$types';
@@ -26,6 +33,11 @@
 			if (form.message === 'saved') toast.success(m.settings_saved());
 		}
 	});
+
+	const minYear = intProxy(form, 'min_year');
+	const maxYear = intProxy(form, 'max_year');
+	const reminderMax = intProxy(form, 'reminder_max_count', { empty: 'undefined' });
+	const years = Array.from({ length: YEAR_LAST - YEAR_FIRST + 1 }, (_, i) => YEAR_FIRST + i);
 
 	function addDomain() {
 		const domain = normalizeDomain($form.new_domain);
@@ -123,6 +135,118 @@
 						/>
 					{/snippet}
 				</Field>
+			</div>
+		</Card.Content>
+	</Card.Root>
+
+	<Card.Root>
+		<Card.Header><Card.Title>{m.nav_requests()}</Card.Title></Card.Header>
+		<Card.Content>
+			<SettingSwitch
+				id="anonymize-student-names"
+				name="anonymize_student_names"
+				title={m.settings_anonymize()}
+				hint={m.settings_anonymize_hint()}
+				bind:checked={$form.anonymize_student_names}
+			/>
+		</Card.Content>
+	</Card.Root>
+
+	<Card.Root>
+		<Card.Header>
+			<Card.Title>{m.settings_years()}</Card.Title>
+			<Card.Description>{m.settings_years_hint()}</Card.Description>
+		</Card.Header>
+		<Card.Content class="grid gap-5 sm:max-w-[520px] sm:grid-cols-2">
+			<Field id="min-year" label={m.settings_min_year()} error={errorText($errors.min_year)}>
+				{#snippet children(props)}
+					<NativeSelect {...props} name="min_year" bind:value={$minYear}>
+						{#each years as year (year)}
+							<option value={String(year)}>{m.year_option({ year })}</option>
+						{/each}
+					</NativeSelect>
+				{/snippet}
+			</Field>
+			<Field id="max-year" label={m.settings_max_year()} error={errorText($errors.max_year)}>
+				{#snippet children(props)}
+					<NativeSelect {...props} name="max_year" bind:value={$maxYear}>
+						{#each years as year (year)}
+							<option value={String(year)}>{m.year_option({ year })}</option>
+						{/each}
+					</NativeSelect>
+				{/snippet}
+			</Field>
+		</Card.Content>
+	</Card.Root>
+
+	<Card.Root>
+		<Card.Header><Card.Title>{m.settings_mails()}</Card.Title></Card.Header>
+		<Card.Content class="gap-5">
+			<div class="grid gap-5 sm:grid-cols-2">
+				<Field id="email-language" label={m.settings_email_language()}>
+					{#snippet children(props)}
+						<NativeSelect {...props} name="email_language" bind:value={$form.email_language}>
+							<option value="de">{m.settings_language_de()}</option>
+							<option value="en">{m.settings_language_en()}</option>
+						</NativeSelect>
+					{/snippet}
+				</Field>
+				<Field id="new-request-recipients" label={m.settings_recipients()}>
+					{#snippet children(props)}
+						<NativeSelect
+							{...props}
+							name="new_request_recipients"
+							bind:value={$form.new_request_recipients}
+						>
+							<option value="matching_subjects">{m.settings_recipients_matching()}</option>
+							<option value="all">{m.settings_recipients_all()}</option>
+						</NativeSelect>
+					{/snippet}
+				</Field>
+			</div>
+			<div class="border-t pt-4">
+				<SettingSwitch
+					id="auto-reminders"
+					name="auto_reminders_enabled"
+					title={m.settings_reminders()}
+					hint={m.settings_reminders_hint()}
+					bind:checked={$form.auto_reminders_enabled}
+				/>
+				<!-- Shown when off too, so both can be set before switching it on. -->
+				<div class="grid gap-5 sm:max-w-[520px] sm:grid-cols-2">
+					<Field
+						id="reminder-interval"
+						label={m.settings_reminder_interval()}
+						error={errorText($errors.reminder_interval_days)}
+					>
+						{#snippet children(props)}
+							<Input
+								{...props}
+								type="number"
+								name="reminder_interval_days"
+								min="1"
+								max={REMINDER_INTERVAL_MAX}
+								bind:value={$form.reminder_interval_days}
+							/>
+						{/snippet}
+					</Field>
+					<Field
+						id="reminder-max"
+						label={m.settings_reminder_max()}
+						hint={m.settings_reminder_max_hint()}
+						error={errorText($errors.reminder_max_count)}
+					>
+						{#snippet children(props)}
+							<Input
+								{...props}
+								type="number"
+								name="reminder_max_count"
+								min="1"
+								bind:value={$reminderMax}
+							/>
+						{/snippet}
+					</Field>
+				</div>
 			</div>
 		</Card.Content>
 	</Card.Root>

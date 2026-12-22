@@ -55,3 +55,12 @@ test('only plain domains', () => {
 	expect(normalizeDomain('a b.de')).toBeNull();
 	expect(normalizeDomain('mail@school.de')).toBeNull();
 });
+
+test('an emptied reminder limit is sent as none', () => {
+	const form = {
+		...toSettingsForm({ ...flags, reminder_max_count: 3 }),
+		reminder_max_count: undefined
+	};
+	expect(toFlagsUpdate(form, flags.event_visibility).reminder_max_count).toBeNull();
+	expect(toSettingsForm({ ...flags, reminder_max_count: 3 }).reminder_max_count).toBe(3);
+});
