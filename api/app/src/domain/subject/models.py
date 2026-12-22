@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from beanie import Document, Link, PydanticObjectId
 from fastapi import HTTPException
@@ -12,11 +12,6 @@ from resources.strings import SUBJECT_NOT_FOUND
 
 if TYPE_CHECKING:
     from app.src.domain.request.schemas import RequestedSubjectIn
-
-
-def subject_id(ref: "Link[Subject] | Subject") -> Any:
-    """Comparable identifier for a subject reference, whether it's a lazy Link or an already-fetched Subject."""
-    return ref.ref.id if isinstance(ref, Link) else ref.id
 
 
 class Subject(Document):
