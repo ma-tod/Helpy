@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
 import { API, e2eAdmin } from '../playwright.config';
 
 /** Direct API calls for test data; the tests themselves only use the website. */
@@ -17,8 +19,20 @@ export async function api<T>(
 	});
 	if (!response.ok)
 		throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`);
-	// Deleting answers without a body.
-	return (response.status === 204 ? undefined : await response.json()) as T;
+	// Deleting and asking for a mail answer without a body.
+	return ([202, 204].includes(response.status) ? undefined : await response.json()) as T;
+}
+
+/**
+ * A token as the mail to `email` would carry it (the tests send no mails): stored by the API's own code, see
+ * `issue_token.py`. Needs the Python the API runs with (`PYTHON`).
+ */
+export function mailedToken(email: string, purpose: 'verify_email' | 'reset_password'): string {
+	return execFileSync(
+		process.env.PYTHON ?? 'python',
+		[resolve('e2e/issue_token.py'), email, purpose],
+		{ cwd: resolve('../api'), encoding: 'utf-8' }
+	).trim();
 }
 
 export async function adminToken(): Promise<string> {

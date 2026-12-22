@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
+	import BellIcon from '@lucide/svelte/icons/bell';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import CircleStopIcon from '@lucide/svelte/icons/circle-stop';
 	import EyeIcon from '@lucide/svelte/icons/eye';
@@ -23,6 +24,7 @@
 
 	const icons: Record<TimelineIcon, Component> = {
 		created: PlusIcon,
+		reminded: BellIcon,
 		changed: PencilIcon,
 		placed: CheckIcon,
 		closed: LockIcon,
@@ -67,7 +69,9 @@
 								{#if entry.byYou}· {m.timeline_you()}{:else if entry.by}· {entry.by}{/if}
 							</span>
 							{#if entry.note}
-								<p class="mt-1 rounded-xl bg-muted px-3.5 py-2.5 text-[15px] text-pretty">
+								<p
+									class="mt-1 rounded-xl bg-muted px-3.5 py-2.5 text-[15px] text-pretty break-words whitespace-pre-line"
+								>
 									{entry.note}
 								</p>
 							{/if}

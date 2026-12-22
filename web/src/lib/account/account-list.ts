@@ -21,8 +21,10 @@ export function toAccountRow(a: Account) {
 		id: a.id,
 		name: a.name,
 		email: a.email ?? '',
+		/** Until the holder opens the link in the mail. */
+		emailConfirmed: a.email_verified ?? true,
 		role: a.privileges,
-		/** Tutors only. */
+		/** Tutors only; null for a tutor from outside the school. */
 		year: a.year ?? null,
 		approval: a.approval_status,
 		createdAt: a.created_at,

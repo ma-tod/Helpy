@@ -5,6 +5,7 @@ from app.src.domain.account.models import Account
 from app.src.domain.data.privileges import Privileges
 from app.src.domain.data.visibility_status import RequestVisibility
 from app.src.domain.request.models import Request
+from app.src.domain.settings.models import FeatureFlags
 from app.src.domain.student.models import Student
 from app.src.domain.subject.models import Subject
 from test.conftest import make_account, token_for
@@ -121,6 +122,25 @@ async def test_list_requests_scopes_visibility_for_non_admin(client):
     listed = (await client.get("/requests", headers=_auth(member))).json()["requests"]
     assert [r["id"] for r in listed] == [public_by_b["id"]]
     assert "student_id" not in listed[0]
+    # Year and gender let tutors see whether a request suits them.
+    assert listed[0]["student_year"] == 5
+    assert listed[0]["student_gender"] == account_b.gender
+    # The name only once the school allows it.
+    assert "student_name" not in listed[0]
+    flags = await FeatureFlags.get_or_create()
+    flags.anonymize_student_names = False
+    await flags.save()
+    listed = (await client.get("/requests", headers=_auth(member))).json()["requests"]
+    assert listed[0]["student_name"] == "Student"
+
+
+async def test_owner_and_admins_always_see_the_student_name(client):
+    owner = await make_account(Privileges.USER)
+    request = await _create_request(client, owner, await _subject(owner))
+    assert request["student_name"] == "Student"
+    admin = await make_account(Privileges.ADMIN)
+    response = await client.get(f"/requests/{request['id']}", headers=_auth(admin))
+    assert response.json()["student_name"] == "Student"
 
 
 async def test_list_requests_admin_sees_everything(client):

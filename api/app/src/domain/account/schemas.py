@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, ClassVar, Literal
 
 from beanie import PydanticObjectId
 from pydantic import BaseModel, EmailStr, Field
@@ -50,7 +50,7 @@ class TeacherCreate(_AccountCreateBase):
 
 class MemberCreate(_AccountCreateBase):
     privileges: Literal[Privileges.MEMBER]
-    year: int
+    year: int | None = Field(description="null for a tutor from outside the school, e.g. a former student")
     subjects: list[PydanticObjectId] = Field(default_factory=list)
     price: float = Field(default=0.0, ge=0)
 
@@ -87,11 +87,14 @@ class AccountSelfUpdate(BaseModel):
     are rejected by the router if the target account's type doesn't have them.
     """
 
+    # Fields an explicit null resets (`year`: the tutor is from outside the school); other nulls are ignored.
+    NULLABLE_FIELDS: ClassVar[frozenset[str]] = frozenset({"year"})
+
     name: str | None = Field(default=None, min_length=1, max_length=255)
     gender: Gender | None = None
     public_bio: str | None = Field(default=None, max_length=300)
     admin_info: str | None = Field(default=None, max_length=300)
-    year: int | None = None
+    year: int | None = Field(default=None, description="null: a tutor from outside the school")
     subjects: list[PydanticObjectId] | None = None
     price: float | None = Field(default=None, ge=0)
 
@@ -111,6 +114,20 @@ class PasswordChange(BaseModel):
     new_password: str = Field(min_length=8)
 
 
+class TokenIn(BaseModel):
+    """The token from a mailed link."""
+
+    token: str = Field(min_length=1, max_length=200)
+
+
+class PasswordResetIn(TokenIn):
+    password: str = Field(min_length=8)
+
+
+class EmailIn(BaseModel):
+    email: EmailStr
+
+
 # --- Output ---------------------------------------------------------------------------------------
 
 
@@ -128,7 +145,9 @@ class AccountOut(BaseModel):
     admin_info: str = restricted(Privileges.ADMIN, self_visible=True)
     application: str = restricted(Privileges.ADMIN)
     last_online: datetime = restricted(Privileges.ADMIN, self_visible=True)
-    tos_agreed: bool
+    tos_agreed: bool = Field()
+    tos_version: int | None = Field()
+    email_verified: bool = restricted(Privileges.ADMIN)
     created_at: datetime
     deleted: bool = restricted(Privileges.ADMIN)
     deleted_at: datetime | None = restricted(Privileges.ADMIN)
@@ -137,7 +156,7 @@ class AccountOut(BaseModel):
     price: float | None = restricted(Privileges.ADMIN, self_visible=True, default=None)
 
     @staticmethod
-    def serialize(account: Account, viewer: Account) -> dict:
+    def serialize(account: Account, viewer: Account, terms_version: int) -> dict:
         subjects = getattr(account, "subjects", None)
         out = AccountOut(
             id=account.id,
@@ -151,7 +170,9 @@ class AccountOut(BaseModel):
             admin_info=account.admin_info,
             application=account.application,
             last_online=account.last_online,
-            tos_agreed=account.tos_agreed,
+            tos_agreed=account.tos_version == terms_version,
+            tos_version=account.tos_version,
+            email_verified=account.email_verified,
             created_at=account.created_at,
             deleted=account.deleted,
             deleted_at=account.deleted_at,
@@ -161,6 +182,10 @@ class AccountOut(BaseModel):
         )
         hidden = hidden_fields(AccountOut, viewer=viewer.privileges, is_self=account.is_self(viewer))
         return out.model_dump(mode="json", exclude=hidden)
+
+
+class VerificationOut(BaseModel):
+    approved: bool = Field()
 
 
 class AccountListOut(BaseModel):

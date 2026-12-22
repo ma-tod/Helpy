@@ -9,6 +9,7 @@
 	import { firstName, formatSubjectHours } from '#lib/format.js';
 	import { roleLabel } from '#lib/navigation.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { tutorYearLabel } from '#lib/years.js';
 	import MonthChart from './month-chart.svelte';
 	import type { PageProps } from './$types';
 
@@ -101,8 +102,8 @@
 						<OverviewRow
 							href={resolve('/(app)/admin/[list]/[id]', { list: account.list, id: account.id })}
 							title={account.name}
-							text={account.year
-								? `${roleLabel[account.role]()}, ${m.year_option({ year: account.year })}`
+							text={account.role === 'member'
+								? `${roleLabel[account.role]()}, ${tutorYearLabel(account.year)}`
 								: roleLabel[account.role]()}
 						/>
 					{/each}

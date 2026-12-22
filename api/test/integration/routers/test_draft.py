@@ -166,6 +166,11 @@ async def test_accept_creates_student_and_partnership(client):
     # The member sees the new partnership like any other.
     assert (await client.get(f"/partnerships/{partnership.id}", headers=_auth(member))).status_code == 200
 
+    # Which admin decided is admin-only, like a partnership's created_by.
+    seen = (await client.get(f"/partnership-drafts/{draft['id']}", headers=_auth(member))).json()
+    assert "responded_by" not in seen
+    assert "responded_by" not in (await client.get("/partnership-drafts", headers=_auth(member))).json()["drafts"][0]
+
 
 async def test_accept_with_existing_student(client):
     math = await _subject()

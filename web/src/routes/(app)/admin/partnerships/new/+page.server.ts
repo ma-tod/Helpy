@@ -23,7 +23,13 @@ export const load: PageServerLoad = async ({ fetch, locals }) => {
 		api.GET('/api/v1/subjects')
 	]);
 	const label = subjectLabel(subjects);
-	const initial = { student_id: '', member_id: '', subject_ids: [''], hours: [HOURS_MIN] };
+	const initial = {
+		student_id: '',
+		member_id: '',
+		subject_ids: [''],
+		hours: [HOURS_MIN],
+		member_message: ''
+	};
 	return {
 		students: pickableStudents(students, accounts),
 		// The API only takes approved ones.
@@ -46,12 +52,13 @@ export const actions: Actions = {
 		const form = await superValidate(request, schema);
 		if (!form.valid) return fail(400, { form });
 
-		const { student_id, member_id, subject_ids, hours } = form.data;
+		const { student_id, member_id, subject_ids, hours, member_message } = form.data;
 		const { data, response } = await createApi(fetch, locals.token).POST('/api/v1/partnerships', {
 			body: {
 				student_id,
 				member_id,
-				subjects: subject_ids.map((subject_id, i) => ({ subject_id, hours: hours[i] }))
+				subjects: subject_ids.map((subject_id, i) => ({ subject_id, hours: hours[i] })),
+				member_message
 			}
 		});
 		if (!data) {

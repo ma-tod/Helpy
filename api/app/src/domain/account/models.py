@@ -32,7 +32,8 @@ class Account(Document):
         description="optional text a member sends with the registration, for the admin who approves it; admin-only",
     )
     last_online: datetime = Field(default_factory=utc_now)
-    tos_agreed: bool = Field(default=False)
+    tos_version: int | None = Field(default=None)
+    email_verified: bool = Field(default=True)
     deleted: bool = Field(default=False)
     deleted_at: datetime | None = Field(default=None)
     created_at: datetime = Field(default_factory=utc_now)
@@ -40,6 +41,10 @@ class Account(Document):
     @property
     def isAdmin(self) -> bool:
         return self.privileges == Privileges.ADMIN
+
+    @property
+    def can_log_in(self) -> bool:
+        return not self.deleted and self.approval_status == ApprovalStatus.APPROVED and self.email_verified
 
     def is_self(self, other: "Account") -> bool:
         return self.id == other.id
@@ -88,7 +93,7 @@ from app.src.domain.subject.models import Subject  # noqa: E402
 
 
 class Member(Account):
-    year: int
+    year: int | None = Field(description="school year, or none for a tutor from outside (e.g. a former student)")
     subjects: list[Link[Subject]]
     price: float = Field(default=0.0)
 

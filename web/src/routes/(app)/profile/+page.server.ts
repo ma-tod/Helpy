@@ -6,6 +6,7 @@ import { profileData, toProfileBody } from '#lib/account/profile.js';
 import { passwordSchema, profileSchema } from '#lib/account/schema.js';
 import { createApi } from '#lib/server/api/client.js';
 import type { Actions, PageServerLoad } from './$types';
+import { isYearRefused } from '#lib/years.js';
 
 const password = zod4(passwordSchema);
 
@@ -38,13 +39,18 @@ export const actions: Actions = {
 		const form = await superValidate(request, zod4(profileSchema(options)), { id: 'profile' });
 		if (!form.valid) return fail(400, { profileForm: form });
 
-		const { data, response } = await createApi(fetch, locals.token).PATCH('/api/v1/accounts/me', {
+		const {
+			data,
+			error: failure,
+			response
+		} = await createApi(fetch, locals.token).PATCH('/api/v1/accounts/me', {
 			body: {
 				...toProfileBody(form.data, account, options),
 				// Admins are the school: no field, nothing to send.
 				...(account.privileges === 'admin' ? {} : { admin_info: form.data.admin_info })
 			}
 		});
+		if (isYearRefused(failure)) return setError(form, 'year', 'year_not_allowed');
 		if (!data) error(502, `API answered ${response.status} when saving the profile`);
 		return message(form, 'saved');
 	},

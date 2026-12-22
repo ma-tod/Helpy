@@ -1,4 +1,5 @@
 from app.src.domain.account.models import Account
+from app.src.domain.common import link_id
 from app.src.domain.data.approval_status import ApprovalStatus
 from app.src.domain.data.privileges import Privileges
 from app.src.domain.settings.models import FeatureFlags
@@ -29,6 +30,10 @@ def _register_body(privileges: Privileges, **overrides) -> dict:
     return body
 
 
+async def _stored(email: str = "new@school.de") -> Account:
+    return await Account.find_one(Account.email == email, with_children=True)
+
+
 async def _set_flags(**values) -> None:
     flags = await FeatureFlags.get_or_create()
     for key, value in values.items():
@@ -39,21 +44,24 @@ async def _set_flags(**values) -> None:
 # --- register -------------------------------------------------------------------------------------
 
 
-async def test_register_user_with_school_domain_is_approved(client):
+async def test_register_starts_pending_and_unconfirmed_even_with_school_domain(client):
     await _set_flags(outside_account_email_domains=["school.de"])
 
     response = await client.post("/accounts/register", json=_register_body(Privileges.USER))
-    assert response.status_code == 201, response.text
-    assert response.json()["approval_status"] == ApprovalStatus.APPROVED
-    assert "secret" not in response.json()
+    assert response.status_code == 202, response.text
+    assert response.content == b""
+    user = await _stored()
+    assert user.approval_status == ApprovalStatus.PENDING  # approved once the address is confirmed
+    assert user.email_verified is False
+    assert user.tos_version == 1
 
 
 async def test_register_user_outside_domain_is_pending_when_outside_allowed(client):
     await _set_flags(outside_account_email_domains=["school.de"], allow_outside_accounts=True)
 
     response = await client.post("/accounts/register", json=_register_body(Privileges.USER, email="parent@gmail.com"))
-    assert response.status_code == 201, response.text
-    assert response.json()["approval_status"] == ApprovalStatus.PENDING
+    assert response.status_code == 202, response.text
+    assert (await _stored("parent@gmail.com")).approval_status == ApprovalStatus.PENDING
 
 
 async def test_register_user_outside_domain_forbidden_when_outside_disallowed(client):
@@ -70,19 +78,19 @@ async def test_register_member_is_pending_even_with_school_domain(client):
     response = await client.post(
         "/accounts/register", json=_register_body(Privileges.MEMBER, subjects=[str(subject.id)])
     )
-    assert response.status_code == 201, response.text
-    assert response.json()["approval_status"] == ApprovalStatus.PENDING
-    assert response.json()["subjects"] == [str(subject.id)]
+    assert response.status_code == 202, response.text
+    member = await _stored()
+    assert member.approval_status == ApprovalStatus.PENDING
+    assert [link_id(s) for s in member.subjects] == [subject.id]
 
 
 async def test_register_member_application_is_stored_for_admins_only(client):
     response = await client.post(
         "/accounts/register", json=_register_body(Privileges.MEMBER, application="I'm in 10b, Ms Smith knows me.")
     )
-    assert response.status_code == 201, response.text
-    assert "application" not in response.json()  # not even the applicant sees it again
+    assert response.status_code == 202, response.text
 
-    member = await Account.find_one(Account.email == "new@school.de", with_children=True)
+    member = await _stored()
     assert member.application == "I'm in 10b, Ms Smith knows me."
     admin_view = await client.get(f"/accounts/{member.id}", headers=_auth(await _admin()))
     assert admin_view.json()["application"] == "I'm in 10b, Ms Smith knows me."
@@ -92,9 +100,8 @@ async def test_register_member_application_is_stored_for_admins_only(client):
 
 async def test_register_member_application_is_optional_and_limited(client):
     response = await client.post("/accounts/register", json=_register_body(Privileges.MEMBER))
-    assert response.status_code == 201, response.text
-    member = await Account.find_one(Account.email == "new@school.de", with_children=True)
-    assert member.application == ""
+    assert response.status_code == 202, response.text
+    assert (await _stored()).application == ""
 
     too_long = _register_body(Privileges.MEMBER, email="other@school.de", application="x" * 1001)
     assert (await client.post("/accounts/register", json=too_long)).status_code == 422
@@ -104,9 +111,8 @@ async def test_register_application_only_for_members(client):
     await _set_flags(outside_account_email_domains=["school.de"])
 
     response = await client.post("/accounts/register", json=_register_body(Privileges.USER, application="hello"))
-    assert response.status_code == 201, response.text
-    user = await Account.find_one(Account.email == "new@school.de", with_children=True)
-    assert user.application == ""
+    assert response.status_code == 202, response.text
+    assert (await _stored()).application == ""
 
 
 async def test_create_account_by_admin_has_no_application(client):
@@ -131,7 +137,7 @@ async def test_register_picks_up_flag_changes_without_restart(client):
 
     await _set_flags(allow_teacher_accounts=True)
     allowed = await client.post("/accounts/register", json=_register_body(Privileges.TEACHER))
-    assert allowed.status_code == 201, allowed.text
+    assert allowed.status_code == 202, allowed.text
 
 
 async def test_register_requires_tos(client):
@@ -144,12 +150,17 @@ async def test_register_rejects_admin(client):
     assert response.status_code == 422
 
 
-async def test_register_rejects_duplicate_email(client):
+async def test_register_with_taken_email_answers_the_same(client):
     await _set_flags(outside_account_email_domains=["school.de"])
-    await make_account(Privileges.MEMBER, email="new@school.de")
+    existing = await make_account(Privileges.MEMBER, email="new@school.de", name="Jonas")
 
-    response = await client.post("/accounts/register", json=_register_body(Privileges.USER))
-    assert response.status_code == 409
+    response = await client.post("/accounts/register", json=_register_body(Privileges.USER, name="Someone"))
+    assert response.status_code == 202
+    assert response.content == b""
+    stored = await _stored()
+    assert stored.id == existing.id
+    assert stored.privileges == Privileges.MEMBER  # nothing was changed or added
+    assert await Account.find(Account.email == "new@school.de", with_children=True).count() == 1
 
 
 async def test_register_rejects_inactive_subject(client):
@@ -172,6 +183,16 @@ async def test_create_account_by_admin_is_approved(client):
     assert response.status_code == 201, response.text
     assert response.json()["approval_status"] == ApprovalStatus.APPROVED
     assert response.json()["tos_agreed"] is False
+    assert response.json()["email_verified"] is True
+
+
+async def test_create_account_by_admin_rejects_duplicate_email(client):
+    await make_account(Privileges.USER, email="new@school.de")
+    body = _register_body(Privileges.USER)
+    del body["tos_agreed"]
+
+    response = await client.post("/accounts", json=body, headers=_auth(await _admin()))
+    assert response.status_code == 409
 
 
 async def test_create_account_forbidden_for_non_admin(client):
@@ -365,14 +386,14 @@ async def test_admin_can_be_deleted_when_another_admin_exists(client):
 
 
 async def test_account_without_tos_is_blocked_from_other_routes(client):
-    user = await make_account(Privileges.USER, tos_agreed=False)
+    user = await make_account(Privileges.USER, tos_version=None)
 
     assert (await client.get("/requests", headers=_auth(user))).status_code == 403
     assert (await client.patch("/accounts/me", json={"public_bio": "x"}, headers=_auth(user))).status_code == 403
 
 
 async def test_account_without_tos_can_view_itself(client):
-    user = await make_account(Privileges.USER, tos_agreed=False)
+    user = await make_account(Privileges.USER, tos_version=None)
 
     response = await client.get("/accounts/me", headers=_auth(user))
     assert response.status_code == 200
@@ -380,7 +401,7 @@ async def test_account_without_tos_can_view_itself(client):
 
 
 async def test_accept_tos_unlocks_account(client):
-    user = await make_account(Privileges.USER, tos_agreed=False)
+    user = await make_account(Privileges.USER, tos_version=None)
 
     response = await client.post("/accounts/me/tos", headers=_auth(user))
     assert response.status_code == 200
@@ -389,7 +410,7 @@ async def test_accept_tos_unlocks_account(client):
 
 
 async def test_admin_without_tos_is_blocked_from_admin_routes(client):
-    admin = await make_account(Privileges.ADMIN, tos_agreed=False)
+    admin = await make_account(Privileges.ADMIN, tos_version=None)
 
     response = await client.get("/accounts", headers=_auth(admin))
     assert response.status_code == 403

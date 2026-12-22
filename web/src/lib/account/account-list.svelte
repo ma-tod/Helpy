@@ -14,6 +14,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { formatDateTime } from '#lib/format.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { tutorYearLabel } from '#lib/years.js';
 
 	/**
 	 * The admin's list of accounts (tutors, or everyone else): tabs per approval status, search, a table on large
@@ -62,13 +63,16 @@
 		<strong class="pr-9">{account.name}</strong><span class="mr-1 -ml-7 inline-flex align-middle">
 			<StatusBadge status={approvalStatus[account.approval]} iconOnly />
 		</span>
-		{#if account.year !== null}
-			<span class="block text-muted-foreground">
-				{m.year_option({ year: account.year })}
-			</span>
+		{#if account.role === 'member'}
+			<span class="block text-muted-foreground">{tutorYearLabel(account.year)}</span>
 		{/if}
 	</span>
-	<span class="break-all text-muted-foreground">{account.email}</span>
+	<span class="break-all text-muted-foreground">
+		{account.email}
+		{#if !account.emailConfirmed}
+			<span class="block text-sm">{m.account_email_unconfirmed()}</span>
+		{/if}
+	</span>
 {/snippet}
 
 {#snippet open(account: AccountRow)}

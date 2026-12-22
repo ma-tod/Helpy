@@ -11,8 +11,14 @@ const flags = {
 	outside_account_email_domains: ['school.de'],
 	allow_teacher_accounts: true,
 	auto_reminders_enabled: false,
+	reminder_interval_days: 7,
+	reminder_max_count: null,
 	show_event_actors: false,
 	lesson_minutes: 45,
+	min_year: 5,
+	max_year: 13,
+	email_language: 'de',
+	new_request_recipients: 'matching_subjects',
 	event_visibility: {
 		'request.created': ['user', 'member', 'teacher'],
 		'offer.accepted': ['member'],
@@ -48,4 +54,13 @@ test('only plain domains', () => {
 	expect(normalizeDomain('school')).toBeNull();
 	expect(normalizeDomain('a b.de')).toBeNull();
 	expect(normalizeDomain('mail@school.de')).toBeNull();
+});
+
+test('an emptied reminder limit is sent as none', () => {
+	const form = {
+		...toSettingsForm({ ...flags, reminder_max_count: 3 }),
+		reminder_max_count: undefined
+	};
+	expect(toFlagsUpdate(form, flags.event_visibility).reminder_max_count).toBeNull();
+	expect(toSettingsForm({ ...flags, reminder_max_count: 3 }).reminder_max_count).toBe(3);
 });

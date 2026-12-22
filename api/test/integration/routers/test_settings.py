@@ -81,8 +81,7 @@ async def test_flag_change_applies_to_registration(client):
         "/settings/feature-flags", json={"outside_account_email_domains": ["school.de"]}, headers=_auth(admin)
     )
     response = await client.post("/accounts/register", json=body)
-    assert response.status_code == 201
-    assert response.json()["approval_status"] == "approved"
+    assert response.status_code == 202
 
 
 async def test_lesson_minutes_default_and_limits(client):
@@ -110,5 +109,21 @@ async def test_public_settings_without_login_show_only_what_forms_need(client):
         "allow_member_hours": True,
         "allow_member_price": True,
         "lesson_minutes": 45,
+        "min_year": 5,
+        "max_year": 13,
     }
     assert (await client.get("/settings/feature-flags")).status_code == 401
+
+
+async def test_email_language_defaults_to_german_and_can_be_changed(client):
+    admin = await _admin()
+    assert (await client.get("/settings/feature-flags", headers=_auth(admin))).json()["email_language"] == "de"
+
+    response = await client.patch("/settings/feature-flags", json={"email_language": "en"}, headers=_auth(admin))
+    assert response.status_code == 200, response.text
+    assert response.json()["email_language"] == "en"
+    assert (await FeatureFlags.get_or_create()).email_language == "en"
+
+    invalid = await client.patch("/settings/feature-flags", json={"email_language": "fr"}, headers=_auth(admin))
+    assert invalid.status_code == 422
+    assert "email_language" not in (await client.get("/settings/public")).json()

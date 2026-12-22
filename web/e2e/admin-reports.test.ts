@@ -29,7 +29,7 @@ test('admin accepts a report for a student who is already there', async ({ page 
 	await api('POST', '/students', { name: `Ole ${run}`, gender: 'male', year: 6 }, parent.token);
 	await api('POST', '/students', { name: `Emil ${run}`, gender: 'male', year: 8 }, parent.token);
 	const tutor = await newMember(`Jonas ${run}`);
-	await report(tutor.token, `Ole ${run}`);
+	const ole = await report(tutor.token, `Ole ${run}`);
 	await report(tutor.token, `Emi ${run}`);
 
 	await logIn(page, e2eAdmin.email, e2eAdmin.password);
@@ -55,8 +55,19 @@ test('admin accepts a report for a student who is already there', async ({ page 
 	await expect(dialog.getByRole('alert')).toHaveText('Please choose which student it is.');
 	await dialog.getByRole('radio', { name: `Yes, Ole ${run}` }).check();
 	await expect(dialog.getByRole('alert')).toHaveCount(0);
+	await dialog.getByLabel('Message to the tutor (optional)').fill('Thanks for reporting!');
 	await dialog.getByRole('button', { name: 'Accept' }).click();
 	await expect(page.getByText(`The partnership with Jonas ${run} has started.`)).toBeVisible();
+	// The text went to the tutor with the mail and stays in the report's history.
+	const { events } = await api<{ events: { type: string; data: Record<string, unknown> }[] }>(
+		'GET',
+		`/partnership-drafts/${ole}/events`,
+		undefined,
+		tutor.token
+	);
+	expect(events.find((e) => e.type === 'draft.accepted')?.data.member_message).toBe(
+		'Thanks for reporting!'
+	);
 	await expect(dialog).toBeHidden();
 	// The parents see it right away.
 	expect(await partnershipsOf(parent.token)).toHaveLength(1);

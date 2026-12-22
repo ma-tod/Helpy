@@ -78,6 +78,13 @@ export const actions: Actions = {
 	...reviewActions,
 	publish: (event) => setVisibility(event, 'public'),
 	hide: (event) => setVisibility(event, 'hidden'),
+	remind: async ({ fetch, locals, params }) => {
+		const { response } = await createApi(fetch, locals.token).POST(
+			'/api/v1/requests/{request_id}/remind',
+			{ params: { path: { request_id: params.id } } }
+		);
+		return done(response, 'reminding tutors about');
+	},
 	close: async ({ request, fetch, locals, params }) => {
 		const successful = (await request.formData()).get('successful');
 		if (successful !== 'yes' && successful !== 'no') error(400, 'Placed or not?');

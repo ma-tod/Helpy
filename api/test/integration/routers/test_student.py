@@ -130,6 +130,19 @@ async def test_owner_can_update_but_not_admin_notes(client):
     assert forbidden.status_code == 403
 
 
+async def test_owner_can_remove_the_email_again(client):
+    user = await make_account(Privileges.USER)
+    student = await _student(user)
+    set_ = await client.patch(f"/students/{student.id}", json={"email": "kid@school.de"}, headers=_auth(user))
+    assert set_.json()["email"] == "kid@school.de"
+
+    # Other nulls still mean "leave as is".
+    response = await client.patch(f"/students/{student.id}", json={"email": None, "name": None}, headers=_auth(user))
+    assert response.status_code == 200, response.text
+    assert response.json()["email"] is None
+    assert response.json()["name"] == student.name
+
+
 async def test_admin_can_set_admin_notes(client):
     admin = await _admin()
     student = await _student(await make_account(Privileges.USER))

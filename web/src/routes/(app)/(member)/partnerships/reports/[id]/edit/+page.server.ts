@@ -1,11 +1,12 @@
 import { error, redirect } from '@sveltejs/kit';
-import { fail, message, superValidate } from 'sveltekit-superforms';
+import { fail, message, setError, superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import { toReportBody } from '#lib/partnerships/report.js';
 import { reportSchema } from '#lib/partnerships/schema.js';
 import { createApi } from '#lib/server/api/client.js';
 import { loadAll, pickableSubjects } from '#lib/server/api/load.js';
 import type { Actions, PageServerLoad } from './$types';
+import { isYearRefused } from '#lib/years.js';
 
 const schema = zod4(reportSchema);
 
@@ -45,11 +46,12 @@ export const actions: Actions = {
 		const form = await superValidate(request, schema);
 		if (!form.valid) return fail(400, { form });
 
-		const { response } = await createApi(fetch, locals.token).PATCH(
+		const { error: failure, response } = await createApi(fetch, locals.token).PATCH(
 			'/api/v1/partnership-drafts/{draft_id}',
 			{ params: { path: { draft_id: params.id } }, body: toReportBody(form.data) }
 		);
 		if (!response.ok) {
+			if (isYearRefused(failure)) return setError(form, 'student_year', 'year_not_allowed');
 			// Decided or withdrawn meanwhile, or a subject was turned off.
 			if ([404, 409, 422].includes(response.status)) {
 				return message(form, 'changed', { status: 409 });

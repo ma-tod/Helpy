@@ -6,9 +6,11 @@ from pydantic import BaseModel, Field
 
 from app.src.domain.account.models import Account
 from app.src.domain.common import link_id
+from app.src.domain.data.gender import Gender
 from app.src.domain.data.privileges import Privileges
 from app.src.domain.data.visibility_status import RequestVisibility
 from app.src.domain.request.models import Request
+from app.src.domain.student.models import Student
 from app.src.domain.visibility import hidden_fields, restricted
 
 
@@ -58,6 +60,11 @@ class RequestOut(BaseModel):
     id: PydanticObjectId
     # Owner and admins only: it would let members tell which requests are for the same child.
     student_id: PydanticObjectId = restricted(Privileges.ADMIN, self_visible=True)
+    # Tutors only with `anonymize_student_names` off (see serialize); always for the owner and admins.
+    student_name: str
+    # What tutors need to see whether a request suits them, without telling who it is.
+    student_year: int
+    student_gender: Gender
     subjects: list[RequestedSubjectOut]
     visibility_status: RequestVisibility = restricted(Privileges.ADMIN)
     public_info: str
@@ -68,12 +75,24 @@ class RequestOut(BaseModel):
     successful: bool | None
     admin_notes: str = restricted(Privileges.ADMIN)
     last_notified_at: datetime | None = restricted(Privileges.ADMIN)
+    reminder_count: int = restricted(Privileges.ADMIN)
+
+    # The student's, not the request's - left out of the request's history.
+    STUDENT_FIELDS: ClassVar[frozenset[str]] = frozenset({"student_name", "student_year", "student_gender"})
 
     @staticmethod
-    def _build(request: Request, is_own: bool) -> "RequestOut":
-        return RequestOut(
+    def _build(request: Request, is_own: bool, student: Student | None) -> "RequestOut":
+        student_fields = (
+            {}
+            if student is None
+            else {"student_name": student.name, "student_year": student.year, "student_gender": student.gender}
+        )
+        # Without the student (for snapshots) the model is built unvalidated, those fields are then excluded.
+        build = RequestOut if student is not None else RequestOut.model_construct
+        return build(
             id=request.id,
             student_id=link_id(request.student),
+            **student_fields,
             subjects=[RequestedSubjectOut(subject_id=link_id(s.subject), hours=s.hours) for s in request.subjects],
             visibility_status=request.visibility_status,
             public_info=request.public_info,
@@ -84,17 +103,23 @@ class RequestOut(BaseModel):
             is_own=is_own,
             admin_notes=request.admin_notes,
             last_notified_at=request.last_notified_at,
+            reminder_count=request.reminder_count,
         )
 
     @staticmethod
-    def serialize(request: Request, viewer: Account) -> dict:
-        out = RequestOut._build(request, is_own=request.is_owner(viewer))
-        hidden = hidden_fields(RequestOut, viewer=viewer.privileges, is_self=request.is_owner(viewer))
+    def serialize(request: Request, viewer: Account, student: Student, anonymize_names: bool) -> dict:
+        """`anonymize_names` is the `anonymize_student_names` flag: then only the owner and admins see the name."""
+        is_own = request.is_owner(viewer)
+        out = RequestOut._build(request, is_own=is_own, student=student)
+        hidden = hidden_fields(RequestOut, viewer=viewer.privileges, is_self=is_own)
+        if anonymize_names and not (is_own or viewer.isAdmin):
+            hidden.add("student_name")
         return out.model_dump(mode="json", exclude=hidden)
 
     @staticmethod
     def snapshot(request: Request) -> dict:
-        return RequestOut._build(request, is_own=False).model_dump(mode="json", exclude={"is_own"})
+        out = RequestOut._build(request, is_own=False, student=None)
+        return out.model_dump(mode="json", exclude={"is_own", *RequestOut.STUDENT_FIELDS})
 
 
 class RequestListOut(BaseModel):

@@ -18,6 +18,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import DeleteRequest from '#lib/requests/delete-request.svelte';
 	import CloseRequest from './close-request.svelte';
+	import RemindTutors from './remind-tutors.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -56,6 +57,8 @@
 				<EyeOffIcon />{m.request_hide()}
 			</Button>
 		</form>
+		<!-- Only public, open requests reach tutors. -->
+		<RemindTutors {sending} submit={submit(m.request_reminded_done())} />
 	{/if}
 	{#if !closed}
 		<CloseRequest offers={data.runningOffers} {sending} submit={submit(m.request_closed_done())} />

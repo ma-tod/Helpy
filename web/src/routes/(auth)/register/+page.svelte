@@ -9,6 +9,7 @@
 	import NativeSelect from '#lib/components/native-select.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import SimplePage from '#lib/components/simple-page.svelte';
+	import YearSelect from '#lib/components/year-select.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -18,7 +19,6 @@
 		BIO_MAX,
 		GENDERS,
 		PASSWORD_MIN,
-		YEARS,
 		errorText,
 		genderLabels,
 		type RegisterRole
@@ -61,6 +61,8 @@
 			<Alert tone="error" title={m.register_not_allowed_title()}>
 				{m.register_not_allowed_text()}
 			</Alert>
+		{:else if $message === 'too_many'}
+			<Alert tone="error" title={m.too_many_title()}>{m.too_many_text()}</Alert>
 		{:else if hasErrors}
 			<Alert tone="error" title={m.register_errors_title()} />
 		{/if}
@@ -168,12 +170,12 @@
 							<div class="grid gap-5 desktop:grid-cols-2">
 								<Field id="year" label={m.field_year()} error={errorText($errors.year)}>
 									{#snippet children(props)}
-										<NativeSelect {...props} name="year" value={$form.year?.toString() ?? ''}>
-											<option value="" disabled>{m.select_placeholder()}</option>
-											{#each YEARS as year (year)}
-												<option value={String(year)}>{m.year_option({ year })}</option>
-											{/each}
-										</NativeSelect>
+										<YearSelect
+											{...props}
+											name="year"
+											value={$form.year?.toString() ?? ''}
+											external
+										/>
 									{/snippet}
 								</Field>
 								{#if data.settings.allow_member_price}
@@ -246,6 +248,12 @@
 						</a>{m.register_tos_after()}
 					</span>
 				</label>
+				<p class="text-[15px] text-muted-foreground">
+					{m.register_privacy_before()}
+					<a href={resolve('/privacy')} target="_blank" class="underline underline-offset-2">
+						{m.register_privacy_link()}
+					</a>{m.register_privacy_after()}
+				</p>
 				{#if $errors.tos}
 					<p id="tos-error" class="font-semibold text-destructive-text">{errorText($errors.tos)}</p>
 				{/if}

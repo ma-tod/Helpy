@@ -1,6 +1,10 @@
+from typing import ClassVar
+
 from pydantic import BaseModel, Field, field_validator
 
+from app.src.domain.data.email_language import EmailLanguage
 from app.src.domain.data.event_type import EventType
+from app.src.domain.data.new_request_recipients import NewRequestRecipients
 from app.src.domain.data.privileges import Privileges
 from app.src.domain.settings.models import FeatureFlags
 
@@ -14,9 +18,15 @@ class FeatureFlagsOut(BaseModel):
     outside_account_email_domains: list[str]
     allow_teacher_accounts: bool
     auto_reminders_enabled: bool
+    reminder_interval_days: int
+    reminder_max_count: int | None
     event_visibility: dict[EventType, list[Privileges]]
     show_event_actors: bool
     lesson_minutes: int
+    min_year: int
+    max_year: int
+    email_language: EmailLanguage
+    new_request_recipients: NewRequestRecipients
 
     @staticmethod
     def from_flags(flags: FeatureFlags) -> "FeatureFlagsOut":
@@ -31,6 +41,8 @@ class PublicSettingsOut(BaseModel):
     allow_member_hours: bool
     allow_member_price: bool
     lesson_minutes: int
+    min_year: int
+    max_year: int
 
     @staticmethod
     def from_flags(flags: FeatureFlags) -> "PublicSettingsOut":
@@ -39,6 +51,9 @@ class PublicSettingsOut(BaseModel):
 
 class FeatureFlagsUpdate(BaseModel):
     """Partial update - only the given flags change. Admin-only."""
+
+    # Flags an explicit null resets (no maximum); a null for any other flag is ignored.
+    NULLABLE_FIELDS: ClassVar[frozenset[str]] = frozenset({"reminder_max_count"})
 
     allow_member_hours: bool | None = None
     allow_member_price: bool | None = None
@@ -50,11 +65,17 @@ class FeatureFlagsUpdate(BaseModel):
     )
     allow_teacher_accounts: bool | None = None
     auto_reminders_enabled: bool | None = None
+    reminder_interval_days: int | None = Field(default=None, ge=1, le=60)
+    reminder_max_count: int | None = Field(default=None, ge=1, description="null removes the limit")
     event_visibility: dict[EventType, list[Privileges]] | None = Field(
         default=None, description="replaces the whole mapping; event types left out become admin-only"
     )
     show_event_actors: bool | None = None
     lesson_minutes: int | None = Field(default=None, ge=15, le=120, description="only affects new partnerships")
+    min_year: int | None = Field(default=None, ge=1, le=15, description="only checked when a year is set")
+    max_year: int | None = Field(default=None, ge=1, le=15, description="only checked when a year is set")
+    email_language: EmailLanguage | None = None
+    new_request_recipients: NewRequestRecipients | None = None
 
     @field_validator("outside_account_email_domains")
     @classmethod

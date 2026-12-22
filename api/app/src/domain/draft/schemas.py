@@ -3,11 +3,14 @@ from datetime import datetime
 from beanie import PydanticObjectId
 from pydantic import BaseModel, EmailStr, Field
 
+from app.src.domain.account.models import Account
 from app.src.domain.common import link_id
 from app.src.domain.data.draft_status import DraftStatus
 from app.src.domain.data.gender import Gender
+from app.src.domain.data.privileges import Privileges
 from app.src.domain.draft.models import PartnershipDraft
 from app.src.domain.partnership.schemas import PartnershipSubjectIn, PartnershipSubjectOut
+from app.src.domain.visibility import hidden_fields, restricted
 
 
 class DraftCreate(BaseModel):
@@ -34,6 +37,8 @@ class DraftAccept(BaseModel):
     student_id: PydanticObjectId | None = Field(
         default=None, description="an existing student to use; omitted = a new student is created from the draft"
     )
+    # The admin's text for the member, mailed with the new partnership.
+    member_message: str = Field(default="", max_length=2000)
 
 
 class DraftOut(BaseModel):
@@ -48,7 +53,8 @@ class DraftOut(BaseModel):
     status: DraftStatus
     created_at: datetime
     responded_at: datetime | None
-    responded_by: PydanticObjectId | None
+    # Admin ids are admin-only, like PartnershipOut.created_by.
+    responded_by: PydanticObjectId | None = restricted(Privileges.ADMIN)
     partnership_id: PydanticObjectId | None
 
     @staticmethod
@@ -68,6 +74,11 @@ class DraftOut(BaseModel):
             responded_by=link_id(draft.responded_by) if draft.responded_by is not None else None,
             partnership_id=link_id(draft.partnership) if draft.partnership is not None else None,
         )
+
+    @staticmethod
+    def serialize(draft: PartnershipDraft, viewer: Account) -> dict:
+        hidden = hidden_fields(DraftOut, viewer=viewer.privileges)
+        return DraftOut.from_draft(draft).model_dump(mode="json", exclude=hidden)
 
 
 class DraftListOut(BaseModel):

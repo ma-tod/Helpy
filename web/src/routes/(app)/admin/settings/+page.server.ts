@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { fail, message, superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
+import { loadLegal } from '#lib/legal/legal.server.js';
 import { createApi } from '#lib/server/api/client.js';
 import { loadAll } from '#lib/server/api/load.js';
 import { settingsSchema } from '#lib/settings/schema.js';
@@ -10,10 +11,15 @@ import type { Actions, PageServerLoad } from './$types';
 const schema = zod4(settingsSchema);
 
 export const load: PageServerLoad = async ({ fetch, locals }) => {
-	const [flags] = await loadAll('settings', [
-		createApi(fetch, locals.token).GET('/api/v1/settings/feature-flags')
+	const [[flags], legal] = await Promise.all([
+		loadAll('settings', [createApi(fetch, locals.token).GET('/api/v1/settings/feature-flags')]),
+		loadLegal(fetch)
 	]);
-	return { form: await superValidate(toSettingsForm(flags), schema, { errors: false }) };
+	return {
+		form: await superValidate(toSettingsForm(flags), schema, { errors: false }),
+		termsVersion: legal.terms_version,
+		imprintMissing: !legal.imprint.trim()
+	};
 };
 
 export const actions: Actions = {

@@ -226,9 +226,11 @@ test('admin creates a partnership without a request', async ({ page }) => {
 	await expect(picker).toContainText('Year 11 · German');
 	await page.getByLabel('Subject', { exact: true }).selectOption({ label: 'German' });
 	await page.getByRole('button', { name: 'More hours' }).click();
+	await page.getByLabel('Message to the tutor (optional)').fill('Lina starts on Monday.');
 	await page.getByRole('button', { name: 'Create partnership' }).click();
 
 	await expect(page.getByText('Partnership created.')).toBeVisible();
+	await expect(page.getByText('Message to the tutor: Lina starts on Monday.')).toBeVisible();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lina and Jonas');
 	await expect(page.getByText('German 2 h per week')).toBeVisible();
 	await expect(page.getByText('Added by the school')).toBeVisible();

@@ -24,7 +24,8 @@ export type TimelineIcon =
 	| 'forwarded'
 	| 'declined'
 	| 'withdrawn'
-	| 'shrunk';
+	| 'shrunk'
+	| 'reminded';
 
 export interface TimelineChange {
 	label: string;
@@ -44,6 +45,13 @@ export interface TimelineEntry {
 	changes: TimelineChange[];
 	/** Free text that belongs to the event, e.g. why a partnership ended. */
 	note?: string;
+}
+
+/**
+ * The admin's text for the tutor, kept with forwarding/accepting and creating a partnership.*/
+function memberMessage(event: ApiEvent): string | undefined {
+	const text = event.data.member_message;
+	return typeof text === 'string' && text ? m.event_member_message({ text }) : undefined;
 }
 
 interface Change<T> {
@@ -148,6 +156,15 @@ export function requestTimeline(
 				return event.data.successful
 					? { ...base, icon: 'placed', title: m.event_request_closed_placed(), changes: [] }
 					: { ...base, icon: 'closed', title: m.event_request_closed(), changes: [] };
+			// Admins only; without an actor it was the automatic reminder.
+			case 'request.reminded':
+				return {
+					...base,
+					by: base.by ?? m.timeline_automatic(),
+					icon: 'reminded',
+					title: m.event_request_reminded({ count: Number(event.data.recipients ?? 0) }),
+					changes: []
+				};
 			case 'request.seen_by_admin':
 				return names
 					? { ...base, icon: 'seen', title: m.event_request_seen_admin(), changes: [] }
@@ -204,9 +221,9 @@ export function offerTimeline(
 			case 'offer.updated':
 				return { ...plain('changed', m.event_offer_updated()), changes: offerChanges(event) };
 			case 'offer.forwarded':
-				return plain('forwarded', m.event_offer_forwarded());
+				return { ...plain('forwarded', m.event_offer_forwarded()), note: memberMessage(event) };
 			case 'offer.accepted':
-				return plain('partnership', m.event_offer_accepted());
+				return { ...plain('partnership', m.event_offer_accepted()), note: memberMessage(event) };
 			case 'offer.declined':
 				return event.data.caused_by
 					? { ...plain('declined', m.event_offer_declined_automatically()), byYou: false }
@@ -283,7 +300,12 @@ export function reportTimeline(
 					changes: reportChanges(event)
 				};
 			case 'draft.accepted':
-				return { ...base, icon: 'partnership', title: m.event_report_accepted() };
+				return {
+					...base,
+					icon: 'partnership',
+					title: m.event_report_accepted(),
+					note: memberMessage(event)
+				};
 			case 'draft.declined':
 				return { ...base, icon: 'declined', title: m.event_report_declined() };
 			case 'draft.withdrawn':
@@ -315,7 +337,13 @@ export function partnershipTimeline(
 		};
 		switch (event.type) {
 			case 'partnership.created':
-				return { ...base, icon: 'partnership', title: m.event_partnership_created(), changes: [] };
+				return {
+					...base,
+					icon: 'partnership',
+					title: m.event_partnership_created(),
+					changes: [],
+					note: memberMessage(event)
+				};
 			case 'partnership.subjects_changed': {
 				const changes = (event.data.changes ?? {}) as Record<string, Change<unknown>>;
 				const lines = changes.subjects

@@ -1,5 +1,5 @@
 import { error, redirect } from '@sveltejs/kit';
-import { fail, message, superValidate } from 'sveltekit-superforms';
+import { fail, message, setError, superValidate } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import { resolve } from '$app/paths';
 import { listOf } from '#lib/account/account-list.js';
@@ -9,6 +9,7 @@ import { editAccountSchema } from '#lib/account/schema.js';
 import { createApi, type Api } from '#lib/server/api/client.js';
 import { loadAll } from '#lib/server/api/load.js';
 import type { Actions, PageServerLoad } from './$types';
+import { isYearRefused } from '#lib/years.js';
 
 async function loadAccount(api: Api, id: string) {
 	const [account] = await loadAll(
@@ -49,7 +50,7 @@ export const actions: Actions = {
 		const form = await superValidate(request, zod4(editAccountSchema(options)));
 		if (!form.valid) return fail(400, { form });
 
-		const { response } = await api.PATCH('/api/v1/accounts/{account_id}', {
+		const { error: failure, response } = await api.PATCH('/api/v1/accounts/{account_id}', {
 			params: { path: { account_id: params.id } },
 			body: {
 				...toProfileBody(form.data, account, options),
@@ -57,6 +58,7 @@ export const actions: Actions = {
 			}
 		});
 		if (!response.ok) {
+			if (isYearRefused(failure)) return setError(form, 'year', 'year_not_allowed');
 			// A subject was turned off meanwhile.
 			if (response.status === 404) return message(form, 'changed', { status: 409 });
 			error(502, `API answered ${response.status} when changing an account`);

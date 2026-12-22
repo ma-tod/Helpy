@@ -1,5 +1,6 @@
 import pytest
 from beanie.exceptions import RevisionIdWasChanged
+from fastapi import BackgroundTasks
 
 from app.src.domain.account.models import Account
 from app.src.domain.common import link_id
@@ -54,7 +55,7 @@ async def test_creates_partnership_from_offer(client):
     offer = await _offer(request, (math, 2))
     admin = await _admin()
 
-    partnership = await accept_offer(offer, request, accepted_by=admin)
+    partnership = await accept_offer(offer, request, accepted_by=admin, background_tasks=BackgroundTasks())
 
     stored = await Partnership.get(partnership.id)
     assert link_id(stored.offer) == offer.id
@@ -70,7 +71,7 @@ async def test_marks_offer_accepted_without_deleting(client):
     request = await _request((math, 4))
     offer = await _offer(request, (math, 2))
 
-    await accept_offer(offer, request, accepted_by=await _admin())
+    await accept_offer(offer, request, accepted_by=await _admin(), background_tasks=BackgroundTasks())
 
     stored = await Offer.get(offer.id)
     assert stored.status == OfferStatus.ACCEPTED
@@ -83,7 +84,7 @@ async def test_partial_acceptance_shrinks_request(client):
     request = await _request((math, 4), (latin, 2))
     offer = await _offer(request, (math, 4))
 
-    await accept_offer(offer, request, accepted_by=await _admin())
+    await accept_offer(offer, request, accepted_by=await _admin(), background_tasks=BackgroundTasks())
 
     stored = await Request.get(request.id)
     assert _pairs(stored.subjects) == [(latin.id, 2)]
@@ -95,7 +96,7 @@ async def test_full_acceptance_closes_request_and_keeps_its_subjects(client):
     request = await _request((math, 4))
     offer = await _offer(request, (math, 4))
 
-    partnership = await accept_offer(offer, request, accepted_by=await _admin())
+    partnership = await accept_offer(offer, request, accepted_by=await _admin(), background_tasks=BackgroundTasks())
 
     stored = await Request.get(request.id)
     assert (stored.closed, stored.successful, stored.deleted) == (True, True, False)
@@ -111,7 +112,7 @@ async def test_other_active_offers_are_shrunk_or_declined(client):
     forwarded = await _offer(request, (latin, 2), status=OfferStatus.FORWARDED)
     math_only = await _offer(request, (math, 1))
 
-    await accept_offer(accepted, request, accepted_by=await _admin())
+    await accept_offer(accepted, request, accepted_by=await _admin(), background_tasks=BackgroundTasks())
 
     shrunk = await Offer.get(overlapping.id)
     assert shrunk.status == OfferStatus.PENDING
@@ -132,7 +133,7 @@ async def test_inactive_offers_are_left_alone(client):
     accepted = await _offer(request, (math, 4))
     withdrawn = await _offer(request, (math, 2), status=OfferStatus.WITHDRAWN)
 
-    await accept_offer(accepted, request, accepted_by=await _admin())
+    await accept_offer(accepted, request, accepted_by=await _admin(), background_tasks=BackgroundTasks())
 
     stored = await Offer.get(withdrawn.id)
     assert stored.status == OfferStatus.WITHDRAWN
@@ -145,7 +146,7 @@ async def test_offer_that_no_longer_fits_raises_and_changes_nothing(client):
     offer = await _offer(request, (math, 3))
 
     with pytest.raises(ValueError):
-        await accept_offer(offer, request, accepted_by=await _admin())
+        await accept_offer(offer, request, accepted_by=await _admin(), background_tasks=BackgroundTasks())
 
     assert (await Offer.get(offer.id)).status == OfferStatus.PENDING
     assert await Partnership.find_one({"offer.$id": offer.id}) is None
@@ -159,9 +160,9 @@ async def test_concurrent_accept_with_stale_request_fails_before_creating_a_part
     stale = await Request.get(request.id)  # loaded before the first accept, like a concurrent HTTP request would
     admin = await _admin()
 
-    await accept_offer(first, request, accepted_by=admin)
+    await accept_offer(first, request, accepted_by=admin, background_tasks=BackgroundTasks())
     with pytest.raises(RevisionIdWasChanged):
-        await accept_offer(second, stale, accepted_by=admin)
+        await accept_offer(second, stale, accepted_by=admin, background_tasks=BackgroundTasks())
 
     assert await Partnership.find_all().count() == 1
     assert (await Offer.get(second.id)).status != OfferStatus.ACCEPTED

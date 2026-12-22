@@ -26,11 +26,13 @@ class StudentUpdate(BaseModel):
     """Partial update payload. ADMIN_ONLY_FIELDS are rejected from non-admin callers by the router."""
 
     ADMIN_ONLY_FIELDS: ClassVar[frozenset[str]] = frozenset({"admin_notes"})
+    # Fields an explicit null resets (no email); a null for any other field is ignored.
+    NULLABLE_FIELDS: ClassVar[frozenset[str]] = frozenset({"email"})
 
     name: str | None = Field(default=None, min_length=1, max_length=255)
     gender: Gender | None = None
     year: int | None = None
-    email: EmailStr | None = None
+    email: EmailStr | None = Field(default=None)
     admin_notes: str | None = Field(default=None, max_length=300)
 
 

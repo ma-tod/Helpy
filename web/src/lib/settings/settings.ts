@@ -71,6 +71,14 @@ export function toSettingsForm(flags: Flags) {
 		allow_member_hours: flags.allow_member_hours,
 		allow_member_price: flags.allow_member_price,
 		visible_contacts: flags.visible_contacts,
+		anonymize_student_names: flags.anonymize_student_names,
+		min_year: flags.min_year,
+		max_year: flags.max_year,
+		email_language: flags.email_language,
+		new_request_recipients: flags.new_request_recipients,
+		auto_reminders_enabled: flags.auto_reminders_enabled,
+		reminder_interval_days: flags.reminder_interval_days,
+		reminder_max_count: flags.reminder_max_count ?? undefined,
 		lesson_minutes: flags.lesson_minutes,
 		allow_outside_accounts: flags.allow_outside_accounts,
 		allow_teacher_accounts: flags.allow_teacher_accounts,
@@ -90,7 +98,10 @@ export function toSettingsForm(flags: Flags) {
 export type SettingsForm = ReturnType<typeof toSettingsForm>;
 
 /** What the API gets: the whole form, a domain still in the field included, visibility merged into `current`. */
-export function toFlagsUpdate(form: SettingsForm, current: Flags['event_visibility']) {
+export function toFlagsUpdate(
+	form: Omit<SettingsForm, 'reminder_max_count'> & { reminder_max_count?: number },
+	current: Flags['event_visibility']
+) {
 	const { domains, new_domain, visible, ...rest } = form;
 	const added = new_domain.trim() ? normalizeDomain(new_domain) : null;
 	const event_visibility = { ...current };
@@ -105,6 +116,8 @@ export function toFlagsUpdate(form: SettingsForm, current: Flags['event_visibili
 	}
 	return {
 		...rest,
+		// The API's null removes the limit; leaving it out would keep the old one.
+		reminder_max_count: rest.reminder_max_count ?? null,
 		outside_account_email_domains: added ? [...domains, added] : domains,
 		event_visibility
 	};

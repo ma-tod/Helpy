@@ -3,7 +3,8 @@
 	import Field from '#lib/components/field.svelte';
 	import NativeSelect from '#lib/components/native-select.svelte';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { GENDERS, YEARS, errorText, genderLabels } from '#lib/forms.js';
+	import YearSelect from '#lib/components/year-select.svelte';
+	import { GENDERS, errorText, genderLabels } from '#lib/forms.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { StudentData } from './schema';
 
@@ -39,12 +40,7 @@
 	</Field>
 	<Field id="student-year" label={m.field_year()} error={errorText($errors.year)}>
 		{#snippet children(props)}
-			<NativeSelect {...props} name="year" bind:value={$year}>
-				<option value="" disabled>{m.select_placeholder()}</option>
-				{#each YEARS as option (option)}
-					<option value={String(option)}>{m.year_option({ year: option })}</option>
-				{/each}
-			</NativeSelect>
+			<YearSelect {...props} name="year" bind:value={$year} />
 		{/snippet}
 	</Field>
 </div>

@@ -1,13 +1,22 @@
 from beanie import Document
+from fastapi import HTTPException
 from pydantic import Field
+from starlette.status import HTTP_422_UNPROCESSABLE_CONTENT
 
+from app.src.domain.data.email_language import EmailLanguage
 from app.src.domain.data.event_type import EventType
+from app.src.domain.data.new_request_recipients import NewRequestRecipients
 from app.src.domain.data.privileges import Privileges
+from resources.strings import YEAR_NOT_ALLOWED
+
+# Internal to the school, so admin-only unless the admins share them.
+ADMIN_ONLY_EVENTS = frozenset({EventType.REQUEST_REMINDED})
 
 
 def _default_event_visibility() -> dict[EventType, list[Privileges]]:
-    """Every event type visible to every non-admin who can view the item - narrowed later via the flag."""
-    return {t: [Privileges.USER, Privileges.MEMBER, Privileges.TEACHER] for t in EventType}
+    return {
+        t: [Privileges.USER, Privileges.MEMBER, Privileges.TEACHER] for t in EventType if t not in ADMIN_ONLY_EVENTS
+    }
 
 
 class FeatureFlags(Document):
@@ -19,7 +28,8 @@ class FeatureFlags(Document):
         "the student's name and the member's email are always visible to them",
     )
     anonymize_student_names: bool = Field(
-        default=True, description="hide the student's name until their offer is accepted"
+        default=True,
+        description="tutors don't see the student's name on requests (only in a partnership); mails never name it",
     )
     allow_outside_accounts: bool = Field(
         default=False, description="allow accounts from outside the school, e.g. parents"
@@ -31,6 +41,12 @@ class FeatureFlags(Document):
     allow_teacher_accounts: bool = Field(default=False, description="allow teachers to sign up")
     auto_reminders_enabled: bool = Field(
         default=False, description="send members automatic reminders about open requests"
+    )
+    reminder_interval_days: int = Field(
+        default=7, ge=1, le=60, description="days between two reminder mails (one per tutor, all open requests)"
+    )
+    reminder_max_count: int | None = Field(
+        default=None, ge=1, description="how many reminders a request gets at most - none means no limit"
     )
     event_visibility: dict[EventType, list[Privileges]] = Field(
         default_factory=_default_event_visibility,
@@ -47,6 +63,10 @@ class FeatureFlags(Document):
         le=120,
         description="how many minutes one tutoring hour stands for",
     )
+    min_year: int = Field(default=5, ge=1, le=15, description="lowest school year a student (or tutor) can be in")
+    max_year: int = Field(default=13, ge=1, le=15, description="highest school year a student (or tutor) can be in")
+    email_language: EmailLanguage = Field(default=EmailLanguage.DE)
+    new_request_recipients: NewRequestRecipients = Field(default=NewRequestRecipients.MATCHING_SUBJECTS)
 
     class Settings:
         name = "feature_flags"
@@ -58,6 +78,19 @@ class FeatureFlags(Document):
         if flags is None:
             flags = await cls().insert()
         return flags
+
+    @classmethod
+    async def require_allowed_year(cls, year: int | None, before: int | None = None) -> None:
+        """422 for a year outside min_year..max_year. None (not given, or a tutor who left the school) passes, and so
+        does the year an item already has (`before`): forms send it back unchanged after the range shrank."""
+        if year is None or year == before:
+            return
+        flags = await cls.get_or_create()
+        if not flags.min_year <= year <= flags.max_year:
+            raise HTTPException(
+                status_code=HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=YEAR_NOT_ALLOWED.format(min_year=flags.min_year, max_year=flags.max_year),
+            )
 
     def is_auto_approved_email(self, email: str) -> bool:
         """Whether the email's domain is on the auto-approve list (e.g. the school's own mail domain)."""

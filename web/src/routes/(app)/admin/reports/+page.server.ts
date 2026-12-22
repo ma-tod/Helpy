@@ -1,4 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
+import { MEMBER_MESSAGE_MAX } from '#lib/forms.js';
 import { toReviewReport } from '#lib/partnerships/report-review.js';
 import { createApi } from '#lib/server/api/client.js';
 import { loadAll, subjectLabel } from '#lib/server/api/load.js';
@@ -38,12 +39,14 @@ export const actions: Actions = {
 		if (!choice) return fail(400, { missing: 'choice' });
 		const student_id = choice === 'other' ? text('student_id') : choice;
 		if (!student_id) return fail(400, { missing: 'student' });
+		// The field has a maxlength; longer only comes from outside the page.
+		const member_message = text('member_message').trim().slice(0, MEMBER_MESSAGE_MAX);
 
 		const { response } = await createApi(fetch, locals.token).POST(
 			'/api/v1/partnership-drafts/{draft_id}/accept',
 			{
 				params: { path: { draft_id: text('id') } },
-				body: choice === 'new' ? {} : { student_id }
+				body: choice === 'new' ? { member_message } : { student_id, member_message }
 			}
 		);
 		if (response.ok) return { done: 'accept' };

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import LanguageSwitch from '#lib/components/language-switch.svelte';
+	import LegalLinks from '#lib/legal/legal-links.svelte';
 	import Logo from '#lib/components/logo.svelte';
 	import { cn } from '#lib/utils.js';
 
@@ -19,4 +20,5 @@
 		<LanguageSwitch />
 	</div>
 	{@render children()}
+	<LegalLinks class="mt-6 border-t pt-5" />
 </main>

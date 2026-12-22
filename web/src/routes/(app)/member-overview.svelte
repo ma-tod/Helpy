@@ -12,6 +12,7 @@
 	import type { PartnershipView } from '#lib/partnerships/partnership-view.js';
 	import { reportStatus, type Report } from '#lib/partnerships/report.js';
 	import type { OpenRequest } from '#lib/requests/open-requests.js';
+	import { studentLine } from '#lib/requests/request-student.js';
 
 	/** Start page of tutors: requests in their subjects first, then running offers, partnerships, reports. */
 	let {
@@ -86,6 +87,9 @@
 			<ul class="grid gap-3 desktop:grid-cols-3">
 				{#each matching.slice(0, SHOWN) as request (request.id)}
 					<li class="flex min-w-0 flex-col items-start gap-4 rounded-2xl bg-card p-[18px]">
+						{#if request.student}
+							<p class="font-semibold">{studentLine(request.student)}</p>
+						{/if}
 						<SubjectHoursList
 							subjects={request.subjects}
 							detail={(hours: string) => m.find_hours_open({ hours })}

@@ -34,11 +34,32 @@ test('admin forwards an offer, the parent gets it', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: `For Emil ${run}` })).toBeVisible();
 	await expect(page.getByText('Tuesdays suit me.')).toBeVisible();
 
+	// Forwarding asks first, with a text for the tutor that goes out once the parents accept.
+	const dialog = page.getByRole('alertdialog');
 	await page.getByRole('button', { name: `Forward the offer from Jonas ${run}` }).click();
+	await expect(dialog).toContainText(`Sabine ${run} sees the offer and decides.`);
+	await dialog.getByLabel('Message to the tutor (optional)').fill('Please call the family first.');
+	await dialog.getByRole('button', { name: 'Forward' }).click();
 	await expect(page.getByText(`Forwarded to Sabine ${run}.`)).toBeVisible();
 	await expect(page.getByText('No offers here.')).toBeVisible();
 	await page.getByRole('link', { name: 'Forwarded (1)' }).click();
 	await expect(page.getByText(`Waiting for Sabine ${run}`)).toBeVisible();
+
+	// Accepting it now starts with that text; the tutor sees it in the offer's history.
+	await page.getByRole('button', { name: `Accept the offer from Jonas ${run}` }).click();
+	await expect(dialog.getByLabel('Message to the tutor (optional)')).toHaveValue(
+		'Please call the family first.'
+	);
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
+	const { events } = await api<{ events: { type: string; data: Record<string, unknown> }[] }>(
+		'GET',
+		`/offers/${id}/events`,
+		undefined,
+		jonas.token
+	);
+	expect(events.find((e) => e.type === 'offer.forwarded')?.data.member_message).toBe(
+		'Please call the family first.'
+	);
 	const { offers } = await api<{ offers: { id: string }[] }>(
 		'GET',
 		'/offers',
@@ -48,7 +69,6 @@ test('admin forwards an offer, the parent gets it', async ({ page }) => {
 	expect(offers.map((o) => o.id)).toEqual([id]);
 
 	// Declining asks first.
-	const dialog = page.getByRole('alertdialog');
 	await page.getByRole('button', { name: `Decline the offer from Jonas ${run}` }).click();
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	await expect(dialog).toBeHidden();

@@ -22,6 +22,8 @@ class Offer(Document):
     subjects: list[OfferedSubject] = Field(min_length=1)
     price: float | None = Field(default=None, ge=0, description="price per hour proposed by the member")
     additional_info: str = Field(default="", max_length=300)
+    # The admin's text for the member, written when forwarding; sent once the request owner accepts.
+    member_message: str = Field(default="", max_length=2000)
     status: OfferStatus = Field(default=OfferStatus.PENDING)
     created_at: datetime = Field(default_factory=utc_now)
     responded_at: datetime | None = Field(default=None)

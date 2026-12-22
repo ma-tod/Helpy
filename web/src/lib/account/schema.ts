@@ -6,7 +6,6 @@ import {
 	BIO_MAX,
 	PASSWORD_MIN,
 	SCHOOL_INFO_MAX,
-	YEARS,
 	type FieldError
 } from '#lib/forms.js';
 
@@ -16,6 +15,20 @@ export const loginSchema = z.object({
 });
 
 export const tosSchema = z.object({ tos });
+
+export const emailSchema = z.object({ email });
+
+/** A new password with the token from the mailed link. */
+export const resetPasswordSchema = z
+	.object({
+		token: z.string(),
+		password: z.string().min(PASSWORD_MIN, message('password_short')),
+		password_repeat: z.string()
+	})
+	.refine((form) => form.password === form.password_repeat, {
+		path: ['password_repeat'],
+		...message('password_mismatch')
+	});
 
 export const REGISTER_ROLES = ['member', 'user', 'teacher'] as const;
 
@@ -59,7 +72,7 @@ export function registerSchema({ allowTeacher, allowPrice }: RegisterOptions) {
 
 export type RegisterData = z.output<ReturnType<typeof registerSchema>>;
 
-/** A tutor needs a school year and, if the school allows prices, a valid one (or none). */
+/** A tutor needs a school year (or `EXTERNAL`) and, if the school allows prices, a valid one (or none). */
 function checkTutor(
 	data: { year?: number; price: string },
 	allowPrice: boolean,
@@ -67,7 +80,7 @@ function checkTutor(
 ) {
 	const issue = (path: string, key: FieldError) =>
 		ctx.addIssue({ code: 'custom', path: [path], message: key });
-	if (data.year === undefined || !YEARS.includes(data.year)) issue('year', 'required');
+	if (data.year === undefined) issue('year', 'required');
 	if (allowPrice && parsePrice(data.price) === null) issue('price', 'price_invalid');
 }
 

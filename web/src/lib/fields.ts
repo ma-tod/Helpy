@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { GENDERS, HOURS_MAX, HOURS_MIN, YEARS, type FieldError, type Gender } from '#lib/forms.js';
+import { GENDERS, HOURS_MAX, HOURS_MIN, type FieldError, type Gender } from '#lib/forms.js';
 
 // Building blocks of the form schemas (Superforms + Zod, one `schema.ts` per area). Every message is a
 // `FieldError` key, translated in the page.
@@ -21,12 +21,13 @@ export const name = z.string().trim().min(1, message('required')).max(255, messa
 // A string, not an enum: an enum would preselect its first value.
 export const gender = z.string().refine((g) => GENDERS.includes(g as Gender), message('required'));
 
-/** Optional in the schema so an empty select stays empty; `requiredYear` checks it. */
+/**
+ * Optional in the schema so an empty select stays empty; `requiredYear` checks it. Whether the school allows the
+ * year is up to the API (`min_year`/`max_year` can change while a form is open).
+ */
 export const year = z.number(message('required')).int(message('required')).optional();
-export const requiredYear = year.refine(
-	(y) => y !== undefined && YEARS.includes(y),
-	message('required')
-);
+/** A student's year; `EXTERNAL` (0) is for tutors only. */
+export const requiredYear = year.refine((y) => y !== undefined && y >= 1, message('required'));
 
 /** Whole hours per subject, one entry per row of a form. */
 export const hoursList = z.array(

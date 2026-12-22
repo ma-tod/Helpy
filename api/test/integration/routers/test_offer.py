@@ -213,6 +213,21 @@ async def test_member_can_update_own_pending_offer(client):
     assert response.json()["additional_info"] == "evenings"
 
 
+async def test_member_can_remove_the_price_again(client):
+    math = await _subject()
+    request = await _request(await make_account(Privileges.USER), (math, 4))
+    member = await make_account(Privileges.MEMBER)
+    offer = await _offer(client, member, request, (math, 2), price=15)
+    assert offer["price"] == 15
+
+    # Other nulls still mean "leave as is".
+    body = {"price": None, "additional_info": None}
+    response = await client.patch(f"/offers/{offer['id']}", json=body, headers=_auth(member))
+    assert response.status_code == 200, response.text
+    assert response.json()["price"] is None
+    assert response.json()["additional_info"] == offer["additional_info"]
+
+
 async def test_forwarded_offer_cannot_be_updated(client):
     math = await _subject()
     request = await _request(await make_account(Privileges.USER), (math, 4))

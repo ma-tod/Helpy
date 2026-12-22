@@ -22,6 +22,7 @@ export function toReviewOffer(offer: Offer, subjectLabel: (id: string) => string
 		})),
 		price: offer.price ?? null,
 		message: offer.additional_info,
+		memberMessage: offer.member_message ?? '',
 		createdAt: offer.created_at,
 		respondedAt: offer.responded_at ?? null
 	};
