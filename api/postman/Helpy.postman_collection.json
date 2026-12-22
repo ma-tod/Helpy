@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "3b8d1f2a-3c3e-4c2a-8b1a-helpy00000001",
     "name": "Helpy",
-    "description": "Generated from the FastAPI OpenAPI schema. Run Auth > Login first - it stores the tokens; create requests store the new id in the matching *_id variable.",
+    "description": "Generated from the FastAPI OpenAPI schema. Run Auth > Login first - it stores the tokens; create requests store the new id in the matching *_id variable, accepting an offer stores partnership_id.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -15,6 +15,73 @@
       }
     ]
   },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "admin_email",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refresh_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "account_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "student_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "subject_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "request_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "offer_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "partnership_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "member_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "draft_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
   "item": [
     {
       "name": "Auth",
@@ -139,9 +206,162 @@
                 "register"
               ]
             },
+            "description": "Public self-signup. Answers the same whether the address is taken or not, so nobody can find out which addresses\nhave an account - the mail tells the holder (a confirmation link, or that they have an account already).\nEvery new account starts pending with an unconfirmed address: confirming it approves users with a school address,\neveryone else waits for an admin.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"tos_agreed\": true,\n  \"name\": \"\",\n  \"email\": \"user@example.com\",\n  \"password\": \"password123\",\n  \"gender\": \"male\",\n  \"public_bio\": \"\",\n  \"privileges\": \"user\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/accounts/verify",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "accounts",
+                "verify"
+              ]
+            },
+            "description": "Confirms the address with the token from the mailed link. Opening the link again later still succeeds.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Resend Verification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/accounts/verify/resend",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "accounts",
+                "verify",
+                "resend"
+              ]
+            },
+            "description": "Sends a new confirmation link. Answers the same whether the address has an account or not.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Request Password Reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/accounts/password-reset",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "accounts",
+                "password-reset"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm Password Reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/accounts/password-reset/confirm",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "accounts",
+                "password-reset",
+                "confirm"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"\",\n  \"password\": \"password123\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -175,9 +395,10 @@
                 "accounts"
               ]
             },
+            "description": "Admins create approved accounts with a confirmed address.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"\",\n  \"email\": \"user@example.com\",\n  \"password\": \"password123\",\n  \"gender\": \"male\",\n  \"public_bio\": \"\",\n  \"privileges\": \"admin\"\n}",
+              "raw": "{\n  \"name\": \"\",\n  \"email\": \"user@example.com\",\n  \"password\": \"password123\",\n  \"gender\": \"male\",\n  \"public_bio\": \"\",\n  \"privileges\": \"user\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -206,7 +427,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/v1/accounts",
+              "raw": "{{base_url}}/api/v1/accounts?approval_status=&privileges=",
               "host": [
                 "{{base_url}}"
               ],
@@ -385,7 +606,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"\",\n  \"gender\": \"male\",\n  \"public_bio\": \"\",\n  \"year\": 1,\n  \"subjects\": [\n    \"{{subject_id}}\"\n  ],\n  \"price\": 1,\n  \"admin_notes\": \"\",\n  \"admin_info\": \"\",\n  \"approval_status\": \"pending\"\n}",
+              "raw": "{\n  \"name\": \"\",\n  \"gender\": \"male\",\n  \"public_bio\": \"\",\n  \"admin_info\": \"\",\n  \"year\": 1,\n  \"subjects\": [\n    \"{{subject_id}}\"\n  ],\n  \"price\": 1,\n  \"admin_notes\": \"\",\n  \"approval_status\": \"pending\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -401,7 +622,7 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/v1/accounts/{{account_id}}",
+              "raw": "{{base_url}}/api/v1/accounts/{{account_id}}?delete_students=",
               "host": [
                 "{{base_url}}"
               ],
@@ -418,7 +639,8 @@
                   "disabled": true
                 }
               ]
-            }
+            },
+            "description": "Soft-deletes the account together with the offers/partnerships it holds as a member, plus the chosen students\n(each with their requests/offers/partnerships). Students not listed stay."
           },
           "response": []
         }
@@ -427,25 +649,6 @@
     {
       "name": "Requests",
       "item": [
-        {
-          "name": "List Requests",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/v1/requests",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "requests"
-              ]
-            }
-          },
-          "response": []
-        },
         {
           "name": "Create Request",
           "request": {
@@ -469,7 +672,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"student_id\": \"{{student_id}}\",\n  \"subjects\": [\n    {\n      \"subject_id\": \"{{subject_id}}\",\n      \"hours\": 1\n    }\n  ],\n  \"public_info\": \"\"\n}",
+              "raw": "{\n  \"student_id\": \"{{student_id}}\",\n  \"subjects\": [\n    \"{{subject_id}}\"\n  ],\n  \"public_info\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -491,6 +694,33 @@
               }
             }
           ]
+        },
+        {
+          "name": "List Requests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/requests?own=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "own",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Admins see every request, others their own plus the public ones that are still open. `own=true` narrows the\nresult to the requests the caller created."
+          },
+          "response": []
         },
         {
           "name": "Get Request",
@@ -536,7 +766,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"subjects\": [\n    {\n      \"subject_id\": \"{{subject_id}}\",\n      \"hours\": 1\n    }\n  ],\n  \"public_info\": \"\",\n  \"visibility_status\": \"hidden\",\n  \"admin_notes\": \"\",\n  \"successful\": false\n}",
+              "raw": "{\n  \"subjects\": [\n    \"{{subject_id}}\"\n  ],\n  \"public_info\": \"\",\n  \"visibility_status\": \"hidden\",\n  \"admin_notes\": \"\",\n  \"successful\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -610,15 +840,38 @@
                 "close"
               ]
             },
+            "description": "Closes the request by hand, for good. Offers still in play are declined, partnerships go on.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"successful\": true\n}",
+              "raw": "{\n  \"successful\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
+          },
+          "response": []
+        },
+        {
+          "name": "Remind Tutors",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/requests/{{request_id}}/remind",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "requests",
+                "{{request_id}}",
+                "remind"
+              ]
+            },
+            "description": "Reminds the tutors about this request now (those it suits, without an offer in play on it). Doesn't count\ntowards `reminder_max_count`, and works with automatic reminders switched off too."
           },
           "response": []
         }
@@ -642,6 +895,9 @@
                 "v1",
                 "subjects"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "response": []
@@ -803,7 +1059,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/v1/students",
+              "raw": "{{base_url}}/api/v1/students?linked=",
               "host": [
                 "{{base_url}}"
               ],
@@ -819,7 +1075,8 @@
                   "disabled": true
                 }
               ]
-            }
+            },
+            "description": "`linked=true` narrows the result to students linked to the caller's own account (the \"my students\" overview)."
           },
           "response": []
         },
@@ -893,7 +1150,8 @@
                 "students",
                 "{{student_id}}"
               ]
-            }
+            },
+            "description": "Soft-deletes the student together with its requests, their offers and all of its partnerships."
           },
           "response": []
         }
@@ -925,7 +1183,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"request_id\": \"{{request_id}}\",\n  \"subjects\": [\n    {\n      \"subject_id\": \"{{subject_id}}\",\n      \"hours\": 1\n    }\n  ],\n  \"price\": 1,\n  \"additional_info\": \"\"\n}",
+              "raw": "{\n  \"request_id\": \"{{request_id}}\",\n  \"subjects\": [\n    \"{{subject_id}}\"\n  ],\n  \"price\": 1,\n  \"additional_info\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -954,7 +1212,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/v1/offers",
+              "raw": "{{base_url}}/api/v1/offers?request_id=&status=",
               "host": [
                 "{{base_url}}"
               ],
@@ -1023,7 +1281,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"subjects\": [\n    {\n      \"subject_id\": \"{{subject_id}}\",\n      \"hours\": 1\n    }\n  ],\n  \"price\": 1,\n  \"additional_info\": \"\"\n}",
+              "raw": "{\n  \"subjects\": [\n    \"{{subject_id}}\"\n  ],\n  \"price\": 1,\n  \"additional_info\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1092,7 +1350,8 @@
                 "{{offer_id}}",
                 "resubmit"
               ]
-            }
+            },
+            "description": "Puts the member's withdrawn offer back into play as `pending` (an admin reviews it again). Hours given to\nothers in the meantime are taken off it, like for competing offers on accept; 409 if nothing is left."
           },
           "response": []
         },
@@ -1100,7 +1359,12 @@
           "name": "Forward Offer",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/v1/offers/{{offer_id}}/forward",
               "host": [
@@ -1113,6 +1377,16 @@
                 "{{offer_id}}",
                 "forward"
               ]
+            },
+            "description": "Admin approves the offer and passes it on to the request owner, who then accepts or declines it. The optional\n`member_message` is kept on the offer and mailed to the member once the owner accepts.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"member_message\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": []
@@ -1121,7 +1395,12 @@
           "name": "Accept",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api/v1/offers/{{offer_id}}/accept",
               "host": [
@@ -1134,9 +1413,32 @@
                 "{{offer_id}}",
                 "accept"
               ]
+            },
+            "description": "Creates a partnership from the offer - see services.offer.accept_offer for what happens to the request. An admin\nmay give a `member_message` for the member's mail; without one, the text written when forwarding is sent.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"member_message\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('partnership_id', pm.response.json().partnership_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Decline",
@@ -1170,7 +1472,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/v1/partnerships",
+              "raw": "{{base_url}}/api/v1/partnerships?status=&student_id=&member_id=",
               "host": [
                 "{{base_url}}"
               ],
@@ -1221,9 +1523,10 @@
                 "partnerships"
               ]
             },
+            "description": "Direct creation by an admin, without request/offer.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"student_id\": \"{{student_id}}\",\n  \"member_id\": \"{{member_id}}\",\n  \"subjects\": [\n    {\n      \"subject_id\": \"{{subject_id}}\",\n      \"hours\": 1\n    }\n  ]\n}",
+              "raw": "{\n  \"student_id\": \"{{student_id}}\",\n  \"member_id\": \"{{member_id}}\",\n  \"subjects\": [\n    \"{{subject_id}}\"\n  ],\n  \"member_message\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1290,7 +1593,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"subjects\": [\n    {\n      \"subject_id\": \"{{subject_id}}\",\n      \"hours\": 1\n    }\n  ],\n  \"admin_notes\": \"\"\n}",
+              "raw": "{\n  \"subjects\": [\n    \"{{subject_id}}\"\n  ],\n  \"admin_notes\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1316,7 +1619,8 @@
                 "partnerships",
                 "{{partnership_id}}"
               ]
-            }
+            },
+            "description": "Soft delete, e.g. for entries made by mistake."
           },
           "response": []
         },
@@ -1364,6 +1668,7 @@
                 "end"
               ]
             },
+            "description": "Ends the partnership for good - by an admin, the member or the student's owner.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"end_reason\": \"\"\n}",
@@ -1402,9 +1707,10 @@
                 "partnership-drafts"
               ]
             },
+            "description": "A member reports tutoring they already give; an admin turns it into a partnership.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"student_name\": \"\",\n  \"student_year\": 1,\n  \"student_gender\": \"male\",\n  \"student_email\": \"user@example.com\",\n  \"subjects\": [\n    {\n      \"subject_id\": \"{{subject_id}}\",\n      \"hours\": 1\n    }\n  ],\n  \"info\": \"\"\n}",
+              "raw": "{\n  \"student_name\": \"\",\n  \"student_year\": 1,\n  \"student_gender\": \"male\",\n  \"student_email\": \"user@example.com\",\n  \"subjects\": [\n    \"{{subject_id}}\"\n  ],\n  \"info\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1433,7 +1739,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/v1/partnership-drafts",
+              "raw": "{{base_url}}/api/v1/partnership-drafts?status=",
               "host": [
                 "{{base_url}}"
               ],
@@ -1449,7 +1755,8 @@
                   "disabled": true
                 }
               ]
-            }
+            },
+            "description": "Admins see every draft, members their own."
           },
           "response": []
         },
@@ -1497,7 +1804,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"student_name\": \"\",\n  \"student_year\": 1,\n  \"student_gender\": \"male\",\n  \"student_email\": \"user@example.com\",\n  \"subjects\": [\n    {\n      \"subject_id\": \"{{subject_id}}\",\n      \"hours\": 1\n    }\n  ],\n  \"info\": \"\"\n}",
+              "raw": "{\n  \"student_name\": \"\",\n  \"student_year\": 1,\n  \"student_gender\": \"male\",\n  \"student_email\": \"user@example.com\",\n  \"subjects\": [\n    \"{{subject_id}}\"\n  ],\n  \"info\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1593,9 +1900,10 @@
                 "accept"
               ]
             },
+            "description": "Creates a partnership (origin `draft`) between the member and the student: the given existing student, or a\nnew one created from the draft's student data (created by the admin, not linked to any account).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"student_id\": \"{{student_id}}\"\n}",
+              "raw": "{\n  \"student_id\": \"{{student_id}}\",\n  \"member_message\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1610,6 +1918,29 @@
     {
       "name": "Settings",
       "item": [
+        {
+          "name": "Get Public Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/settings/public",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "settings",
+                "public"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
         {
           "name": "Get Feature Flags",
           "request": {
@@ -1654,7 +1985,64 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"allow_member_hours\": false,\n  \"allow_member_price\": false,\n  \"visible_contacts\": false,\n  \"anonymize_student_names\": false,\n  \"allow_outside_accounts\": false,\n  \"outside_account_email_domains\": [\n    \"\"\n  ],\n  \"allow_teacher_accounts\": false,\n  \"auto_reminders_enabled\": false,\n  \"show_event_actors\": false\n}",
+              "raw": "{\n  \"allow_member_hours\": false,\n  \"allow_member_price\": false,\n  \"visible_contacts\": false,\n  \"anonymize_student_names\": false,\n  \"allow_outside_accounts\": false,\n  \"outside_account_email_domains\": [\n    \"\"\n  ],\n  \"allow_teacher_accounts\": false,\n  \"auto_reminders_enabled\": false,\n  \"reminder_interval_days\": 1,\n  \"reminder_max_count\": 1,\n  \"show_event_actors\": false,\n  \"lesson_minutes\": 15,\n  \"email_language\": \"de\",\n  \"new_request_recipients\": \"all\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Legal Texts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/settings/legal",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "settings",
+                "legal"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Legal Texts",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/settings/legal",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "settings",
+                "legal"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"imprint\": \"\",\n  \"privacy_school\": \"\",\n  \"terms_school\": \"\",\n  \"new_terms_version\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1665,73 +2053,6 @@
           "response": []
         }
       ]
-    }
-  ],
-  "variable": [
-    {
-      "key": "base_url",
-      "value": "http://localhost:8000",
-      "type": "string"
-    },
-    {
-      "key": "admin_email",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "admin_password",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "access_token",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "refresh_token",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "account_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "student_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "subject_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "request_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "offer_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "partnership_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "member_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "draft_id",
-      "value": "",
-      "type": "string"
     }
   ]
 }
