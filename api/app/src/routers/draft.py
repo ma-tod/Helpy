@@ -55,8 +55,8 @@ def _respond(draft: PartnershipDraft, status: DraftStatus, admin: Account | None
     draft.responded_by = admin
 
 
-@router.post("", response_model=DraftOut, status_code=HTTP_201_CREATED)
-async def create_draft(payload: DraftCreate, account: Account = Depends(get_account)) -> DraftOut:
+@router.post("", response_model=None, status_code=HTTP_201_CREATED, responses={HTTP_201_CREATED: _DRAFT_RESPONSE})
+async def create_draft(payload: DraftCreate, account: Account = Depends(get_account)) -> dict[str, Any]:
     """A member reports tutoring they already give; an admin turns it into a partnership."""
     if account.privileges != Privileges.MEMBER:
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail=ONLY_MEMBERS_CAN_DRAFT)
@@ -67,11 +67,11 @@ async def create_draft(payload: DraftCreate, account: Account = Depends(get_acco
         subjects=await PartnershipSubject.resolve(payload.subjects),
     ).insert()
     await record_event(EventType.DRAFT_CREATED, draft.id, account)
-    return DraftOut.from_draft(draft)
+    return DraftOut.serialize(draft, account)
 
 
-@router.get("", response_model=DraftListOut, status_code=HTTP_200_OK)
-async def list_drafts(status: DraftStatus | None = None, account: Account = Depends(get_account)) -> DraftListOut:
+@router.get("", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: {"model": DraftListOut}})
+async def list_drafts(status: DraftStatus | None = None, account: Account = Depends(get_account)) -> dict[str, Any]:
     """Admins see every draft, members their own."""
     filters: list[Any] = [PartnershipDraft.deleted == False]
     if status is not None:
@@ -80,12 +80,12 @@ async def list_drafts(status: DraftStatus | None = None, account: Account = Depe
         filters.append({"member.$id": account.id})
 
     drafts = await PartnershipDraft.find(*filters).to_list()
-    return DraftListOut(drafts=[DraftOut.from_draft(d) for d in drafts])
+    return {"drafts": [DraftOut.serialize(d, account) for d in drafts]}
 
 
-@router.get("/{draft_id}", response_model=DraftOut, status_code=HTTP_200_OK)
-async def get_draft(draft_id: PydanticObjectId, account: Account = Depends(get_account)) -> DraftOut:
-    return DraftOut.from_draft(await _get_visible_or_404(draft_id, account))
+@router.get("/{draft_id}", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _DRAFT_RESPONSE})
+async def get_draft(draft_id: PydanticObjectId, account: Account = Depends(get_account)) -> dict[str, Any]:
+    return DraftOut.serialize(await _get_visible_or_404(draft_id, account), account)
 
 
 @router.get(
@@ -96,10 +96,10 @@ async def get_draft_events(draft_id: PydanticObjectId, account: Account = Depend
     return await timeline(EventItemType.DRAFT, draft.id, account)
 
 
-@router.patch("/{draft_id}", response_model=DraftOut, status_code=HTTP_200_OK)
+@router.patch("/{draft_id}", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _DRAFT_RESPONSE})
 async def update_draft(
     draft_id: PydanticObjectId, payload: DraftUpdate, account: Account = Depends(get_account)
-) -> DraftOut:
+) -> dict[str, Any]:
     draft = await _get_visible_or_404(draft_id, account)
     _require_own(draft, account)
     _require_pending(draft)
@@ -113,11 +113,13 @@ async def update_draft(
     await draft.save()
     after = DraftOut.from_draft(draft).model_dump(mode="json")
     await record_changes(EventType.DRAFT_UPDATED, draft.id, account, before, after)
-    return DraftOut.from_draft(draft)
+    return DraftOut.serialize(draft, account)
 
 
-@router.post("/{draft_id}/withdraw", response_model=DraftOut, status_code=HTTP_200_OK)
-async def withdraw_draft(draft_id: PydanticObjectId, account: Account = Depends(get_account)) -> DraftOut:
+@router.post(
+    "/{draft_id}/withdraw", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _DRAFT_RESPONSE}
+)
+async def withdraw_draft(draft_id: PydanticObjectId, account: Account = Depends(get_account)) -> dict[str, Any]:
     draft = await _get_visible_or_404(draft_id, account)
     _require_own(draft, account)
     _require_pending(draft)
@@ -125,27 +127,31 @@ async def withdraw_draft(draft_id: PydanticObjectId, account: Account = Depends(
     _respond(draft, DraftStatus.WITHDRAWN)
     await draft.save()
     await record_event(EventType.DRAFT_WITHDRAWN, draft.id, account)
-    return DraftOut.from_draft(draft)
+    return DraftOut.serialize(draft, account)
 
 
-@router.post("/{draft_id}/decline", response_model=DraftOut, status_code=HTTP_200_OK)
-async def decline_draft(draft_id: PydanticObjectId, admin: Account = Depends(get_admin_acc)) -> DraftOut:
+@router.post(
+    "/{draft_id}/decline", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _DRAFT_RESPONSE}
+)
+async def decline_draft(draft_id: PydanticObjectId, admin: Account = Depends(get_admin_acc)) -> dict[str, Any]:
     draft = await _get_visible_or_404(draft_id, admin)
     _require_pending(draft)
 
     _respond(draft, DraftStatus.DECLINED, admin)
     await draft.save()
     await record_event(EventType.DRAFT_DECLINED, draft.id, admin)
-    return DraftOut.from_draft(draft)
+    return DraftOut.serialize(draft, admin)
 
 
-@router.post("/{draft_id}/accept", response_model=DraftOut, status_code=HTTP_200_OK)
+@router.post(
+    "/{draft_id}/accept", response_model=None, status_code=HTTP_200_OK, responses={HTTP_200_OK: _DRAFT_RESPONSE}
+)
 async def accept_draft(
     draft_id: PydanticObjectId,
     payload: DraftAccept,
     background_tasks: BackgroundTasks,
     admin: Account = Depends(get_admin_acc),
-) -> DraftOut:
+) -> dict[str, Any]:
     """
     Creates a partnership (origin `draft`) between the member and the student: the given existing student, or a
     new one created from the draft's student data (created by the admin, not linked to any account).
@@ -190,4 +196,4 @@ async def accept_draft(
         {"origin": partnership.origin, **caused_by(EventItemType.DRAFT, draft.id)},
     )
     await notify_partnership_created(partnership, background_tasks, payload.member_message)
-    return DraftOut.from_draft(draft)
+    return DraftOut.serialize(draft, admin)
