@@ -84,6 +84,8 @@
 				<Alert tone="error" title={m.login_error_title()}>{m.login_error_text()}</Alert>
 			{:else if $errors.email || $errors.password}
 				<Alert tone="error" title={m.login_error_missing()} />
+			{:else if data.passwordChanged}
+				<Alert title={m.login_password_changed()} />
 			{/if}
 
 			<form method="POST" class="flex flex-col gap-5" use:enhance>
@@ -111,6 +113,12 @@
 						/>
 					{/snippet}
 				</Field>
+				<a
+					href={resolve('/(auth)/forgot-password')}
+					class="-mt-3 self-end text-sm font-semibold underline underline-offset-2"
+				>
+					{m.login_forgot()}
+				</a>
 				<Button type="submit" class="mt-1 w-full" disabled={$submitting}>
 					{$submitting ? m.sending() : m.login_submit()}
 				</Button>

@@ -20,10 +20,16 @@ export const tosSchema = z.object({ tos });
 export const emailSchema = z.object({ email });
 
 /** A new password with the token from the mailed link. */
-export const resetPasswordSchema = z.object({
-	token: z.string(),
-	password: z.string().min(PASSWORD_MIN, message('password_short'))
-});
+export const resetPasswordSchema = z
+	.object({
+		token: z.string(),
+		password: z.string().min(PASSWORD_MIN, message('password_short')),
+		password_repeat: z.string()
+	})
+	.refine((form) => form.password === form.password_repeat, {
+		path: ['password_repeat'],
+		...message('password_mismatch')
+	});
 
 export const REGISTER_ROLES = ['member', 'user', 'teacher'] as const;
 

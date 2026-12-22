@@ -9,7 +9,11 @@ import type { Actions, PageServerLoad } from './$types';
 
 const schema = zod4(loginSchema);
 
-export const load: PageServerLoad = async () => ({ form: await superValidate(schema) });
+export const load: PageServerLoad = async ({ url }) => ({
+	form: await superValidate(schema),
+	// Set by the page that saves a new password.
+	passwordChanged: url.searchParams.get('password') === 'changed'
+});
 
 export const actions: Actions = {
 	default: async ({ request, cookies, fetch, url }) => {

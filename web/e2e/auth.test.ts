@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { e2eAdmin } from '../playwright.config';
 import { adminToken, api, mailedToken, SCHOOL_DOMAIN, uniqueEmail } from './api';
+import { newParent } from './helpers';
 import { expect, test } from './test';
 
 const PASSWORD = 'e2e-password-123';
@@ -161,4 +162,49 @@ test('account created by an admin has to accept the terms first', async ({ page 
 	await page.getByLabel('I have read the terms of use and agree.').check();
 	await page.getByRole('button', { name: 'Agree and continue' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hi, Mira');
+});
+
+test('forgot password: a mailed link sets a new one, once', async ({ page }) => {
+	const { email } = await newParent('Lena Wolf');
+	await page.goto('/login');
+	await page.getByRole('link', { name: 'Forgot your password?' }).click();
+	await expect(page).toHaveURL('/forgot-password');
+	await page.getByLabel('Email address').fill(email);
+	await page.getByRole('button', { name: 'Send link' }).click();
+	await expect(page.getByRole('status')).toContainText(`If there is an account with ${email}`);
+
+	const link = `/reset-password?token=${mailedToken(email, 'reset_password')}`;
+	await page.goto(link);
+	await page.getByLabel('New password', { exact: true }).fill('short');
+	await page.getByRole('button', { name: 'Save password' }).click();
+	await expect(page.getByLabel('New password', { exact: true })).toHaveAccessibleDescription(
+		/too short/
+	);
+
+	await page.getByLabel('New password', { exact: true }).fill('a-new-password-456');
+	await page.getByLabel('Repeat new password').fill('a-new-password-465');
+	await page.getByRole('button', { name: 'Save password' }).click();
+	await expect(page.getByLabel('Repeat new password')).toHaveAccessibleDescription(/not the same/);
+	// Both are emptied after a failed try; waiting for that, or the next fill gets lost.
+	await expect(page.getByLabel('New password', { exact: true })).toHaveValue('');
+
+	await page.getByLabel('New password', { exact: true }).fill('a-new-password-456');
+	await page.getByLabel('Repeat new password').fill('a-new-password-456');
+	await page.getByRole('button', { name: 'Show password' }).click();
+	await expect(page.getByLabel('Repeat new password')).toHaveAttribute('type', 'text');
+	await page.getByRole('button', { name: 'Save password' }).click();
+	await expect(page).toHaveURL('/login?password=changed');
+	await expect(page.getByRole('status')).toHaveText(/Password changed/);
+	await logIn(page, email, 'a-new-password-456');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hi, Lena');
+
+	// The link only works once.
+	await page.context().clearCookies();
+	await page.goto(link);
+	await page.getByLabel('New password', { exact: true }).fill('another-password-789');
+	await page.getByLabel('Repeat new password').fill('another-password-789');
+	await page.getByRole('button', { name: 'Save password' }).click();
+	await expect(page.getByRole('alert')).toContainText("This link doesn't work (any more)");
+	await page.getByRole('link', { name: 'Ask for a new link' }).click();
+	await expect(page).toHaveURL('/forgot-password');
 });
